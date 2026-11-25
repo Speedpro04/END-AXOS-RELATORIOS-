@@ -756,7 +756,8 @@ Diagnóstico aprovado pelo dono do produto. O banco já garante: emitido travado
 
 - "Solicitar demonstração", "Falar conosco" e o e-mail do rodapé eram links `mailto:`, que não fazem nada sem programa de e-mail instalado (caso de quem usa Gmail no navegador).
 - `landing/assets/contato.js` abre uma janela com o e-mail, "Copiar e-mail", "Abrir no programa de e-mail" e "Fechar" (Esc e toque fora também fecham). Vale para todo `mailto:` da página inicial, das páginas dos métodos (incluído pelo `gerar-paginas-metodos.mjs`), dos Termos e da Política.
-- O endereço leva `?v=1` porque o nginx guarda `.js` por 1 ano: ao mudar o arquivo, aumente o número nas páginas.
+- No ar, "Abrir no programa de e-mail" também não fazia nada (mesmo motivo). Virou "Escrever pelo Gmail" (abre o Gmail no navegador com e-mail e assunto), em destaque; o `mailto:` ficou num link pequeno embaixo ("Usar o programa de e-mail do computador").
+- O endereço leva `?v=2` (era `?v=1`) porque o nginx guarda `.js` por 1 ano: ao mudar o arquivo, aumente o número nas páginas.
 - Testado no computador, no tablet e no celular, sem rolagem lateral e sem erro. No ar, só depois do Deploy do site.
 - Depois do Deploy de 25/11/2026 o site no ar ainda mostrava "AXOS Relatórios": conferir se o EasyPanel publicou a versão nova (f30921c ou depois).
 - Falta: assunto do Reset password ainda chegou em inglês; conferir o assunto dos outros 2 modelos; Invite user só no teste completo da contratação (modo de teste da Stripe).

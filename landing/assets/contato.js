@@ -1,5 +1,5 @@
 // Links de e-mail (mailto:) só funcionam com um programa de e-mail instalado.
-// Em vez de abrir direto, mostra uma janela com o e-mail, botão de copiar e botão de abrir.
+// Em vez de abrir direto, mostra uma janela com o e-mail, botão do Gmail, botão de copiar e o link mailto.
 (() => {
   const estilo = document.createElement('style');
   estilo.textContent = `
@@ -15,12 +15,13 @@
       word-break: break-all; user-select: all; }
     .contato-janela .contato-assunto { font-size: 13px; }
     .contato-janela .contato-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-    .contato-janela button, .contato-janela a.contato-abrir { flex: 1 1 140px; min-height: 44px; padding: 10px 14px;
+    .contato-janela button, .contato-janela a.contato-gmail { flex: 1 1 140px; min-height: 44px; padding: 10px 14px;
       border-radius: 5px; font: inherit; font-size: 15px; cursor: pointer; text-align: center; text-decoration: none;
       border: 1px solid var(--border, #263042); background: transparent; color: var(--text, #E8ECF2); }
-    .contato-janela .contato-copiar { background: var(--accent, #2FB8D6); border-color: var(--accent, #2FB8D6);
+    .contato-janela a.contato-gmail { background: var(--accent, #2FB8D6); border-color: var(--accent, #2FB8D6);
       color: #0B0F14; font-weight: bold; }
     .contato-janela .contato-fechar { flex-basis: 100%; }
+    .contato-janela .contato-outro { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--text-muted, #9AA6B8); }
     .contato-janela .contato-aviso { min-height: 20px; margin: 8px 0 0; color: var(--accent-text, #2FB8D6); font-size: 14px; }
   `;
   document.head.appendChild(estilo);
@@ -35,17 +36,19 @@
       <span class="contato-email"></span>
       <p class="contato-assunto"></p>
       <div class="contato-acoes">
+        <a class="contato-gmail" href="#" target="_blank" rel="noopener">Escrever pelo Gmail</a>
         <button type="button" class="contato-copiar">Copiar e-mail</button>
-        <a class="contato-abrir" href="#">Abrir no programa de e-mail</a>
         <button type="button" class="contato-fechar">Fechar</button>
       </div>
       <p class="contato-aviso" role="status" aria-live="polite"></p>
+      <a class="contato-outro" href="#">Usar o programa de e-mail do computador (Outlook e outros)</a>
     </div>`;
   document.body.appendChild(janela);
 
   const campoEmail = janela.querySelector('.contato-email');
   const campoAssunto = janela.querySelector('.contato-assunto');
-  const linkAbrir = janela.querySelector('.contato-abrir');
+  const linkGmail = janela.querySelector('.contato-gmail');
+  const linkOutro = janela.querySelector('.contato-outro');
   const aviso = janela.querySelector('.contato-aviso');
 
   janela.querySelector('.contato-fechar').addEventListener('click', () => janela.close());
@@ -71,7 +74,10 @@
     campoEmail.textContent = decodeURIComponent(endereco.pathname);
     campoAssunto.textContent = assunto ? `Assunto sugerido: ${assunto}` : '';
     campoAssunto.hidden = !assunto;
-    linkAbrir.href = link.href;
+    const gmail = new URLSearchParams({ view: 'cm', fs: '1', to: campoEmail.textContent });
+    if (assunto) gmail.set('su', assunto);
+    linkGmail.href = `https://mail.google.com/mail/?${gmail}`;
+    linkOutro.href = link.href;
     aviso.textContent = '';
     janela.showModal();
   });

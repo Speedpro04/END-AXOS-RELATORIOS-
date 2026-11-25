@@ -283,7 +283,7 @@ ${METODOS.filter((m) => m.grupo === grupo).map((m) => `            <li><a href="
       </div>
     </div>
   </footer>
-  <script src="/assets/contato.js?v=1" defer></script>
+  <script src="/assets/contato.js?v=2" defer></script>
 </body>
 </html>
 `
