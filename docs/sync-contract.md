@@ -1,4 +1,4 @@
-# Contrato de Sincronização — AXOS Relatórios
+# Contrato de Sincronização — Axos Relatórios
 
 Este documento especifica o contrato de sincronização offline-first para clientes, obras, ordens de serviço e laudos, conforme a **Tarefa F** do `TAREFAS.md`.
 

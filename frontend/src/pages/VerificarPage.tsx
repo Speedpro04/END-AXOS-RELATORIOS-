@@ -34,7 +34,7 @@ export const VerificarPage: React.FC = () => {
   const [conferindo, setConferindo] = useState(false)
 
   useEffect(() => {
-    document.title = 'Verificar laudo | AXOS Relatórios'
+    document.title = 'Verificar laudo | Axos Relatórios'
     void (async () => {
       try {
         const resposta = await fetch(`${API_BASE_URL}/api/verificar/${encodeURIComponent(documento)}/${encodeURIComponent(revisao)}`)
@@ -61,7 +61,7 @@ export const VerificarPage: React.FC = () => {
   return (
     <main className="verificar-pagina">
       <header className="verificar-topo">
-        <img src="/logo-axos.png" alt="AXOS Relatórios" />
+        <img src="/logo-axos.png" alt="Axos Relatórios" />
         <h1><ShieldCheck size={22} strokeWidth={1.75} aria-hidden="true" /> Verificação de laudo</h1>
       </header>
 
@@ -86,7 +86,7 @@ export const VerificarPage: React.FC = () => {
           {estado.dados.situacao === 'valido' ? (
             <section className="lf-secao verificar-situacao verificar-bom" role="status">
               <h2><CheckCircle2 size={20} strokeWidth={1.75} aria-hidden="true" /> Laudo autêntico e vigente</h2>
-              <p>Este laudo está registrado no AXOS Relatórios e esta é a revisão em vigor.</p>
+              <p>Este laudo está registrado no Axos Relatórios e esta é a revisão em vigor.</p>
             </section>
           ) : (
             <section className="lf-secao verificar-situacao verificar-atencao" role="alert">
@@ -127,7 +127,7 @@ export const VerificarPage: React.FC = () => {
       )}
 
       <p className="verificar-rodape">
-        A verificação confirma que o documento corresponde ao registro do sistema AXOS Relatórios. Ela não substitui assinatura digital ICP-Brasil.
+        A verificação confirma que o documento corresponde ao registro do sistema Axos Relatórios. Ela não substitui assinatura digital ICP-Brasil.
       </p>
     </main>
   )

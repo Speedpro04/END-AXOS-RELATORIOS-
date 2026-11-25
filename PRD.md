@@ -1,7 +1,7 @@
-# PRD – AXOS Relatórios (Plataforma de Integridade & END)
+# PRD – Axos Relatórios (Plataforma de Integridade & END)
 
 ## 1. Visão Geral do Produto
-O **AXOS Relatórios** é uma plataforma SaaS e PWA (Progressive Web App) voltada para o setor de Ensaios Não Destrutivos (END) e Inspeção de Integridade de Equipamentos Industriais (Caldeiras, Vasos de Pressão, Tubulações e Tanques de Armazenamento – NR-13, ASME, Petrobras, ISO).
+O **Axos Relatórios** é uma plataforma SaaS e PWA (Progressive Web App) voltada para o setor de Ensaios Não Destrutivos (END) e Inspeção de Integridade de Equipamentos Industriais (Caldeiras, Vasos de Pressão, Tubulações e Tanques de Armazenamento – NR-13, ASME, Petrobras, ISO).
 
 O sistema resolve os gargalos de digitalização de laudos em campo, permitindo coleta offline-first sem perda de dados, sincronização idempotente em lote, fila de espera assíncrona com Redis para proteger o banco de dados relacional e geração automatizada de relatórios técnicos padronizados e assinados.
 
@@ -486,7 +486,7 @@ Site estático em `landing/`, separado do app, para buscadores lerem o conteúdo
 - Assinatura encerrada interrompe laudos novos e mantém os dados.
 - Pedido sem pagamento é apagado depois de 7 dias, quando o pedido seguinte chega.
 - Chave secreta e segredo de webhook da Stripe ficam só no servidor, nunca em variável `VITE_` nem no repositório.
-- A conta Stripe é da **Axos Hub**, empresa dona dos produtos. A página de pagamento mostra "Axos Hub" (decisão de 19/11/2026); o nome de cada produto na Stripe deixa claro que é o AXOS Relatórios.
+- A conta Stripe é da **Axos Hub**, empresa dona dos produtos. A página de pagamento mostra "Axos Hub" (decisão de 19/11/2026); o nome de cada produto na Stripe deixa claro que é o Axos Relatórios.
 - Depois do pagamento, a Stripe leva a pessoa para `https://axosrelatorios.com/?pagamento=ok`.
 
 ## Regra Permanente: Testar Sempre

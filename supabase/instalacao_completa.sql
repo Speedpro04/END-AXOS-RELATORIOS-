@@ -1,4 +1,4 @@
--- AXOS Relatórios | instalação completa do banco (migrações 0001 a 0011)
+-- Axos Relatórios | instalação completa do banco (migrações 0001 a 0011)
 -- Rode uma vez, no SQL Editor do projeto ygijmtzipvsvdcbvurhg, com o projeto vazio.
 -- Roda como um bloco só: se der erro, nada fica pela metade.
 

@@ -1,7 +1,7 @@
 @echo off
-title AXOS Relatorios - Servidor
+title Axos Relatorios - Servidor
 echo ==========================================
-echo  AXOS Relatorios - Iniciando...
+echo  Axos Relatorios - Iniciando...
 echo ==========================================
 echo.
 

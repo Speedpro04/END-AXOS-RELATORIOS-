@@ -1,6 +1,6 @@
-# Design System & Artes — AXOS Relatórios
+# Design System & Artes — Axos Relatórios
 
-Este diretório contém o repositório de design e identidade visual da Axos Hub integrado ao produto **AXOS Relatórios**. Ele atua como fonte única de verdade para tokens visuais, catálogo de ícones de Ensaios Não Destrutivos (END), checklist de controle de qualidade e automações para agentes.
+Este diretório contém o repositório de design e identidade visual da Axos Hub integrado ao produto **Axos Relatórios**. Ele atua como fonte única de verdade para tokens visuais, catálogo de ícones de Ensaios Não Destrutivos (END), checklist de controle de qualidade e automações para agentes.
 
 ---
 
@@ -12,7 +12,7 @@ design/
 ├── tokens/
 │   ├── axos.tokens.json                ← Tokens base da Axos Hub
 │   ├── products/
-│   │   └── axos-relatorios.tokens.json ← Tokens consolidados e overrides do AXOS Relatórios
+│   │   └── axos-relatorios.tokens.json ← Tokens consolidados e overrides do Axos Relatórios
 │   └── dist/
 │       ├── tokens.css                  ← CSS base (:root)
 │       ├── axos-relatorios.css         ← CSS de escopo [data-product="axos-relatorios"]
@@ -41,7 +41,7 @@ design/
 
 ---
 
-## 2. Como Usar no AXOS Relatórios
+## 2. Como Usar no Axos Relatórios
 
 ### 2.1. Compilação de Tokens
 

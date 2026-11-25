@@ -64,7 +64,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 # ─────────────────────────────────────────────────────────
 
 app = FastAPI(
-    title="AXOS Relatórios API",
+    title="Axos Relatórios API",
     description="API de laudos de inspeção técnica – offline-first com Redis",
     version="1.0.0",
     lifespan=lifespan,

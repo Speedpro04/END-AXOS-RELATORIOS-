@@ -1,5 +1,5 @@
 /**
- * LoginPage – AXOS Relatórios
+ * LoginPage – Axos Relatórios
  * Autenticação Real Supabase Auth (E-mail + Senha de no mínimo 8 dígitos)
  * Layout split oficial: painel de marca (grafite) + formulário com suporte a tema
  * Fontes: do próprio sistema, sem serviços externos
@@ -129,8 +129,8 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
 
   // Título próprio da tela de acesso
   useEffect(() => {
-    document.title = 'Entrar | AXOS Relatórios'
-    return () => { document.title = 'AXOS Relatórios' }
+    document.title = 'Entrar | Axos Relatórios'
+    return () => { document.title = 'Axos Relatórios' }
   }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -319,7 +319,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
               pointerEvents: 'none',
             }} />
 
-            {/* Logo Oficial AXOS Relatórios */}
+            {/* Logo Oficial Axos Relatórios */}
             <div style={{
               position: 'relative',
               zIndex: 1,
@@ -330,7 +330,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
             }}>
               <img
                 src="/logo-axos.png"
-                alt="AXOS Relatórios – Tecnologia em Inspeção"
+                alt="Axos Relatórios – Tecnologia em Inspeção"
                 style={{
                   width: '100%',
                   maxWidth: '300px',
@@ -424,7 +424,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                 <div className="login-mobile-logo" style={{ display: 'none', marginBottom: '20px', textAlign: 'center' }}>
                   <img
                     src="/logo-axos.png"
-                    alt="AXOS Relatórios"
+                    alt="Axos Relatórios"
                     style={{ maxWidth: '220px', width: '100%', height: 'auto', margin: '0 auto', display: 'block' }}
                   />
                 </div>

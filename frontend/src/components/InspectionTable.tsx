@@ -217,7 +217,7 @@ ${!emitido ? '<div class="watermark">PROVISÓRIO, SEM VALOR OFICIAL</div>' : ''}
   </table>
   ${tecnico}
   <div style="margin-top:20px; font-size:10px; color:#666;">
-    ${emitido ? 'PDF oficial emitido pelo sistema AXOS Relatórios.' : 'PDF gerado a partir de laudo PROVISÓRIO. Sem valor oficial.'}
+    ${emitido ? 'PDF oficial emitido pelo sistema Axos Relatórios.' : 'PDF gerado a partir de laudo PROVISÓRIO. Sem valor oficial.'}
   </div>
 </div>
 </body>
@@ -298,7 +298,7 @@ th { background: #f2f2f2; }
     `).join('')}
   </table>
   <div style="margin-top:20px; font-size:10px; color:#666;">
-    Relatório consolidado gerado pelo sistema AXOS Relatórios.
+    Relatório consolidado gerado pelo sistema Axos Relatórios.
   </div>
 </div>
 </body>

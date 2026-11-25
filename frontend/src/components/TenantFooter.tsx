@@ -22,7 +22,7 @@ export const TenantFooter: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
           <img
             src="/logo-axos.png"
-            alt="AXOS Relatórios"
+            alt="Axos Relatórios"
             style={{
               height: '34px',
               width: 'auto',

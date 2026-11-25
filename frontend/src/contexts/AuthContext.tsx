@@ -426,8 +426,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           setTenant({
             id: 'axos-demo-tenant-001',
-            legal_name: 'AXOS Relatórios Ltda',
-            trade_name: 'AXOS Relatórios',
+            legal_name: 'Axos Relatórios Ltda',
+            trade_name: 'Axos Relatórios',
             cnpj: '00.000.000/0001-00',
             plan: 'trial',
             trial_ends_at: import.meta.env.VITE_DEMO_TESTE_FIM || new Date(Date.now() + 30 * 86_400_000).toISOString(),

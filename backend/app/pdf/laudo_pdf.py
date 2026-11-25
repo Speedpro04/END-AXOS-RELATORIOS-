@@ -28,7 +28,7 @@ FOTO_LADO_MAX = 1200  # px no PDF; o original fica intacto no Storage
 FOTO_QUALIDADE = 82
 
 AVISO_AUTENTICIDADE = (
-    "A verificação confirma que este documento é idêntico ao registrado no sistema AXOS Relatórios. "
+    "A verificação confirma que este documento é idêntico ao registrado no sistema Axos Relatórios. "
     "Este documento não contém assinatura digital ICP-Brasil."
 )
 
@@ -333,7 +333,7 @@ def montar_html(contexto: dict[str, Any]) -> str:
       <span class="nota">{_e(AVISO_AUTENTICIDADE)}</span>
     </td></tr></table>"""
 
-    rodape = f"{numero} · Rev. {revisao} · AXOS Relatórios".replace("\\", "").replace('"', "")
+    rodape = f"{numero} · Rev. {revisao} · Axos Relatórios".replace("\\", "").replace('"', "")
     estilo = ESTILO.replace("__RODAPE__", rodape)
     return f"""<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><style>{estilo}</style></head><body>
     {cabecalho}{identificacao}{_corpo_tecnico(t, metodo)}{conclusao}{evidencias}{responsaveis}{rastreabilidade}{autenticidade}

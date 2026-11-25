@@ -1,7 +1,7 @@
-# MEMORY – AXOS Relatórios (Contexto e Memória Arquitetural)
+# MEMORY – Axos Relatórios (Contexto e Memória Arquitetural)
 
 ## 1. Resumo do Repositório e Missão
-O **AXOS Relatórios** é uma solução de software para o segmento de Integridade Estrutural e Ensaios Não Destrutivos. O sistema opera tanto em modo PWA offline no campo quanto em servidores gerenciados no EasyPanel via Docker.
+O **Axos Relatórios** é uma solução de software para o segmento de Integridade Estrutural e Ensaios Não Destrutivos. O sistema opera tanto em modo PWA offline no campo quanto em servidores gerenciados no EasyPanel via Docker.
 
 ---
 
@@ -526,7 +526,7 @@ Testado no computador e no tamanho de celular com servidor simulado, e com 28 te
 
 **Situação em 19/11/2026:**
 - Feito: a API no ar tem `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET`; um aviso falso enviado ao webhook recebe 400 "Assinatura inválida", então a assinatura é conferida. O destino do webhook foi criado na Stripe com os 3 eventos; os eventos de cartão e de conta bancária que ficaram marcados junto são ignorados pela API. Os 4 links enviados pelo dono do produto foram conferidos de novo: são os mesmos do código e abrem a página de pagamento.
-- Decidido: a página de pagamento continua mostrando "Axos Hub". A Axos Hub é a empresa dona dos produtos e da conta Stripe, e o nome e a logo da conta valem para todos os produtos. O que identifica o AXOS Relatórios é o nome de cada produto na Stripe (ex.: "AXOS Relatórios — Plano Individual").
+- Decidido: a página de pagamento continua mostrando "Axos Hub". A Axos Hub é a empresa dona dos produtos e da conta Stripe, e o nome e a logo da conta valem para todos os produtos. O que identifica o Axos Relatórios é o nome de cada produto na Stripe (ex.: "Axos Relatórios — Plano Individual").
 - Falta, com o dono do produto:
   1. Nos 4 links, ajustar três coisas: em "Após o pagamento", ir para `https://axosrelatorios.com/?pagamento=ok`; dar 30 dias grátis; tirar o " -" do fim do nome do produto.
   2. Supabase: pôr `https://axosrelatorios.com/redefinir-senha` em Redirect URLs.
@@ -744,3 +744,11 @@ Diagnóstico aprovado pelo dono do produto. O banco já garante: emitido travado
   - Nomes dos produtos corrigidos pelo dono do produto no mesmo dia: os 4 planos aparecem como "Axos Relatórios - Plano ..." sem o " -" (conferido nas páginas dos links).
 - Na Stripe não é mais preciso ligar o teste nos links. Continuam pendentes os e-mails de aviso e o cancelamento quando todas as cobranças falharem.
 - Página inicial: o rodapé passou a dizer "Tecnologia em inspeção · Desenvolvido por Axos Hub", com "Axos Hub" ligado a https://axoshub.com/ em nova aba (pedido do dono do produto, só na LP). Testado no computador, no tablet e no celular, sem rolagem lateral.
+
+## E-mail próprio pela Hostinger (25/11/2026)
+
+- Passo a passo e modelos em `docs/email/configurar-email-supabase.md`.
+- Feito pelo dono do produto: caixa `suporte@axosrelatorios.com` e SPF/DKIM/DMARC ok na Hostinger; SMTP do Supabase ligado (`smtp.hostinger.com`, porta 465, remetente "Axos Relatórios"); modelos Invite user, Reset password e Confirm signup em português; Site URL e Redirect URLs conferidos.
+- Testado no ar: "Esqueci minha senha" com `axosrelatorios@gmail.com` chegou na caixa de entrada, remetente "Axos Relatórios", corpo em português com logo, e o botão abriu `/redefinir-senha`. Pedido com e-mail sem conta não envia nada, mas a tela diz "enviado" (comportamento do Supabase, de propósito).
+- No celular também funcionou (conferido pelo dono do produto).
+- Falta: assunto do Reset password ainda chegou em inglês; conferir o assunto dos outros 2 modelos; Invite user só no teste completo da contratação (modo de teste da Stripe).

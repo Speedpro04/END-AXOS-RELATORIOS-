@@ -1,4 +1,4 @@
-# Regras Permanentes — Projeto AXOS Relatórios
+# Regras Permanentes — Projeto Axos Relatórios
 
 ## 1. Terminologia END (obrigatória)
 
@@ -51,7 +51,7 @@ Em campo as empresas usam notebook, tablet e iPad, mas o AXOS inteiro tem de fun
 - Não colocar nome, e-mail, CPF ou CNPJ no endereço do pagamento.
 - Caminho de quem não tem conta: card, formulário da empresa, pagamento, volta à LP, e-mail para criar a senha, Entrar, login, Obras. A conta só nasce depois do pagamento, criada pelo servidor.
 - Teste grátis só com cartão (30 dias, cobrança no 31º dia), criado pelo servidor na página de pagamento de cada pedido, uma vez por CPF ou CNPJ, e-mail e empresa. Não existe teste sem cartão: "Criar conta" na tela de entrar é só para convite da equipe.
-- A conta Stripe é da Axos Hub, empresa dona dos produtos: a página de pagamento mostra "Axos Hub", e o nome de cada produto deixa claro que é o AXOS Relatórios.
+- A conta Stripe é da Axos Hub, empresa dona dos produtos: a página de pagamento mostra "Axos Hub", e o nome de cada produto deixa claro que é o Axos Relatórios.
 - Nunca fazer pagamento real em teste. Situação e pendências: seção "Pagamento pela Stripe" em `MEMORY.md`.
 
 ## 8. Conformidade: ISO 27001, ISO 9001 e ABNT

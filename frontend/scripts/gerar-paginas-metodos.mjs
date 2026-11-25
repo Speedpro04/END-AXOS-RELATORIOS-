@@ -9,7 +9,7 @@ const campos = await import('../src/types/laudoEnsaio.ts')
 const { METODOS, GRUPOS } = await import('./textos-metodos.mjs')
 
 const SITE = 'https://axosrelatorios.com'
-const DEMO = 'mailto:suporte@axosrelatorios.com?subject=Demonstra%C3%A7%C3%A3o%20AXOS%20Relat%C3%B3rios'
+const DEMO = 'mailto:suporte@axosrelatorios.com?subject=Demonstra%C3%A7%C3%A3o%20Axos%20Relat%C3%B3rios'
 const PORCODIGO = Object.fromEntries(METODOS.map((m) => [m.codigo, m]))
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -71,7 +71,7 @@ function perguntas(m) {
   return [
     {
       p: `O que o laudo de ${chamada(m)} precisa registrar?`,
-      r: `Quem define é o procedimento da sua empresa e o contrato. No AXOS Relatórios, o laudo de ${m.sigla} reúne a identificação da peça e do procedimento, ${condicoes}, a tabela de indicações, as fotos, o croqui e a conclusão.`,
+      r: `Quem define é o procedimento da sua empresa e o contrato. No Axos Relatórios, o laudo de ${m.sigla} reúne a identificação da peça e do procedimento, ${condicoes}, a tabela de indicações, as fotos, o croqui e a conclusão.`,
     },
     {
       p: `Dá para fazer o laudo de ${chamada(m)} sem internet?`,
@@ -204,8 +204,8 @@ function pagina({ titulo, descricao, canonico, trilha, conteudo, dados }) {
   <link rel="apple-touch-icon" href="/assets/favicon.png">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
-  <meta property="og:site_name" content="AXOS Relatórios">
-  <meta property="og:title" content="${esc(titulo.replace(/ \| AXOS Relatórios$/, ''))}">
+  <meta property="og:site_name" content="Axos Relatórios">
+  <meta property="og:title" content="${esc(titulo.replace(/ \| Axos Relatórios$/, ''))}">
   <meta property="og:description" content="${esc(descricao)}">
   <meta property="og:url" content="${canonico}">
   <meta property="og:image" content="${SITE}/assets/og-laudos-end.png">
@@ -225,8 +225,8 @@ ${jsonLd({ '@context': 'https://schema.org', '@graph': [
   <a class="skip" href="#conteudo">Ir para o conteúdo</a>
   <header class="site-header">
     <div class="container">
-      <a class="brand" href="/" aria-label="AXOS Relatórios, página inicial">
-        <img src="/assets/logo-axos.png" alt="AXOS Relatórios, tecnologia em inspeção" width="578" height="165">
+      <a class="brand" href="/" aria-label="Axos Relatórios, página inicial">
+        <img src="/assets/logo-axos.png" alt="Axos Relatórios, tecnologia em inspeção" width="578" height="165">
       </a>
       <div class="header-actions">
         <a class="btn btn-secondary" href="/app?entrar=1">Entrar</a>
@@ -246,7 +246,7 @@ ${conteudo}
     <section class="section fechamento" aria-labelledby="chamada-final">
       <div class="container">
         <div>
-          <h2 id="chamada-final">Teste o AXOS Relatórios nos laudos da sua empresa</h2>
+          <h2 id="chamada-final">Teste o Axos Relatórios nos laudos da sua empresa</h2>
           <p>São 30 dias grátis. Você informa o cartão ao contratar e a primeira cobrança vem depois desse prazo.</p>
         </div>
         <a class="btn btn-primary" href="/#valores">Ver planos e valores</a>
@@ -257,7 +257,7 @@ ${conteudo}
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <img src="/assets/logo-axos.png" alt="AXOS Relatórios" width="578" height="165" loading="lazy">
+          <img src="/assets/logo-axos.png" alt="Axos Relatórios" width="578" height="165" loading="lazy">
           <p>Plataforma de laudos de ensaios não destrutivos para empresas de inspeção que atendem indústria, energia, óleo e gás, naval e construção.</p>
         </div>
 ${Object.entries(GRUPOS).map(([grupo, nome]) => `        <nav aria-label="${esc(nome)}">
@@ -266,8 +266,8 @@ ${Object.entries(GRUPOS).map(([grupo, nome]) => `        <nav aria-label="${esc(
 ${METODOS.filter((m) => m.grupo === grupo).map((m) => `            <li><a href="/laudos/${m.slug}/">${esc(m.nome)}</a></li>`).join('\n')}
           </ul>
         </nav>`).join('\n')}
-        <nav aria-label="AXOS Relatórios">
-          <p class="footer-title">AXOS Relatórios</p>
+        <nav aria-label="Axos Relatórios">
+          <p class="footer-title">Axos Relatórios</p>
           <ul>
             <li><a href="/">Página inicial</a></li>
             <li><a href="/laudos/">Todos os métodos</a></li>
@@ -278,7 +278,7 @@ ${METODOS.filter((m) => m.grupo === grupo).map((m) => `            <li><a href="
         </nav>
       </div>
       <div class="footer-bottom">
-        <span>© 2026 AXOS Relatórios. Todos os direitos reservados. CNPJ 26.998.571/0001-50</span>
+        <span>© 2026 Axos Relatórios. Todos os direitos reservados. CNPJ 26.998.571/0001-50</span>
         <span><a href="/termos-de-uso.html">Termos de Uso</a> · <a href="/politica-de-privacidade.html">Política de Privacidade</a></span>
       </div>
     </div>
@@ -330,7 +330,7 @@ ${m.explicacao.map((p) => `          <p>${esc(p)}</p>`).join('\n')}
     <section class="section" aria-labelledby="registra-titulo">
       <div class="container">
         <div class="section-head">
-          <h2 id="registra-titulo">O que o laudo de ${esc(m.sigla)} registra no AXOS Relatórios</h2>
+          <h2 id="registra-titulo">O que o laudo de ${esc(m.sigla)} registra no Axos Relatórios</h2>
           <p>Os campos abaixo são os do formulário de ${esc(m.sigla)} do sistema. O que for obrigatório depende do procedimento da sua empresa e do contrato.</p>
         </div>
         <div class="blocos">
@@ -390,7 +390,7 @@ function paginaIndice() {
       <div class="container">
         <p class="kicker">Métodos END</p>
         <h1>Laudos de ensaios não destrutivos por método</h1>
-        <p class="lead">O AXOS Relatórios tem formulário próprio para cada um dos 16 métodos de END, dos ensaios convencionais às técnicas avançadas. Escolha o método para ver o que o laudo registra.</p>
+        <p class="lead">O Axos Relatórios tem formulário próprio para cada um dos 16 métodos de END, dos ensaios convencionais às técnicas avançadas. Escolha o método para ver o que o laudo registra.</p>
       </div>
     </section>
     <section class="section" aria-label="Lista de métodos">
@@ -419,8 +419,8 @@ ${METODOS.filter((m) => m.grupo === grupo).map((m) => '  ' + cartaoMetodo(m)).jo
     </section>
 ${FLUXO}`
   return pagina({
-    titulo: 'Laudos END por Método: os 16 Ensaios | AXOS Relatórios',
-    descricao: 'Veja o que o laudo de cada um dos 16 métodos de END registra no AXOS Relatórios: ensaio visual, líquidos penetrantes, ultrassom, radiografia, Phased Array e mais.',
+    titulo: 'Laudos END por Método: os 16 Ensaios | Axos Relatórios',
+    descricao: 'Veja o que o laudo de cada um dos 16 métodos de END registra no Axos Relatórios: ensaio visual, líquidos penetrantes, ultrassom, radiografia, Phased Array e mais.',
     canonico: `${SITE}/laudos/`,
     trilha: [{ nome: 'Início', url: `${SITE}/` }, { nome: 'Métodos END', url: `${SITE}/laudos/` }],
     conteudo,
