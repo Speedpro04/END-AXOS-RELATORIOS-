@@ -751,4 +751,12 @@ Diagnóstico aprovado pelo dono do produto. O banco já garante: emitido travado
 - Feito pelo dono do produto: caixa `suporte@axosrelatorios.com` e SPF/DKIM/DMARC ok na Hostinger; SMTP do Supabase ligado (`smtp.hostinger.com`, porta 465, remetente "Axos Relatórios"); modelos Invite user, Reset password e Confirm signup em português; Site URL e Redirect URLs conferidos.
 - Testado no ar: "Esqueci minha senha" com `axosrelatorios@gmail.com` chegou na caixa de entrada, remetente "Axos Relatórios", corpo em português com logo, e o botão abriu `/redefinir-senha`. Pedido com e-mail sem conta não envia nada, mas a tela diz "enviado" (comportamento do Supabase, de propósito).
 - No celular também funcionou (conferido pelo dono do produto).
+
+## Botões de e-mail da página inicial (25/11/2026)
+
+- "Solicitar demonstração", "Falar conosco" e o e-mail do rodapé eram links `mailto:`, que não fazem nada sem programa de e-mail instalado (caso de quem usa Gmail no navegador).
+- `landing/assets/contato.js` abre uma janela com o e-mail, "Copiar e-mail", "Abrir no programa de e-mail" e "Fechar" (Esc e toque fora também fecham). Vale para todo `mailto:` da página inicial, das páginas dos métodos (incluído pelo `gerar-paginas-metodos.mjs`), dos Termos e da Política.
+- O endereço leva `?v=1` porque o nginx guarda `.js` por 1 ano: ao mudar o arquivo, aumente o número nas páginas.
+- Testado no computador, no tablet e no celular, sem rolagem lateral e sem erro. No ar, só depois do Deploy do site.
+- Depois do Deploy de 25/11/2026 o site no ar ainda mostrava "AXOS Relatórios": conferir se o EasyPanel publicou a versão nova (f30921c ou depois).
 - Falta: assunto do Reset password ainda chegou em inglês; conferir o assunto dos outros 2 modelos; Invite user só no teste completo da contratação (modo de teste da Stripe).
