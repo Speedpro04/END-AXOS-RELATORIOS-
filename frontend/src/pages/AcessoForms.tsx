@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { CHAVE_CONVITE, useAuth } from '../contexts/AuthContext'
 
 const SENHA_MINIMA = 8
@@ -24,19 +24,37 @@ const CampoAcesso: React.FC<{
   placeholder?: string
 }> = ({ rotulo, valor, aoMudar, estilo, tipo = 'text', obrigatorio = true, autoComplete, placeholder }) => {
   const id = useId()
+  const [mostrar, setMostrar] = useState(false)
+  const senha = tipo === 'password'
   return (
     <div>
       <label htmlFor={id} style={estilo.rotulo}>{rotulo}</label>
-      <input
-        id={id}
-        type={tipo}
-        value={valor}
-        required={obrigatorio}
-        autoComplete={autoComplete}
-        placeholder={placeholder}
-        onChange={(e) => aoMudar(e.target.value)}
-        style={estilo.campo}
-      />
+      <div style={{ position: 'relative' }}>
+        <input
+          id={id}
+          type={senha && mostrar ? 'text' : tipo}
+          value={valor}
+          required={obrigatorio}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          onChange={(e) => aoMudar(e.target.value)}
+          style={senha ? { ...estilo.campo, paddingRight: '48px' } : estilo.campo}
+        />
+        {senha && (
+          <button
+            type="button"
+            aria-label={mostrar ? 'Ocultar senha' : 'Mostrar senha'}
+            onClick={() => setMostrar(!mostrar)}
+            style={{
+              position: 'absolute', right: '4px', top: '50%', transform: 'translateY(-50%)',
+              background: 'none', border: 'none', cursor: 'pointer', color: estilo.corTexto,
+              minWidth: '40px', minHeight: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}
+          >
+            {mostrar ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        )}
+      </div>
     </div>
   )
 }
