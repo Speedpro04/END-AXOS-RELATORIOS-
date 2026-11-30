@@ -1174,3 +1174,29 @@ begin
 
   raise notice '[PASS] TESTE 15: contratação sem conta só pelo servidor, com plano, aceites e auditoria';
 end $$;
+
+-- TESTE 16: plano Individual nasce e fica sem 2ª aprovação; outros planos mantêm
+do $$
+declare
+  v_ind uuid;
+  v_eq uuid;
+  v_exige boolean;
+begin
+  insert into public.tenants (legal_name, plan) values ('Individual T16', 'individual') returning id into v_ind;
+  select require_second_reviewer into v_exige from public.tenants where id = v_ind;
+  if v_exige then raise exception 'FALHA 16.1: Individual nasceu exigindo 2ª aprovação'; end if;
+
+  insert into public.tenants (legal_name, plan) values ('Equipe T16', 'equipe_3') returning id into v_eq;
+  select require_second_reviewer into v_exige from public.tenants where id = v_eq;
+  if not v_exige then raise exception 'FALHA 16.2: plano de equipe nasceu sem 2ª aprovação'; end if;
+
+  update public.tenants set plan = 'individual' where id = v_eq;
+  select require_second_reviewer into v_exige from public.tenants where id = v_eq;
+  if v_exige then raise exception 'FALHA 16.3: troca para Individual manteve a 2ª aprovação'; end if;
+
+  update public.tenants set require_second_reviewer = true where id = v_ind;
+  select require_second_reviewer into v_exige from public.tenants where id = v_ind;
+  if not v_exige then raise exception 'FALHA 16.4: escolha da empresa foi desfeita sem troca de plano'; end if;
+
+  raise notice '[PASS] TESTE 16: plano Individual sem 2ª aprovação';
+end $$;
