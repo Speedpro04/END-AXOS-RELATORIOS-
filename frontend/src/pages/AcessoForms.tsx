@@ -92,12 +92,12 @@ export const CadastroForm: React.FC<{
   )
 }
 
-/** Tela aberta pelo link do e-mail de recuperação. */
+/** Tela aberta pelo link do e-mail de recuperação ou de boas-vindas (primeiro acesso). */
 export const NovaSenhaForm: React.FC<{
   estilo: EstiloAcesso
   aoErro: (mensagem: string | null) => void
 }> = ({ estilo, aoErro }) => {
-  const { updateUserPassword, concluirRecuperacao } = useAuth()
+  const { updateUserPassword, concluirRecuperacao, primeiroAcesso, user } = useAuth()
   const [senha, setSenha] = useState('')
   const [confirmacao, setConfirmacao] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -116,10 +116,16 @@ export const NovaSenhaForm: React.FC<{
 
   return (
     <form onSubmit={enviar} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <CampoAcesso rotulo={`Nova senha (mínimo ${SENHA_MINIMA} caracteres)`} tipo="password" valor={senha} aoMudar={setSenha} estilo={estilo} autoComplete="new-password" />
-      <CampoAcesso rotulo="Confirmar nova senha" tipo="password" valor={confirmacao} aoMudar={setConfirmacao} estilo={estilo} autoComplete="new-password" />
+      {user?.email && (
+        <div>
+          <label htmlFor="acesso-email" style={estilo.rotulo}>E-mail</label>
+          <input id="acesso-email" type="email" value={user.email} readOnly autoComplete="username" style={{ ...estilo.campo, opacity: 0.8 }} />
+        </div>
+      )}
+      <CampoAcesso rotulo={`${primeiroAcesso ? 'Senha' : 'Nova senha'} (mínimo ${SENHA_MINIMA} caracteres)`} tipo="password" valor={senha} aoMudar={setSenha} estilo={estilo} autoComplete="new-password" />
+      <CampoAcesso rotulo={primeiroAcesso ? 'Confirmar senha' : 'Confirmar nova senha'} tipo="password" valor={confirmacao} aoMudar={setConfirmacao} estilo={estilo} autoComplete="new-password" />
       <button type="submit" disabled={salvando} style={{ ...estilo.botao, cursor: salvando ? 'not-allowed' : 'pointer', opacity: salvando ? 0.75 : 1 }}>
-        {salvando ? 'Salvando...' : 'Salvar nova senha'}
+        {salvando ? 'Salvando...' : primeiroAcesso ? 'Criar senha e entrar' : 'Salvar nova senha'}
       </button>
     </form>
   )

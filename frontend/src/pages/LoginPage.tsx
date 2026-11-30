@@ -109,7 +109,7 @@ function AScanLine({ color }: { color: string }) {
 /* ─── Componente Principal ───────────────────────────── */
 export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
   const { theme, toggleTheme } = useTheme()
-  const { emRecuperacao, erroLinkRecuperacao, cancelarRecuperacao, signIn, resetPassword, error: authError, isLoading } = useAuth()
+  const { emRecuperacao, erroLinkRecuperacao, primeiroAcesso, cancelarRecuperacao, signIn, resetPassword, error: authError, isLoading } = useAuth()
   const C = theme === 'dark' ? DARK : LIGHT
 
   const [email, setEmail]               = useState('')
@@ -454,7 +454,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                   letterSpacing: '-0.02em',
                   margin: '0 0 6px 0',
                 }}>
-                  {novaSenha ? 'Criar nova senha' : isCadastro ? 'Criar conta' : isResetMode ? 'Redefinir senha' : 'Entrar na plataforma'}
+                  {novaSenha ? (primeiroAcesso ? 'Primeiro acesso' : 'Criar nova senha') : isCadastro ? 'Criar conta' : isResetMode ? 'Redefinir senha' : 'Entrar na plataforma'}
                 </h1>
                 <p style={{
                   fontSize: '14px',
@@ -463,7 +463,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                   fontFamily: "'IBM Plex Sans', sans-serif",
                 }}>
                   {novaSenha
-                    ? 'Escolha a nova senha da sua conta.'
+                    ? (primeiroAcesso ? 'Crie a senha da sua conta. Nas próximas vezes, entre com este e-mail e esta senha.' : 'Escolha a nova senha da sua conta.')
                     : isCadastro
                     ? 'Você foi convidado para a equipe de uma empresa. Crie seu acesso ou volte para entrar.'
                     : isResetMode

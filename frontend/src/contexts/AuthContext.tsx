@@ -42,6 +42,8 @@ interface AuthContextType {
   signUp: (dados: { email: string; senha: string; nome: string; convite?: string | null }) => Promise<{ success: boolean; precisaConfirmar?: boolean; error?: string }>
   emRecuperacao: boolean
   erroLinkRecuperacao: boolean
+  /** Link do e-mail de boas-vindas (convite): a pessoa ainda não tem senha */
+  primeiroAcesso: boolean
   concluirRecuperacao: () => void
   cancelarRecuperacao: () => void
 }
@@ -82,6 +84,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Link do e-mail de recuperação: abre a tela de nova senha
   const [emRecuperacao, setEmRecuperacao] = useState(() => window.location.pathname === '/redefinir-senha')
   const [erroLinkRecuperacao] = useState(() => window.location.pathname === '/redefinir-senha' && (window.location.hash + window.location.search).includes('error='))
+  // Lido antes de a biblioteca limpar o endereço
+  const [primeiroAcesso] = useState(() => window.location.pathname === '/redefinir-senha' && (window.location.hash + window.location.search).includes('type=invite'))
   // Muda ao sair da conta: uma consulta ainda no ar não pode recolocar ninguém para dentro
   const contaAtual = useRef(0)
   // O servidor ainda não respondeu sobre esta conta: consulta de novo quando houver rede
@@ -564,6 +568,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signUp,
         emRecuperacao,
         erroLinkRecuperacao,
+        primeiroAcesso,
         concluirRecuperacao: sairDoLinkDeRecuperacao,
         cancelarRecuperacao: sairDoLinkDeRecuperacao,
       }}
