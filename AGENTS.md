@@ -65,7 +65,7 @@ Objetivo definido pelo dono do produto em 08/11/2026: preparar o AXOS para audit
 
 ## 9. Registro da Stack
 
-Pedido do dono do produto em 08/12/2026: a stack e a arquitetura ficam sempre registradas em `C:\STACK-AXOS-RELATORIOS\STACK.md`, fora do repositório.
+Pedido do dono do produto em 08/12/2026: a stack e a arquitetura ficam sempre registradas em `C:\STACK-AXOS-RELATORIOS\STACK.txt`, fora do repositório. É texto simples, para abrir no Bloco de Notas: sem tabelas nem símbolos de formatação.
 
 - Toda tarefa que adicionar, remover ou trocar biblioteca, serviço, rota da API, migração, variável de ambiente, hospedagem, e-mail ou pagamento atualiza esse arquivo na mesma tarefa.
 - Ao atualizar, mudar a data e o commit do topo e acrescentar uma linha no "Histórico deste documento".
