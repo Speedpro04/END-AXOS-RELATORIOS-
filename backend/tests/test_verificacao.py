@@ -57,6 +57,20 @@ async def test_rascunho_e_endereco_invalido_nao_existem(banco):
 
 
 @pytest.mark.asyncio
+async def test_cancelado_mostra_data_sem_motivo(banco):
+    rev1 = next(r for r in banco.banco["reports"] if r["id"] == "rev-1")
+    rev1.update(status="cancelled", cancelled_at="2026-12-08T10:00:00+00:00", cancel_reason="Emitido na obra errada")
+    banco.banco["reports"] = [r for r in banco.banco["reports"] if r["id"] != "rev-2"]
+    r = await _get(f"/api/verificar/{DOC}/1")
+    d = r.json()
+    assert d["situacao"] == "cancelado" and d["cancelado_em"] == "2026-12-08T10:00:00+00:00"
+    assert d["revisao_vigente"] is None
+    assert "obra errada" not in r.text  # motivo do cancelamento é interno
+    d0 = (await _get(f"/api/verificar/{DOC}/0")).json()
+    assert d0["situacao"] == "substituido" and d0["revisao_vigente"] is None and d0["cancelado_em"] is None
+
+
+@pytest.mark.asyncio
 async def test_nao_expoe_pessoas_cliente_nem_obra(banco):
     texto = (await _get(f"/api/verificar/{DOC}/1")).text
     for dado in ["Ana Inspetora", "Rui Revisor", "Cliente X", "Obra Y", "12345"]:

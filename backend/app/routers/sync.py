@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Annotated, Any
 
 from arq import ArqRedis, create_pool
@@ -126,6 +127,9 @@ class SyncReportItem(SyncItemBase):
     submit: bool = False
     vinculo: dict[str, Any] | None = None  # linha_id e quantidades de escopo (opcional)
     qualification_id: str | None = None  # qualificação SNQC do inspetor usada no laudo
+    # Hora do aparelho (opcionais: versões antigas do app não mandam)
+    device_saved_at: str | None = None  # quando o laudo foi salvo no aparelho (ISO 8601)
+    device_clock: str | None = None     # relógio do aparelho no momento do envio (ISO 8601)
 
 
 class SyncEscopoLinhaItem(SyncItemBase):
@@ -616,6 +620,30 @@ def _gravar_vinculo(sb: Any, tenant_id: str, laudo_id: str, vinculo: dict[str, A
         }).execute()
 
 
+def _ler_data_hora(valor: Any) -> datetime | None:
+    """ISO 8601 vindo do aparelho; None se ausente ou inválido (não bloqueia a sincronização)."""
+    if not isinstance(valor, str) or not valor:
+        return None
+    try:
+        lida = datetime.fromisoformat(valor.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return lida if lida.tzinfo else lida.replace(tzinfo=timezone.utc)
+
+
+def _hora_do_aparelho(item: dict[str, Any]) -> dict[str, Any]:
+    """Hora em que o aparelho salvou o laudo e quanto o relógio dele difere do servidor (segundos).
+    Só devolve o que veio, para não apagar o que versões antigas do app não mandam."""
+    campos: dict[str, Any] = {}
+    salvo = _ler_data_hora(item.get("device_saved_at"))
+    if salvo:
+        campos["device_saved_at"] = salvo.isoformat()
+    relogio = _ler_data_hora(item.get("device_clock"))
+    if relogio:
+        campos["device_clock_offset_s"] = round((relogio - datetime.now(timezone.utc)).total_seconds())
+    return campos
+
+
 async def _process_report(
     sb: Any,
     item: SyncReportItem,
@@ -692,6 +720,7 @@ async def _process_report(
                 "administrative_data": item["administrative_data"],
                 "qualification_id": qualification_id,
                 "client_revision": client_revision,
+                **_hora_do_aparelho(item),
             }).eq("id", client_id).execute()
         else:
             # Criação: status draft, tenant_id e inspector_id do token
@@ -708,6 +737,7 @@ async def _process_report(
                 "technical_data": item["technical_data"],
                 "administrative_data": item["administrative_data"],
                 "qualification_id": qualification_id,
+                **_hora_do_aparelho(item),
             }).execute()
 
         if not res.data:

@@ -630,6 +630,35 @@ async def test_report_revision_and_scope_link(http_client, client, inspector_tok
     await http_client.post("/api/sync/reports", headers=headers, json={"items": [{**item, "client_revision": 2, "equipment_tag": "NOVA"}]})
     assert client["reports"][0]["equipment_tag"] == "NOVA"
     assert len(client["laudo_escopo_vinculo"]) == 1
+    assert "device_clock_offset_s" not in client["reports"][0]  # app antigo não manda a hora do aparelho
+
+
+# ---------------------------------------------------------------------------
+# Hora do aparelho: guarda quando salvou e a diferença do relógio
+# ---------------------------------------------------------------------------
+@pytest.mark.asyncio
+async def test_report_device_clock(http_client, client, inspector_token):
+    from datetime import datetime, timedelta, timezone
+
+    client["work_orders"].append({"id": "os-1", "tenant_id": "tenant-uuid-5678", "client_id": "c", "code": "OS"})
+    adiantado = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat().replace("+00:00", "Z")
+    item = {
+        "client_id": "laudo-h", "client_revision": 1, "method": "PT", "work_order_id": "os-1",
+        "equipment_tag": "TAG", "inspection_date": "2026-12-08", "technical_data": {}, "administrative_data": {},
+        "device_saved_at": "2026-12-08T09:30:00.000Z", "device_clock": adiantado,
+    }
+    headers = {"Authorization": f"Bearer {inspector_token}"}
+    r = await http_client.post("/api/sync/reports", headers=headers, json={"items": [item]})
+    assert r.json()["items"][0]["ok"] is True
+    laudo = client["reports"][0]
+    assert laudo["device_saved_at"] == "2026-12-08T09:30:00+00:00"
+    assert 590 <= laudo["device_clock_offset_s"] <= 610
+
+    # Hora ilegível não bloqueia a sincronização
+    r = await http_client.post("/api/sync/reports", headers=headers,
+                               json={"items": [{**item, "client_revision": 2, "device_clock": "ontem"}]})
+    assert r.json()["items"][0]["ok"] is True
+    assert 590 <= client["reports"][0]["device_clock_offset_s"] <= 610
 
 
 # ---------------------------------------------------------------------------

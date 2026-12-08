@@ -83,6 +83,8 @@ export const InspectionTable: React.FC<InspectionTableProps> = ({
         return selo('var(--danger, #FF6B6B)', 'rgba(255, 107, 107, 0.1)', 'Devolvido')
       case 'substituido':
         return selo('var(--text-muted, #8A93A6)', 'transparent', 'Substituído')
+      case 'cancelado':
+        return selo('var(--danger, #FF6B6B)', 'transparent', 'Cancelado')
       case 'aprovado':
         return (
           <span
@@ -156,8 +158,8 @@ export const InspectionTable: React.FC<InspectionTableProps> = ({
   const gerarPdf = async (report: InspectionReport) => {
     setPdfGeneratingId(report.id)
     setPdfError(null)
-    // Laudo emitido: só vale o PDF oficial gerado e guardado no servidor
-    if (report.status === 'issued' || report.status === 'substituido') {
+    // Laudo emitido: só vale o PDF oficial gerado e guardado no servidor (o do cancelado fica guardado)
+    if (report.status === 'issued' || report.status === 'substituido' || report.status === 'cancelado') {
       const r = await baixarPdfOficial(report.id)
       if (!r.ok) setPdfError({ id: report.id, message: r.mensagem })
       setPdfGeneratingId(null)
@@ -581,6 +583,7 @@ th { background: #f2f2f2; }
               <option value="aprovado">Aprovados</option>
               <option value="issued">Emitidos</option>
               <option value="substituido">Substituídos</option>
+              <option value="cancelado">Cancelados</option>
               <option value="reprovado">Não Conformes</option>
             </select>
             <button
@@ -715,6 +718,7 @@ th { background: #f2f2f2; }
               <option value="aprovado">Aprovados</option>
               <option value="issued">Emitidos</option>
               <option value="substituido">Substituídos</option>
+              <option value="cancelado">Cancelados</option>
               <option value="reprovado">Não Conformes</option>
             </select>
           </div>

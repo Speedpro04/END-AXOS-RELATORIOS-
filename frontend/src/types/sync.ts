@@ -18,7 +18,7 @@ export type LocalStatus = 'rascunho' | 'pronto' | 'enviando' | 'sincronizado' | 
 
 /**
  * Status do servidor (workflow).
- * draft → submitted → (returned → submitted)* → approved → issued → superseded
+ * draft → submitted → (returned → submitted)* → approved → issued → superseded | cancelled
  * O cliente nunca envia approved nem issued.
  */
 export type ServerStatus = ReportStatus | 'enviando' | 'sincronizado' | 'erro' | 'returned' | 'superseded'

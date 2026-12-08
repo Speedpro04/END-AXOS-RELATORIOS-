@@ -73,6 +73,13 @@ def test_html_protege_texto_digitado():
 def test_html_revisao_indica_substituicao():
     html = montar_html(_contexto(_laudo(revision=2)))
     assert "Revisão 2" in html and "substitui a revisão 1" in html
+    assert "Motivo da revisão" not in html  # revisões antigas, sem motivo gravado
+
+
+def test_html_revisao_mostra_tipo_e_motivo():
+    html = montar_html(_contexto(_laudo(revision=1, revision_type="erro_tecnico", revision_reason="Espessura <errada> no ponto 3")))
+    assert "Motivo da revisão 1 (Erro técnico):" in html
+    assert "Espessura &lt;errada&gt; no ponto 3" in html
 
 
 def test_html_ut_e_paut():

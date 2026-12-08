@@ -26,6 +26,10 @@ router = APIRouter(prefix="/api/verificar", tags=["Verificação pública"])
 
 LIMITE_POR_HORA = 120  # consultas por origem; o QR é aberto poucas vezes por laudo
 
+# Situações que existem para quem abre o QR (rascunho e laudo em revisão não existem)
+SITUACOES = {"issued": "valido", "superseded": "substituido", "cancelled": "cancelado"}
+EMITIDOS = tuple(SITUACOES)
+
 
 def _supabase_admin() -> Any:
     return create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY)
@@ -61,12 +65,13 @@ async def verificar_laudo(document_id: str, revision: int, request: Request, res
 
     sb = _supabase_admin()
     revisoes = sb.table("reports").select("id, revision, status").eq("document_id", document_id).execute().data or []
-    alvo = next((r for r in revisoes if r.get("revision") == revision and r.get("status") in ("issued", "superseded")), None)
+    alvo = next((r for r in revisoes if r.get("revision") == revision and r.get("status") in EMITIDOS), None)
     if not alvo:
         raise nao_encontrado
 
     laudo = (
-        sb.table("reports").select("report_number, revision, status, issued_at, data_hash, header_snapshot, template_id, administrative_data")
+        sb.table("reports")
+        .select("report_number, revision, status, issued_at, cancelled_at, data_hash, header_snapshot, template_id, administrative_data")
         .eq("id", alvo["id"]).execute().data or [{}]
     )[0]
     metodo = ((laudo.get("administrative_data") or {}).get("laudo") or {}).get("method")
@@ -74,18 +79,20 @@ async def verificar_laudo(document_id: str, revision: int, request: Request, res
         tpl = sb.table("report_templates").select("method").eq("id", laudo["template_id"]).execute().data or []
         metodo = (tpl[0].get("method") if tpl else None) or metodo
     pdf = sb.table("report_pdfs").select("sha256").eq("report_id", alvo["id"]).execute().data or []
-    emitidas = [r["revision"] for r in revisoes if r.get("status") in ("issued", "superseded")]
-    vigente = next((r["revision"] for r in revisoes if r.get("status") == "issued"), max(emitidas))
+    # Revisão que vale hoje; None quando a última emitida foi cancelada
+    vigente = next((r["revision"] for r in revisoes if r.get("status") == "issued"), None)
     cab = laudo.get("header_snapshot") or {}
 
     response.headers["Cache-Control"] = "no-store"
     return {
-        "situacao": "valido" if laudo.get("status") == "issued" else "substituido",
+        "situacao": SITUACOES[laudo.get("status") or "issued"],
         "numero": laudo.get("report_number"),
         "revisao": laudo.get("revision"),
         "revisao_vigente": vigente,
         "metodo": CAMPOS["metodos"].get(metodo or "", {}).get("full", metodo),
         "emitido_em": laudo.get("issued_at"),
+        # O motivo do cancelamento é interno: a página pública mostra só a data
+        "cancelado_em": laudo.get("cancelled_at") if laudo.get("status") == "cancelled" else None,
         "emissora": {"nome": cab.get("legal_name") or cab.get("trade_name"), "cnpj": cab.get("cnpj")},
         "sha256_conteudo": laudo.get("data_hash"),
         "sha256_pdf": pdf[0]["sha256"] if pdf else None,

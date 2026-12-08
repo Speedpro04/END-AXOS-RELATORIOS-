@@ -5,16 +5,64 @@ import { API_BASE_URL } from '../config'
 import { db } from './dbDexie'
 import { SCREEN_STATUS, SERVER_STATUS, syncManager } from './sync'
 
-export type StatusServidor = 'draft' | 'submitted' | 'returned' | 'approved' | 'issued' | 'superseded'
+export type StatusServidor = 'draft' | 'submitted' | 'returned' | 'approved' | 'issued' | 'superseded' | 'cancelled'
+
+export type TipoRevisao = 'erro_formal' | 'erro_tecnico' | 'devolvido_cliente' | 'aparelho_nao_confiavel' | 'substituicao_total'
+
+/** Tipos de revisão aceitos pelo banco (migração 0014), com a explicação mostrada na tela. */
+export const TIPOS_REVISAO: Record<TipoRevisao, { rotulo: string; ajuda: string }> = {
+  erro_formal: { rotulo: 'Erro formal', ajuda: 'Nome, numeração, digitação ou formatação. O resultado não muda.' },
+  erro_tecnico: { rotulo: 'Erro técnico', ajuda: 'Leitura, extensão, resultado ou conclusão do ensaio.' },
+  devolvido_cliente: { rotulo: 'Devolvido pelo cliente', ajuda: 'O engenheiro do cliente (PLH) devolveu o laudo para correção.' },
+  aparelho_nao_confiavel: { rotulo: 'Aparelho não confiável', ajuda: 'O aparelho usado no ensaio falhou ou perdeu a calibração.' },
+  substituicao_total: { rotulo: 'Substituição total', ajuda: 'O laudo é refeito por inteiro e substitui a revisão anterior.' },
+}
+
+/** Diferença do relógio do aparelho, em segundos, a partir da qual o revisor é avisado. */
+export const LIMITE_RELOGIO_S = 5 * 60
+
+/** Tamanho mínimo do motivo (o banco recusa menos que isso). */
+export const MOTIVO_MINIMO = 10
 
 export interface SituacaoLaudo {
   status: StatusServidor
   report_number: string | null
   revision: number
+  document_id: string
   inspector_id: string
   submitted_at: string | null
   issued_at: string | null
   data_hash: string | null
+  revision_type: TipoRevisao | null
+  revision_reason: string | null
+  cancel_reason: string | null
+  cancelled_at: string | null
+  device_clock_offset_s: number | null
+}
+
+export interface MudancaRevisao {
+  campo: string
+  anterior: unknown
+  novo: unknown
+}
+
+export interface RevisaoHistorico {
+  id: string
+  revision: number
+  status: StatusServidor
+  report_number: string | null
+  revision_type: TipoRevisao | null
+  revision_reason: string | null
+  revision_requested_at: string | null
+  revision_changes: MudancaRevisao[] | null
+  approved_at: string | null
+  issued_at: string | null
+  cancel_reason: string | null
+  cancelled_at: string | null
+  pedido_por: string | null
+  aprovado_por: string | null
+  emitido_por: string | null
+  cancelado_por: string | null
 }
 
 export type Resultado = { ok: true; mensagem?: string; novoId?: string } | { ok: false; mensagem: string }
@@ -30,6 +78,15 @@ const MENSAGENS: Record<string, string> = {
   RETURN_REQUIRES_COMMENT: 'Para devolver, escreva o motivo.',
   SELF_APPROVAL_NOT_ALLOWED: 'Sua empresa exige que outra pessoa aprove: você não pode aprovar o próprio laudo.',
   ONLY_ISSUED_CAN_BE_REVISED: 'Só laudo emitido pode ganhar nova revisão.',
+  REVISION_TYPE_REQUIRED: 'Escolha o tipo da revisão.',
+  REVISION_REASON_REQUIRED: `Escreva o motivo da revisão (pelo menos ${MOTIVO_MINIMO} letras).`,
+  reports_revision_type_check: 'Tipo de revisão inválido.',
+  REVISION_ALREADY_OPEN: 'Já existe uma revisão em andamento deste laudo. Abra a lista de laudos para continuar nela.',
+  ONLY_REVIEWER_OR_INSPECTOR_CAN_REVISE: 'Só administrador, supervisor ou o inspetor do laudo podem pedir revisão.',
+  ORIGINAL_INSPECTOR_UNAVAILABLE: 'O inspetor deste laudo não está mais ativo. Peça a revisão com um usuário que faça inspeção.',
+  ONLY_REVIEWER_CAN_CANCEL: 'Só administrador ou supervisor pode cancelar um laudo.',
+  CANCEL_REQUIRES_REASON: `Escreva o motivo do cancelamento (pelo menos ${MOTIVO_MINIMO} letras).`,
+  OPEN_REVISION_EXISTS: 'Há uma revisão em andamento deste laudo. Conclua ou apague a revisão antes de cancelar.',
 }
 
 function traduzir(err: unknown, padrao: string): string {
@@ -48,7 +105,7 @@ export async function lerSituacao(id: string): Promise<SituacaoLaudo | null | 's
   if (!navigator.onLine) return 'sem-conexao'
   const { data, error } = await supabase
     .from('reports')
-    .select('status, report_number, revision, inspector_id, submitted_at, issued_at, data_hash')
+    .select('status, report_number, revision, document_id, inspector_id, submitted_at, issued_at, data_hash, revision_type, revision_reason, cancel_reason, cancelled_at, device_clock_offset_s')
     .eq('id', id)
     .maybeSingle()
   if (error) return 'sem-conexao'
@@ -194,11 +251,59 @@ export async function gerarPdfOficial(id: string): Promise<Resultado> {
   return { ok: true, mensagem: 'PDF oficial gerado. Agora é só baixar.' }
 }
 
-export async function novaRevisao(id: string): Promise<Resultado> {
+export async function novaRevisao(id: string, tipo: TipoRevisao | '', motivo: string): Promise<Resultado> {
   const offline = semInternet()
   if (offline) return offline
-  const { data, error } = await supabase.rpc('create_report_revision', { p_report_id: id })
+  if (!tipo) return { ok: false, mensagem: MENSAGENS.REVISION_TYPE_REQUIRED }
+  if (motivo.trim().length < MOTIVO_MINIMO) return { ok: false, mensagem: MENSAGENS.REVISION_REASON_REQUIRED }
+  const { data, error } = await supabase.rpc('create_report_revision', { p_report_id: id, p_type: tipo, p_reason: motivo.trim() })
   if (error) return { ok: false, mensagem: traduzir(error, 'Não foi possível criar a nova revisão. Tente de novo.') }
   await syncManager.syncNow()
-  return { ok: true, novoId: data as string, mensagem: 'Nova revisão criada como rascunho. Ela aparece na lista de laudos.' }
+  return { ok: true, novoId: data as string, mensagem: 'Nova revisão criada como rascunho, no nome do inspetor do laudo. Ela aparece na lista de laudos.' }
+}
+
+/** Cancela um laudo emitido (não apaga: o PDF original e o motivo ficam guardados). */
+export async function cancelar(id: string, motivo: string): Promise<Resultado> {
+  const offline = semInternet()
+  if (offline) return offline
+  if (motivo.trim().length < MOTIVO_MINIMO) return { ok: false, mensagem: MENSAGENS.CANCEL_REQUIRES_REASON }
+  const { data, error } = await supabase
+    .from('reports')
+    .update({ status: 'cancelled', cancel_reason: motivo.trim() })
+    .eq('id', id)
+    .eq('status', 'issued')
+    .select('id')
+  if (error) return { ok: false, mensagem: traduzir(error, 'Não foi possível cancelar. Tente de novo.') }
+  if (!data?.length) return { ok: false, mensagem: 'Só o laudo emitido em vigor pode ser cancelado.' }
+  await atualizarLocal(id, 'cancelled')
+  return { ok: true, mensagem: 'Laudo cancelado. O PDF original e o motivo ficam guardados.' }
+}
+
+/** Todas as revisões do documento, da mais nova para a mais antiga, com os nomes de quem agiu. */
+export async function historicoRevisoes(documentId: string): Promise<RevisaoHistorico[] | null> {
+  if (!navigator.onLine) return null
+  const { data, error } = await supabase
+    .from('reports')
+    .select('id, revision, status, report_number, revision_type, revision_reason, revision_requested_at, revision_requested_by, revision_changes, approved_at, approved_by, issued_at, issued_by, cancel_reason, cancelled_at, cancelled_by')
+    .eq('document_id', documentId)
+    .order('revision', { ascending: false })
+  if (error || !data) return null
+  type Linha = Omit<RevisaoHistorico, 'pedido_por' | 'aprovado_por' | 'emitido_por' | 'cancelado_por'> & {
+    revision_requested_by: string | null; approved_by: string | null; issued_by: string | null; cancelled_by: string | null
+  }
+  const linhas = data as Linha[]
+  const ids = [...new Set(linhas.flatMap((l) => [l.revision_requested_by, l.approved_by, l.issued_by, l.cancelled_by]).filter((x): x is string => !!x))]
+  const nomes = new Map<string, string>()
+  if (ids.length) {
+    const { data: perfis } = await supabase.from('profiles').select('id, full_name').in('id', ids)
+    for (const p of (perfis ?? []) as { id: string; full_name: string | null }[]) nomes.set(p.id, p.full_name ?? '')
+  }
+  const nome = (id: string | null) => (id ? nomes.get(id) || 'usuário da empresa' : null)
+  return linhas.map(({ revision_requested_by, approved_by, issued_by, cancelled_by, ...l }) => ({
+    ...l,
+    pedido_por: nome(revision_requested_by),
+    aprovado_por: nome(approved_by),
+    emitido_por: nome(issued_by),
+    cancelado_por: nome(cancelled_by),
+  }))
 }

@@ -56,7 +56,7 @@ Precisam existir como documentos e prática da empresa, e nada disso foi encontr
 | Escopo e processos | 4.3, 4.4 | Falta | Mapear do pedido do cliente ao suporte |
 | Política e objetivos da qualidade | 5.2, 6.2 | Falta | Decisão da direção |
 | Riscos e oportunidades | 6.1 | Falta | Pode ser unida à análise da ISO 27001 |
-| Informação documentada | 7.5 | Parcial | `PRD.md`, `MEMORY.md` e Git existem. Nos laudos (registros): emitido travado pelo banco, correção só por nova revisão, número sequencial do servidor, SHA-256 do conteúdo, PDF único por revisão registrado com SHA-256 e verificação pública por QR. Falta controle de versão e aprovação dos documentos da empresa e o teste do fluxo com conta real |
+| Informação documentada | 7.5 | Parcial | `PRD.md`, `MEMORY.md` e Git existem. Nos laudos (registros): emitido travado pelo banco, correção só por nova revisão, número sequencial do servidor, SHA-256 do conteúdo, PDF único por revisão registrado com SHA-256 e verificação pública por QR. Desde 08/12/2026 (migrações 0013 e 0014, aplicadas no banco do ar em 08/12/2026): revisão com tipo, motivo, quem pediu e quando; campos alterados (anterior e novo) gravados pelo servidor na emissão; cancelamento com motivo em vez de exclusão; hora do aparelho e diferença do relógio. Falta controle de versão e aprovação dos documentos da empresa e o teste do fluxo com conta real |
 | Projeto e desenvolvimento | 8.3 | Parcial | Há requisitos e testes. Faltam revisão e validação registradas, inclusive por profissional de END nos formulários |
 | Fornecedores | 8.4 | Falta | Critério e avaliação |
 | Atendimento e reclamações | 8.2, 9.1.2 | Falta | Só existe um e-mail de contato |

@@ -6,12 +6,13 @@ import { API_BASE_URL } from '../config'
 // Não pede login. O arquivo conferido nunca sai do aparelho: o SHA-256 é calculado no navegador.
 
 interface Verificacao {
-  situacao: 'valido' | 'substituido'
+  situacao: 'valido' | 'substituido' | 'cancelado'
   numero: string | null
   revisao: number
-  revisao_vigente: number
+  revisao_vigente: number | null   // null: a última revisão emitida foi cancelada
   metodo: string | null
   emitido_em: string | null
+  cancelado_em?: string | null
   emissora: { nome: string | null; cnpj: string | null }
   sha256_conteudo: string | null
   sha256_pdf: string | null
@@ -88,10 +89,19 @@ export const VerificarPage: React.FC = () => {
               <h2><CheckCircle2 size={20} strokeWidth={1.75} aria-hidden="true" /> Laudo autêntico e vigente</h2>
               <p>Este laudo está registrado no Axos Relatórios e esta é a revisão em vigor.</p>
             </section>
+          ) : estado.dados.situacao === 'cancelado' ? (
+            <section className="lf-secao verificar-situacao verificar-ruim" role="alert">
+              <h2><XCircle size={20} strokeWidth={1.75} aria-hidden="true" /> Laudo cancelado</h2>
+              <p>Este laudo foi registrado, mas o emissor o cancelou{estado.dados.cancelado_em ? ` em ${dataHora(estado.dados.cancelado_em)}` : ''}. Ele não tem mais valor. Procure o emissor.</p>
+            </section>
           ) : (
             <section className="lf-secao verificar-situacao verificar-atencao" role="alert">
               <h2><AlertTriangle size={20} strokeWidth={1.75} aria-hidden="true" /> Laudo substituído</h2>
-              <p>Este laudo foi registrado, mas foi substituído pela <strong>revisão {estado.dados.revisao_vigente}</strong>. Peça ao emissor a revisão mais nova.</p>
+              {estado.dados.revisao_vigente != null ? (
+                <p>Este laudo foi registrado, mas foi substituído pela <strong>revisão {estado.dados.revisao_vigente}</strong>. Peça ao emissor a revisão mais nova.</p>
+              ) : (
+                <p>Este laudo foi registrado, mas foi substituído por uma revisão que depois foi cancelada. Ele não está em vigor. Procure o emissor.</p>
+              )}
             </section>
           )}
 

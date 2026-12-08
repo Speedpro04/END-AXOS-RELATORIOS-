@@ -761,3 +761,41 @@ Diagnóstico aprovado pelo dono do produto. O banco já garante: emitido travado
 - Testado no computador, no tablet e no celular, sem rolagem lateral e sem erro. No ar, só depois do Deploy do site.
 - Depois do Deploy de 25/11/2026 o site no ar ainda mostrava "AXOS Relatórios": conferir se o EasyPanel publicou a versão nova (f30921c ou depois).
 - Falta: assunto do Reset password ainda chegou em inglês; conferir o assunto dos outros 2 modelos; Invite user só no teste completo da contratação (modo de teste da Stripe).
+
+## Portaria Inmetro 62/2026: Fase 1, revisão controlada e cancelamento (08/12/2026)
+
+- Material do dono do produto em `C:\DIARIO-OFICIAL-DE-NORMAS-PARA-2027` e o guia em PDF na pasta Downloads. A portaria vale para o cliente (SPIE), não para a empresa de END. Nunca escrever "conforme Portaria 62". Plano das 5 fases e situação: `docs/conformidade/portaria-62-plano.md`.
+- Decisões aprovadas pelo dono do produto:
+  1. a revisão fica no nome do inspetor original (se ele saiu da empresa, fica com quem pediu, desde que faça inspeção);
+  2. a página pública do QR mostra só a data do cancelamento, sem o motivo;
+  3. aviso quando o relógio do aparelho estiver mais de 5 minutos fora;
+  4. avisar o cliente sobre revisão ou cancelamento fica para depois.
+- Banco:
+  - `0013_situacao_cancelado.sql`: situação `cancelled`, sozinha porque o valor novo de enum não pode ser usado na mesma transação;
+  - `0014_revisao_controlada.sql`:
+    - `create_report_revision(p_report_id, p_type, p_reason)`, com 3 argumentos (a versão de 1 argumento foi apagada); motivo com pelo menos 10 letras; roda como dono e confere a empresa e o papel; pode ser pedida por administrador, supervisor ou o inspetor do laudo; recusa revisão em aberto;
+    - campos `revision_type`, `revision_reason`, `revision_requested_by` e `revision_requested_at` (imutáveis); `revision_changes` (campo, anterior, novo), calculado na emissão pela função `private.report_revision_changes`;
+    - cancelamento de emitido para cancelado só por revisor, com motivo, sem mudar mais nada e sem revisão em aberto; cancelado não muda, não ganha revisão e não é apagado;
+    - `device_saved_at` e `device_clock_offset_s`, que só o inspetor muda, em rascunho ou devolvido;
+    - o hash do laudo passa a incluir tipo, motivo e mudanças (na revisão 0 o resultado é o mesmo de antes);
+    - a trilha de auditoria guarda o motivo da revisão e do cancelamento.
+  - `instalacao_completa.sql` vai até a 0014 e o cabeçalho cita `wyotpprmtehttiluktxp`.
+- API:
+  - a sincronização aceita `device_saved_at` e `device_clock` (opcionais) e grava a diferença do relógio em segundos;
+  - o PDF oficial mostra "Motivo da revisão N (tipo):";
+  - `/api/verificar` reconhece `cancelado` (devolve `cancelado_em`, nunca o motivo) e `revisao_vigente` pode ser nulo.
+- Site:
+  - `FluxoLaudo.tsx`: formulário de nova revisão (tipo e motivo), "Cancelar laudo", histórico de revisões com nomes, datas e campos alterados, e aviso de relógio;
+  - selo e filtro "Cancelado" na lista; página do QR com "Laudo cancelado".
+- Testes:
+  - banco: teste 17, com 15 verificações; uma expectativa errada de propósito foi detectada;
+  - servidor: 78 testes passam;
+  - tipos sem erro;
+  - telas testadas no computador, no tablet e no celular, com servidor simulado numa página temporária, já apagada. Entrar na conta de demonstração exigiria digitar uma senha.
+- Não testado: no ar e com conta real.
+- Ordem para publicar: aplicar a 0013 e depois a 0014 no Supabase e fazer o Deploy da API e do site juntos. Com o banco novo e o site antigo, "Nova revisão" falha, porque a função de 1 argumento não existe mais.
+- 08/12/2026: o dono do produto colou a 0013 e a 0014 no SQL Editor. Conferido pelo conector (`wyotpprmtehttiluktxp`):
+  - situação `cancelled`, as 10 colunas novas, `create_report_revision(uuid,text,text)`, as 2 funções privadas, a regra do tipo e a trava do cancelamento;
+  - visitante sem permissão na função;
+  - 0 laudos no banco.
+  - Falta o Deploy da API e do site e o teste no ar.

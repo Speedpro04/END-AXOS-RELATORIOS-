@@ -32,6 +32,15 @@ AVISO_AUTENTICIDADE = (
     "Este documento não contém assinatura digital ICP-Brasil."
 )
 
+# Tipos de revisão aceitos pelo banco (migração 0014)
+TIPOS_REVISAO = {
+    "erro_formal": "Erro formal",
+    "erro_tecnico": "Erro técnico",
+    "devolvido_cliente": "Devolvido pelo cliente",
+    "aparelho_nao_confiavel": "Aparelho não confiável",
+    "substituicao_total": "Substituição total",
+}
+
 
 class ErroPdf(Exception):
     """Falha que impede gerar o PDF oficial (dado ausente ou divergente)."""
@@ -219,6 +228,7 @@ table { width: 100%; border-collapse: collapse; margin-top: 4px; }
 .lista th { background: #eee; }
 tr, figure, .autenticidade, .responsaveis td { page-break-inside: avoid; }
 .conclusao { font-size: 11px; font-weight: bold; margin: 4px 0; }
+.motivo-revisao { border: 1px solid #111; padding: 5px 8px; margin: 8px 0 0; font-size: 9px; }
 .fotos td { width: 50%; vertical-align: top; padding: 4px; }
 .fotos figure { margin: 0; }
 .fotos img { width: 100%; max-height: 230px; object-fit: contain; border: 1px solid #ccc; }
@@ -264,6 +274,10 @@ def montar_html(contexto: dict[str, Any]) -> str:
         <div>Emitido em {_e(_data_hora(r.get('issued_at')))}</div>
       </td>
     </tr></table>"""
+    if revisao > 0 and r.get("revision_reason"):
+        tipo = TIPOS_REVISAO.get(r.get("revision_type") or "", r.get("revision_type") or "")
+        cabecalho += (f'<p class="motivo-revisao"><strong>Motivo da revisão {revisao}'
+                      f'{f" ({_e(tipo)})" if tipo else ""}:</strong> {_e(r.get("revision_reason"))}</p>')
 
     identificacao = "<h2>Identificação</h2>" + _grade([
         ("Cliente", (cli.get("client") or {}).get("legal_name") or cab.get("client_name") or t.get("cliente")),

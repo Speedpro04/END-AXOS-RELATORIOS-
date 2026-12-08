@@ -625,6 +625,16 @@ select.login-field-graphite option {
 .lf-botao:disabled { opacity: 0.5; cursor: not-allowed; }
 .lf-botao-primario { border-color: var(--card-met-azul); background: var(--card-met-azul); color: #0B0F14; font-weight: 600; }
 .lf-botao-primario:hover { background: var(--card-met-azul-hover); }
+.lf-botao-perigo { border-color: var(--danger); color: var(--danger); font-weight: 600; }
+.lf-botao-perigo:hover:not(:disabled) { background: rgba(255, 107, 107, 0.1); }
+/* Histórico de revisões do laudo */
+.lf-historico { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.lf-historico > li { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 5px; font-size: 14px; overflow-wrap: anywhere; }
+.lf-historico > li.lf-historico-atual { border-color: var(--card-met-azul); }
+.lf-historico p { margin: 0; color: var(--text-secondary, var(--text-primary)); }
+.lf-historico p svg { display: inline-block; vertical-align: -2px; }
+.lf-historico ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--text-primary); }
+.lf-alerta svg { display: inline-block; vertical-align: -2px; }
 .lf-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
 .lf-linhas { display: flex; flex-direction: column; gap: 16px; }
 .lf-linha { display: flex; flex-direction: column; gap: 16px; padding: 16px; border: 1px solid var(--border); border-radius: 5px; }

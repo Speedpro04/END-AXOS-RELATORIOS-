@@ -54,6 +54,7 @@ export const SERVER_STATUS: Record<string, ServerStatus> = {
   approved: 'aprovado',
   issued: 'issued',
   superseded: 'superseded',
+  cancelled: 'cancelado',
 };
 
 export const SCREEN_STATUS: Record<string, ReportStatus> = {
@@ -63,6 +64,7 @@ export const SCREEN_STATUS: Record<string, ReportStatus> = {
   approved: 'aprovado',
   issued: 'issued',
   superseded: 'substituido',
+  cancelled: 'cancelado',
 };
 
 interface ServerItemResult {
@@ -161,6 +163,9 @@ async function buildPayload(item: OutboxItem): Promise<Record<string, unknown> |
         technical_data: { ...technicalData, veredito: report.verdict },
         administrative_data: { laudo },
         qualification_id: report.data.qualificationId ?? null,
+        // Hora do aparelho: quando o laudo foi salvo e o relógio agora (o servidor calcula a diferença)
+        device_saved_at: report.updatedAt,
+        device_clock: new Date().toISOString(),
         vinculo: vinculoValido
           ? {
               linha_id: linhaId,

@@ -244,7 +244,7 @@ begin
   perform set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-000000000003","role":"authenticated"}', true);
 
   begin
-    v_rev_id := public.create_report_revision(rep_id);
+    v_rev_id := public.create_report_revision(rep_id, 'erro_formal', 'Correção do nome do cliente');
     raise exception 'FALHA: Permitiu criar revisão de laudo que não está emitido!';
   exception when others then
     get stacked diagnostics v_err = message_text;
@@ -288,7 +288,7 @@ begin
   end;
 
   -- 5.1 Criar nova revisão a partir do emitido
-  v_rev_id := public.create_report_revision(rep_id);
+  v_rev_id := public.create_report_revision(rep_id, 'erro_formal', 'Correção do nome do cliente');
 
   select revision, status into v_count, v_status from public.reports where id = v_rev_id;
   if v_count <> 1 or v_status <> 'draft' then
@@ -1199,4 +1199,251 @@ begin
   if not v_exige then raise exception 'FALHA 16.4: escolha da empresa foi desfeita sem troca de plano'; end if;
 
   raise notice '[PASS] TESTE 16: plano Individual sem 2ª aprovação';
+end $$;
+
+-- =====================================================================
+-- TESTE 17: revisão com tipo e motivo, o que mudou, cancelamento e
+-- hora do aparelho (migrações 0013 e 0014)
+-- =====================================================================
+do $$
+declare
+  t_c    uuid := '33333333-3333-3333-3333-333333333333'::uuid;
+  u_adm  uuid := 'cccccccc-0000-0000-0000-000000000001'::uuid;
+  u_sup  uuid := 'cccccccc-0000-0000-0000-000000000002'::uuid;
+  u_ins1 uuid := 'cccccccc-0000-0000-0000-000000000003'::uuid;
+  u_ins2 uuid := 'cccccccc-0000-0000-0000-000000000004'::uuid;
+  cli    uuid := 'cccccccc-1111-0000-0000-000000000001'::uuid;
+  wo     uuid := 'cccccccc-2222-0000-0000-000000000001'::uuid;
+  qual   uuid := 'cccccccc-3333-0000-0000-000000000001'::uuid;
+  rep    uuid := 'cccccccc-4444-0000-0000-000000000001'::uuid;
+  rep2   uuid := 'cccccccc-4444-0000-0000-000000000002'::uuid;
+  j_ins1 text := '{"sub":"cccccccc-0000-0000-0000-000000000003","role":"authenticated"}';
+  j_ins2 text := '{"sub":"cccccccc-0000-0000-0000-000000000004","role":"authenticated"}';
+  j_sup  text := '{"sub":"cccccccc-0000-0000-0000-000000000002","role":"authenticated"}';
+  v_doc  uuid;
+  v_rev  uuid;
+  v_row  public.reports%rowtype;
+  v_err  text;
+  v_n    int;
+  v_chg  jsonb;
+begin
+  -- Empresa própria do teste (as anteriores já foram alteradas por outros testes)
+  perform set_config('role', 'none', true);
+  insert into public.tenants (id, legal_name, cnpj, plan, require_second_reviewer)
+  values (t_c, 'Empresa C Inspeções', '55.555.555/0001-55', 'pro', true);
+  insert into auth.users (id, email) values
+    (u_adm, 'adm@c.com'), (u_sup, 'sup@c.com'), (u_ins1, 'ins1@c.com'), (u_ins2, 'ins2@c.com');
+  insert into public.profiles (id, tenant_id, role, can_inspect, full_name, active) values
+    (u_adm, t_c, 'admin', true, 'Admin C', true),
+    (u_sup, t_c, 'supervisor', false, 'Supervisor C', true),
+    (u_ins1, t_c, 'inspector', true, 'Inspetor 1 C', true),
+    (u_ins2, t_c, 'inspector', true, 'Inspetor 2 C', true);
+  insert into public.clients (id, tenant_id, legal_name, created_by) values (cli, t_c, 'Cliente C', u_adm);
+  insert into public.work_orders (id, tenant_id, client_id, code, created_by) values (wo, t_c, cli, 'OS-C-001', u_adm);
+  insert into public.qualifications (id, tenant_id, user_id, method, level, cert_number, issuer, valid_until)
+  values (qual, t_c, u_ins1, 'UT', 2, 'SNQC-C-1', 'SNQC', current_date + 365);
+
+  -- Laudo emitido com hora do aparelho
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', j_ins1, true);
+  insert into public.reports (id, tenant_id, work_order_id, template_id, inspector_id, equipment_tag, inspection_date,
+                              qualification_id, technical_data, device_saved_at, device_clock_offset_s)
+  values (rep, t_c, wo, '77777777-0000-0000-0000-000000000001'::uuid, u_ins1, 'V-C1', current_date,
+          qual, '{"espessura": 10}'::jsonb, now(), 420);
+  update public.reports set status = 'submitted' where id = rep;
+  perform set_config('request.jwt.claims', j_sup, true);
+  update public.reports set status = 'approved' where id = rep;
+  update public.reports set status = 'issued' where id = rep;
+  select * into v_row from public.reports where id = rep;
+  if v_row.status <> 'issued' or v_row.device_clock_offset_s <> 420 or v_row.revision_type is not null then
+    raise exception 'FALHA 17.0: emissão base (status %, relógio %, tipo %)', v_row.status, v_row.device_clock_offset_s, v_row.revision_type;
+  end if;
+  v_doc := v_row.document_id;
+
+  -- 17.1 Revisão inserida direto, sem tipo nem motivo, é recusada
+  perform set_config('request.jwt.claims', j_ins1, true);
+  begin
+    insert into public.reports (id, tenant_id, work_order_id, template_id, document_id, revision, inspector_id, equipment_tag)
+    values (rep2, t_c, wo, '77777777-0000-0000-0000-000000000001'::uuid, v_doc, 1, u_ins1, 'V-C1');
+    raise exception 'FALHA 17.1: revisão sem tipo foi aceita';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%REVISION_TYPE_REQUIRED%' then raise exception 'Erro inesperado em 17.1: %', v_err; end if;
+  end;
+
+  -- 17.2 Motivo curto é recusado
+  begin
+    perform public.create_report_revision(rep, 'erro_formal', 'curto');
+    raise exception 'FALHA 17.2: motivo curto foi aceito';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%REVISION_REASON_REQUIRED%' then raise exception 'Erro inesperado em 17.2: %', v_err; end if;
+  end;
+
+  -- 17.3 Tipo fora da lista é recusado
+  begin
+    perform public.create_report_revision(rep, 'qualquer_coisa', 'Motivo com tamanho suficiente');
+    raise exception 'FALHA 17.3: tipo inválido foi aceito';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%reports_revision_type_check%' then raise exception 'Erro inesperado em 17.3: %', v_err; end if;
+  end;
+
+  -- 17.4 Outro inspetor não pede revisão de laudo que não é dele
+  perform set_config('request.jwt.claims', j_ins2, true);
+  begin
+    perform public.create_report_revision(rep, 'erro_formal', 'Motivo com tamanho suficiente');
+    raise exception 'FALHA 17.4: outro inspetor pediu revisão';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%ONLY_REVIEWER_OR_INSPECTOR_CAN_REVISE%' then raise exception 'Erro inesperado em 17.4: %', v_err; end if;
+  end;
+
+  -- 17.5 Supervisor (que não inspeciona) pede; a revisão fica com o inspetor original
+  perform set_config('request.jwt.claims', j_sup, true);
+  v_rev := public.create_report_revision(rep, 'erro_tecnico', 'Espessura lida errada no ponto 3');
+  select * into v_row from public.reports where id = v_rev;
+  if v_row.inspector_id <> u_ins1 or v_row.revision <> 1 or v_row.status <> 'draft'
+     or v_row.revision_type <> 'erro_tecnico' or v_row.revision_requested_by <> u_sup
+     or v_row.revision_requested_at is null or v_row.device_clock_offset_s is not null then
+    raise exception 'FALHA 17.5: revisão criada com dados errados (inspetor %, tipo %, pedido por %)',
+      v_row.inspector_id, v_row.revision_type, v_row.revision_requested_by;
+  end if;
+  if not exists (select 1 from public.audit_log where entity_id = v_rev and action = 'report_created'
+                  and details ->> 'revision_reason' = 'Espessura lida errada no ponto 3') then
+    raise exception 'FALHA 17.5: pedido de revisão sem motivo na trilha de auditoria';
+  end if;
+
+  -- 17.6 Segunda revisão em aberto é recusada
+  begin
+    perform public.create_report_revision(rep, 'erro_formal', 'Motivo com tamanho suficiente');
+    raise exception 'FALHA 17.6: duas revisões em aberto';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%REVISION_ALREADY_OPEN%' then raise exception 'Erro inesperado em 17.6: %', v_err; end if;
+  end;
+
+  -- 17.7 Não cancela laudo com revisão em andamento
+  begin
+    update public.reports set status = 'cancelled', cancel_reason = 'Emitido por engano na obra errada' where id = rep;
+    raise exception 'FALHA 17.7: cancelou com revisão em andamento';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%OPEN_REVISION_EXISTS%' then raise exception 'Erro inesperado em 17.7: %', v_err; end if;
+  end;
+
+  -- 17.8 Inspetor não troca o motivo da revisão
+  perform set_config('request.jwt.claims', j_ins1, true);
+  begin
+    update public.reports set revision_reason = 'Outro motivo qualquer escrito depois' where id = v_rev;
+    raise exception 'FALHA 17.8: motivo da revisão foi alterado';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%FIELD_IMMUTABLE%' then raise exception 'Erro inesperado em 17.8: %', v_err; end if;
+  end;
+
+  -- 17.9 Inspetor corrige, envia; supervisor aprova e emite; o que mudou fica gravado
+  update public.reports set technical_data = '{"espessura": 12}'::jsonb, device_clock_offset_s = 5 where id = v_rev;
+  update public.reports set status = 'submitted' where id = v_rev;
+  perform set_config('request.jwt.claims', j_sup, true);
+  update public.reports set status = 'approved' where id = v_rev;
+  update public.reports set status = 'issued' where id = v_rev;
+  select * into v_row from public.reports where id = v_rev;
+  v_chg := v_row.revision_changes;
+  if v_row.status <> 'issued' or v_row.report_number is null
+     or not (v_chg @> '[{"campo": "technical.espessura", "anterior": 10, "novo": 12}]'::jsonb)
+     or jsonb_array_length(v_chg) <> 1 then
+    raise exception 'FALHA 17.9: mudanças gravadas erradas: %', v_chg;
+  end if;
+  if (select status from public.reports where id = rep) <> 'superseded' then
+    raise exception 'FALHA 17.9: revisão anterior não ficou substituída';
+  end if;
+
+  -- 17.10 Inspetor não cancela
+  perform set_config('request.jwt.claims', j_ins1, true);
+  begin
+    update public.reports set status = 'cancelled', cancel_reason = 'Emitido por engano na obra errada' where id = v_rev;
+    raise exception 'FALHA 17.10: inspetor cancelou';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%ONLY_REVIEWER_CAN_CANCEL%' then raise exception 'Erro inesperado em 17.10: %', v_err; end if;
+  end;
+
+  -- 17.11 Supervisor não cancela sem motivo, nem muda outro campo junto
+  perform set_config('request.jwt.claims', j_sup, true);
+  begin
+    update public.reports set status = 'cancelled' where id = v_rev;
+    raise exception 'FALHA 17.11: cancelou sem motivo';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%CANCEL_REQUIRES_REASON%' then raise exception 'Erro inesperado em 17.11: %', v_err; end if;
+  end;
+  begin
+    update public.reports set status = 'cancelled', cancel_reason = 'Emitido por engano na obra errada',
+                              equipment_tag = 'V-TROCADA' where id = v_rev;
+    raise exception 'FALHA 17.11: cancelou mudando o equipamento';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%REPORT_IMMUTABLE%' then raise exception 'Erro inesperado em 17.11b: %', v_err; end if;
+  end;
+
+  -- 17.12 Supervisor cancela com motivo
+  update public.reports set status = 'cancelled', cancel_reason = '  Emitido por engano na obra errada  ' where id = v_rev;
+  select * into v_row from public.reports where id = v_rev;
+  if v_row.status <> 'cancelled' or v_row.cancelled_by <> u_sup or v_row.cancelled_at is null
+     or v_row.cancel_reason <> 'Emitido por engano na obra errada' then
+    raise exception 'FALHA 17.12: cancelamento gravado errado';
+  end if;
+  if not exists (select 1 from public.audit_log where entity_id = v_rev and action = 'report_cancelled'
+                  and details ->> 'cancel_reason' = 'Emitido por engano na obra errada') then
+    raise exception 'FALHA 17.12: cancelamento sem motivo na trilha de auditoria';
+  end if;
+
+  -- 17.13 Cancelado não volta, não muda, não ganha revisão e não é apagado
+  begin
+    update public.reports set status = 'issued' where id = v_rev;
+    raise exception 'FALHA 17.13: cancelado voltou a emitido';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%REPORT_IMMUTABLE%' then raise exception 'Erro inesperado em 17.13: %', v_err; end if;
+  end;
+  begin
+    update public.reports set cancel_reason = 'Motivo trocado depois do cancelamento' where id = v_rev;
+    raise exception 'FALHA 17.13: motivo do cancelamento foi trocado';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%REPORT_IMMUTABLE%' then raise exception 'Erro inesperado em 17.13b: %', v_err; end if;
+  end;
+  begin
+    perform public.create_report_revision(v_rev, 'erro_formal', 'Motivo com tamanho suficiente');
+    raise exception 'FALHA 17.13: cancelado ganhou revisão';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%ONLY_ISSUED_CAN_BE_REVISED%' then raise exception 'Erro inesperado em 17.13c: %', v_err; end if;
+  end;
+  delete from public.reports where id = v_rev;
+  select count(*) into v_n from public.reports where id = v_rev;
+  if v_n <> 1 then raise exception 'FALHA 17.13: cancelado foi apagado'; end if;
+
+  -- 17.14 Substituído também não é cancelado
+  begin
+    update public.reports set status = 'cancelled', cancel_reason = 'Emitido por engano na obra errada' where id = rep;
+    raise exception 'FALHA 17.14: substituído foi cancelado';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%REPORT_IMMUTABLE%' then raise exception 'Erro inesperado em 17.14: %', v_err; end if;
+  end;
+
+  -- 17.15 Outra empresa não pede revisão
+  perform set_config('request.jwt.claims', '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  begin
+    perform public.create_report_revision(rep, 'erro_formal', 'Motivo com tamanho suficiente');
+    raise exception 'FALHA 17.15: outra empresa pediu revisão';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%REPORT_NOT_FOUND%' then raise exception 'Erro inesperado em 17.15: %', v_err; end if;
+  end;
+
+  perform set_config('role', 'none', true);
+  raise notice '[PASS] TESTE 17: revisão com motivo, mudanças gravadas, cancelamento e hora do aparelho';
 end $$;
