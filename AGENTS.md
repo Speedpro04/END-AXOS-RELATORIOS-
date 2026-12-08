@@ -62,3 +62,12 @@ Objetivo definido pelo dono do produto em 08/11/2026: preparar o AXOS para audit
 - Nenhuma tela, texto ou documento pode declarar conformidade, certificação ou exibir selo antes do certificado emitido.
 - Toda mudança de backend, banco ou infraestrutura deve considerar segurança, rastreabilidade e evidência para auditoria.
 - Situação e prioridades: `docs/conformidade/analise-de-lacunas.md`. Atualize esse arquivo quando uma lacuna for fechada.
+
+## 9. Registro da Stack
+
+Pedido do dono do produto em 08/12/2026: a stack e a arquitetura ficam sempre registradas em `C:\STACK-AXOS-RELATORIOS\STACK.md`, fora do repositório.
+
+- Toda tarefa que adicionar, remover ou trocar biblioteca, serviço, rota da API, migração, variável de ambiente, hospedagem, e-mail ou pagamento atualiza esse arquivo na mesma tarefa.
+- Ao atualizar, mudar a data e o commit do topo e acrescentar uma linha no "Histórico deste documento".
+- Só nomes de variáveis e chaves, nunca os valores.
+- A busca pela sigla inglesa proibida vale também para essa pasta.
