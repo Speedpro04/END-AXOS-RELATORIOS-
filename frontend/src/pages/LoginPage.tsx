@@ -535,6 +535,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                   />
                 ) : !isResetMode ? (
                   /* Formulário de Login */
+                  <>
                   <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
                     {/* E-mail */}
                     <div>
@@ -635,6 +636,36 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                       {isLoading ? 'Autenticando...' : 'Entrar'}
                     </button>
                   </form>
+
+                  {/* 15px abaixo do botão Entrar */}
+                  <div style={{ marginTop: '15px', display: 'flex' }}>
+                    {temConvite ? (
+                      <button
+                        type="button"
+                        onClick={() => { setIsCadastro(true); setCadastroEnviado(null); setLocalError(null) }}
+                        style={{
+                          background: 'none', border: 'none', cursor: 'pointer',
+                          fontSize: '13px', fontWeight: 600, color: C.cyan, textDecoration: 'underline',
+                          padding: 0, minHeight: '24px', fontFamily: "'IBM Plex Sans', sans-serif",
+                        }}
+                      >
+                        Criar conta
+                      </button>
+                    ) : (
+                      // Sem convite, a conta nasce na contratação (30 dias grátis com cartão, pela Stripe)
+                      <a
+                        href="/#valores"
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', minHeight: '24px',
+                          fontSize: '13px', fontWeight: 600, color: C.cyan, textDecoration: 'underline',
+                          fontFamily: "'IBM Plex Sans', sans-serif",
+                        }}
+                      >
+                        Não tem conta? Ver planos
+                      </a>
+                    )}
+                  </div>
+                  </>
                 ) : (
                   /* Formulário de Recuperação de Senha */
                   <form onSubmit={handleResetSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
@@ -705,36 +736,9 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                   <div style={{
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '8px',
+                    minHeight: '24px',
                     marginBottom: '16px',
                   }}>
-                    {temConvite ? (
-                      <button
-                        type="button"
-                        onClick={() => { setIsCadastro(true); setCadastroEnviado(null); setLocalError(null) }}
-                        style={{
-                          background: 'none', border: 'none', cursor: 'pointer',
-                          fontSize: '13px', fontWeight: 600, color: C.cyan, textDecoration: 'underline',
-                          padding: 0, minHeight: '24px', fontFamily: "'IBM Plex Sans', sans-serif",
-                        }}
-                      >
-                        Criar conta
-                      </button>
-                    ) : (
-                      // Sem convite, a conta nasce na contratação (30 dias grátis com cartão, pela Stripe)
-                      <a
-                        href="/#valores"
-                        style={{
-                          display: 'inline-flex', alignItems: 'center', minHeight: '24px',
-                          fontSize: '13px', fontWeight: 600, color: C.cyan, textDecoration: 'underline',
-                          fontFamily: "'IBM Plex Sans', sans-serif",
-                        }}
-                      >
-                        Não tem conta? Ver planos
-                      </a>
-                    )}
                     <span style={{ fontSize: '13px', color: C.textSec }}>
                       Suporte: suporte@axosrelatorios.com
                     </span>
@@ -743,12 +747,10 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
 
                 {/* Segurança */}
                 <div style={{
-                  textAlign: 'center',
                   fontSize: '12px',
                   color: C.textSec,
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
                   gap: '6px',
                   fontFamily: "'IBM Plex Sans', sans-serif",
                 }}>
@@ -757,7 +759,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                   </svg>
-                  Conexão segura SSL/TLS. Papéis e permissões auditados pelo PostgreSQL.
+                  Conexão segura SSL/TLS.
                 </div>
                 <div style={{ textAlign: 'center', fontSize: '13px', color: C.textSec, marginTop: '8px' }}>
                   <a href="/termos-de-uso.html" style={{ display: 'inline-block', padding: '4px 0', color: C.cyan }}>Termos de Uso</a>
