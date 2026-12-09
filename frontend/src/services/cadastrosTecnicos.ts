@@ -94,7 +94,7 @@ export const ACEITA_ARQUIVO = Object.keys(TIPOS_ARQUIVO).join(',')
 const LIMITE_ARQUIVO = 15 * 1024 * 1024
 
 /** Envia o arquivo com o SHA-256 no nome: nunca sobrescreve outro. */
-async function enviarArquivo(tenantId: string, pasta: 'calibracoes' | 'procedimentos', arquivo: File) {
+export async function enviarArquivo(tenantId: string, pasta: 'calibracoes' | 'procedimentos' | 'validacoes', arquivo: File) {
   const extensao = TIPOS_ARQUIVO[arquivo.type]
   if (!extensao) throw new Error('ARQUIVO_TIPO')
   if (arquivo.size > LIMITE_ARQUIVO) throw new Error('ARQUIVO_GRANDE')

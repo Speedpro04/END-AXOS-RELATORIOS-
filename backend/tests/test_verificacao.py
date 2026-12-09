@@ -75,3 +75,24 @@ async def test_nao_expoe_pessoas_cliente_nem_obra(banco):
     texto = (await _get(f"/api/verificar/{DOC}/1")).text
     for dado in ["Ana Inspetora", "Rui Revisor", "Cliente X", "Obra Y", "12345"]:
         assert dado not in texto, dado
+
+
+@pytest.mark.asyncio
+async def test_mostra_o_selo_da_corrente(banco):
+    chamadas = []
+
+    def rpc(nome, params):
+        chamadas.append((nome, params))
+        dados = [{"seq": 7, "confere": False}]
+        return type("R", (), {"execute": lambda _s: type("X", (), {"data": dados})()})()
+
+    banco.rpc = rpc
+    d = (await _get(f"/api/verificar/{DOC}/1")).json()
+    assert chamadas == [("selo_do_laudo", {"p_report": "rev-1"})]
+    assert d["selo"] == {"numero": 7, "confere": False}
+
+
+@pytest.mark.asyncio
+async def test_sem_selo_a_pagina_continua_funcionando(banco):
+    d = (await _get(f"/api/verificar/{DOC}/1")).json()
+    assert d["selo"] is None and d["situacao"] == "valido"

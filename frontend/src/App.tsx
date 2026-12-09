@@ -23,6 +23,7 @@ import { EquipePage } from './pages/EquipePage'
 import { AparelhosPage } from './pages/AparelhosPage'
 import { ProcedimentosPage } from './pages/ProcedimentosPage'
 import { VencimentosPage } from './pages/VencimentosPage'
+import { AcervoPage } from './pages/AcervoPage'
 
 // UT e PAUT têm formulário próprio; os demais métodos usam o formulário padrão
 const METODOS_PADRAO: ENDMethod[] = (Object.keys(METHOD_LABELS) as ENDMethod[]).filter((m) => m !== 'UT' && m !== 'PAUT')
@@ -210,7 +211,7 @@ function AppContent() {
 
   // Teste encerrado: consulta continua liberada, laudo novo pede plano
   useEffect(() => {
-    if (testeEncerrado && !['HUB', 'OBRAS', 'OBRA_NOVO', 'OBRA_CONTEXTO', 'CONTRATAR', 'EQUIPE', 'APARELHOS', 'PROCEDIMENTOS', 'VENCIMENTOS'].includes(currentPage)) setCurrentPage('CONTRATAR')
+    if (testeEncerrado && !['HUB', 'OBRAS', 'OBRA_NOVO', 'OBRA_CONTEXTO', 'CONTRATAR', 'EQUIPE', 'APARELHOS', 'PROCEDIMENTOS', 'VENCIMENTOS', 'ACERVO'].includes(currentPage)) setCurrentPage('CONTRATAR')
   }, [testeEncerrado, currentPage])
 
   const voltarDoFormulario = () => {
@@ -320,10 +321,11 @@ function AppContent() {
       { id: 'APARELHOS', label: 'Aparelhos', tag: 'APA' },
       { id: 'PROCEDIMENTOS', label: 'Procedimentos', tag: 'PRO' },
       { id: 'VENCIMENTOS', label: 'Vencimentos', tag: 'VEN' },
+      { id: 'ACERVO', label: 'Acervo e auditoria', tag: 'ACV' },
     ] : []),
   ]
   // Na tela Obras (porta de entrada) não aparecem os métodos: eles ficam no painel da obra
-  const ABAS_DA_EMPRESA = ['EQUIPE', 'APARELHOS', 'PROCEDIMENTOS', 'VENCIMENTOS']
+  const ABAS_DA_EMPRESA = ['EQUIPE', 'APARELHOS', 'PROCEDIMENTOS', 'VENCIMENTOS', 'ACERVO']
   const navItems = ['OBRAS', 'OBRA_NOVO'].includes(currentPage)
     ? todasAsAbas.filter((item) => ABAS_DA_EMPRESA.includes(item.id))
     : todasAsAbas
@@ -518,6 +520,7 @@ function AppContent() {
         {currentPage === 'APARELHOS' && <AparelhosPage />}
         {currentPage === 'PROCEDIMENTOS' && <ProcedimentosPage />}
         {currentPage === 'VENCIMENTOS' && <VencimentosPage />}
+        {currentPage === 'ACERVO' && <AcervoPage />}
 
         {currentPage === 'CONTRATAR' && (
           <ContratarPage

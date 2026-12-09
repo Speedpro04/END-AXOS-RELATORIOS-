@@ -2394,3 +2394,223 @@ begin
 
   raise notice '[PASS] TESTE 21: Finalização de Obra em duas etapas';
 end $$;
+
+-- =====================================================================
+-- TESTE 22: corrente de selos, conferência de integridade e validação
+-- do cliente (migração 0019)
+-- =====================================================================
+do $$
+declare
+  t_e    uuid := '22222222-2222-2222-2222-222222222299'::uuid;
+  u_sup  uuid := 'd22d22d2-0000-0000-0000-000000000002'::uuid;
+  u_ins  uuid := 'd22d22d2-0000-0000-0000-000000000003'::uuid;
+  cli    uuid := 'd22d22d2-1111-0000-0000-000000000001'::uuid;
+  wo     uuid := 'd22d22d2-2222-0000-0000-000000000001'::uuid;
+  q_vt   uuid := 'd22d22d2-3333-0000-0000-000000000001'::uuid;
+  p_vt   uuid := 'd22d22d2-5555-0000-0000-000000000001'::uuid;
+  rep1   uuid := 'd22d22d2-4444-0000-0000-000000000001'::uuid;
+  rep2   uuid := 'd22d22d2-4444-0000-0000-000000000002'::uuid;
+  rep3   uuid := 'd22d22d2-4444-0000-0000-000000000003'::uuid;
+  tpl_vt uuid := '77777777-0000-0000-0000-000000000019'::uuid;
+  j_sup  text := '{"sub":"d22d22d2-0000-0000-0000-000000000002","role":"authenticated"}';
+  j_ins  text := '{"sub":"d22d22d2-0000-0000-0000-000000000003","role":"authenticated"}';
+  evid   text := '22222222-2222-2222-2222-222222222299/validacoes/' || repeat('a', 64) || '.pdf';
+  s1     public.report_seals;
+  s2     public.report_seals;
+  v_chk  public.integrity_checks;
+  v_tec  jsonb;
+  v_n    int;
+  v_ok   boolean;
+  v_err  text;
+begin
+  perform set_config('role', 'none', true);
+  insert into public.tenants (id, legal_name, cnpj, plan) values (t_e, 'Empresa Selos', '22.222.222/0001-99', 'pro');
+  insert into auth.users (id, email) values (u_sup, 'sup@selos.com'), (u_ins, 'ins@selos.com');
+  insert into public.profiles (id, tenant_id, role, can_inspect, full_name, active) values
+    (u_sup, t_e, 'supervisor', false, 'Supervisor Selos', true),
+    (u_ins, t_e, 'inspector', true, 'Inspetor Selos', true);
+  insert into public.clients (id, tenant_id, legal_name, created_by) values (cli, t_e, 'Cliente Selos', u_sup);
+  insert into public.work_orders (id, tenant_id, client_id, code, created_by) values (wo, t_e, cli, 'OS-S-001', u_sup);
+  insert into public.qualifications (id, tenant_id, user_id, method, level, cert_number, issuer, valid_until)
+  values (q_vt, t_e, u_ins, 'VT', 2, 'S-VT-1', 'SNQC', current_date + 365);
+  insert into public.procedures (id, tenant_id, code, title, method, revision) values (p_vt, t_e, 'PR-S-VT', 'Visual S', 'VT', '0');
+  insert into public.vision_exams (tenant_id, user_id, exam_date, attested_by) values (t_e, u_ins, current_date - 10, 'Clínica S');
+
+  -- Três laudos visuais: dois emitidos, um em rascunho
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', j_ins, true);
+  insert into public.reports (id, tenant_id, work_order_id, template_id, inspector_id, equipment_tag, inspection_date, qualification_id, procedure_id) values
+    (rep1, t_e, wo, tpl_vt, u_ins, 'S-1', current_date, q_vt, p_vt),
+    (rep2, t_e, wo, tpl_vt, u_ins, 'S-2', current_date, q_vt, p_vt),
+    (rep3, t_e, wo, tpl_vt, u_ins, 'S-3', current_date, q_vt, p_vt);
+  update public.reports set status = 'submitted' where id in (rep1, rep2);
+  perform set_config('request.jwt.claims', j_sup, true);
+  update public.reports set status = 'approved' where id in (rep1, rep2);
+  update public.reports set status = 'issued' where id = rep1;
+  update public.reports set status = 'issued' where id = rep2;
+
+  -- 22.1 O PDF oficial (gravado pela API) ganha o selo; o primeiro parte de zeros
+  perform set_config('role', 'none', true);
+  insert into public.report_pdfs (tenant_id, report_id, storage_path, sha256) values (t_e, rep1, 'x/rep1.pdf', repeat('1', 64));
+  insert into public.report_pdfs (tenant_id, report_id, storage_path, sha256) values (t_e, rep2, 'x/rep2.pdf', repeat('2', 64));
+  select * into s1 from public.report_seals where report_id = rep1;
+  select * into s2 from public.report_seals where report_id = rep2;
+  if s1.seq <> 1 or s1.prev_hash <> repeat('0', 64) or s1.pdf_sha256 <> repeat('1', 64)
+     or s1.content_sha256 is distinct from (select data_hash from public.reports where id = rep1) then
+    raise exception 'FALHA 22.1: primeiro selo errado: %', to_jsonb(s1);
+  end if;
+
+  -- 22.2 O segundo selo leva o código do primeiro
+  if s2.seq <> 2 or s2.prev_hash <> s1.seal_hash or s2.seal_hash = s1.seal_hash then
+    raise exception 'FALHA 22.2: corrente não ligou os selos';
+  end if;
+  if s2.seal_hash <> private.hash_do_selo(s2.prev_hash, s2.seq, s2.report_id, s2.revision, s2.content_sha256, s2.pdf_sha256, s2.sealed_at) then
+    raise exception 'FALHA 22.2: código do selo não confere';
+  end if;
+
+  -- 22.3 Corrente íntegra: nenhum problema e o selo público confere
+  select count(*) into v_n from private.problemas_da_corrente(t_e);
+  select confere into v_ok from public.selo_do_laudo(rep1);
+  if v_n <> 0 or not v_ok then raise exception 'FALHA 22.3: corrente íntegra acusou problema (%)', v_n; end if;
+
+  -- 22.4 Conteúdo do laudo alterado por fora (sem as travas) é descoberto
+  select technical_data into v_tec from public.reports where id = rep1;
+  perform set_config('session_replication_role', 'replica', true);
+  update public.reports set technical_data = coalesce(v_tec, '{}'::jsonb) || '{"adulterado": true}'::jsonb where id = rep1;
+  perform set_config('session_replication_role', 'origin', true);
+  select confere into v_ok from public.selo_do_laudo(rep1);
+  if v_ok or not exists (select 1 from private.problemas_da_corrente(t_e) where report_id = rep1 and problema = 'conteudo_alterado') then
+    raise exception 'FALHA 22.4: alteração do conteúdo não foi descoberta';
+  end if;
+  perform set_config('session_replication_role', 'replica', true);
+  update public.reports set technical_data = v_tec where id = rep1;
+  perform set_config('session_replication_role', 'origin', true);
+
+  -- 22.5 Selo alterado por fora quebra a corrente dali em diante
+  perform set_config('session_replication_role', 'replica', true);
+  update public.report_seals set pdf_sha256 = repeat('9', 64) where id = s1.id;
+  perform set_config('session_replication_role', 'origin', true);
+  select confere into v_ok from public.selo_do_laudo(rep1);
+  if v_ok or not exists (select 1 from private.problemas_da_corrente(t_e) where seq = 1 and problema = 'selo_alterado') then
+    raise exception 'FALHA 22.5: selo alterado não foi descoberto';
+  end if;
+  perform set_config('session_replication_role', 'replica', true);
+  update public.report_seals set pdf_sha256 = repeat('1', 64) where id = s1.id;
+  perform set_config('session_replication_role', 'origin', true);
+
+  -- 22.6 Selo apagado no meio: falta um número
+  perform set_config('session_replication_role', 'replica', true);
+  delete from public.report_seals where id = s1.id;
+  perform set_config('session_replication_role', 'origin', true);
+  if not exists (select 1 from private.problemas_da_corrente(t_e) where problema = 'selo_faltando')
+     or not exists (select 1 from private.problemas_da_corrente(t_e) where report_id = rep1 and problema = 'sem_selo') then
+    raise exception 'FALHA 22.6: selo apagado não foi descoberto';
+  end if;
+  perform set_config('session_replication_role', 'replica', true);
+  insert into public.report_seals select (s1).*;
+  perform set_config('session_replication_role', 'origin', true);
+  select count(*) into v_n from private.problemas_da_corrente(t_e);
+  if v_n <> 0 then raise exception 'FALHA 22.6: corrente não voltou ao normal'; end if;
+
+  -- 22.7 Selo não se altera nem se apaga com as travas ligadas
+  begin
+    update public.report_seals set revision = 9 where id = s2.id;
+    raise exception 'FALHA 22.7: selo alterado';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%RECORD_IMMUTABLE%' then raise exception 'Erro inesperado em 22.7: %', v_err; end if;
+  end;
+
+  -- 22.8 Conferência registrada: íntegra; a diária passa pela empresa
+  v_chk := public.registrar_conferencia_integridade(t_e, u_sup, 2, '[]'::jsonb);
+  if not v_chk.ok or v_chk.seals_checked <> 2 or v_chk.files_checked <> 2 or v_chk.origin <> 'manual' then
+    raise exception 'FALHA 22.8: conferência manual errada: %', to_jsonb(v_chk);
+  end if;
+  v_chk := public.registrar_conferencia_integridade(t_e, u_sup, 2, '[{"problema":"arquivo_pdf_alterado"}]'::jsonb);
+  if v_chk.ok then raise exception 'FALHA 22.8: problema no arquivo não reprovou a conferência'; end if;
+  perform private.conferir_todas_as_empresas();
+  if not exists (select 1 from public.integrity_checks where tenant_id = t_e and origin = 'diaria' and ok) then
+    raise exception 'FALHA 22.8: conferência diária não registrou a empresa';
+  end if;
+
+  -- 22.9 Usuário não grava selo nem conferência, nem chama as funções da API
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', j_sup, true);
+  begin
+    insert into public.report_seals (tenant_id, report_id, seq, revision, content_sha256, pdf_sha256, prev_hash, seal_hash)
+    values (t_e, rep3, 99, 0, 'a', 'b', 'c', 'd');
+    raise exception 'FALHA 22.9: usuário gravou selo';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.registrar_conferencia_integridade(t_e, u_sup, 0, '[]'::jsonb);
+    raise exception 'FALHA 22.9: usuário registrou conferência';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.selo_do_laudo(rep1);
+    raise exception 'FALHA 22.9: usuário chamou a função do QR';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- 22.10 Supervisor vê as conferências; inspetor não
+  select count(*) into v_n from public.integrity_checks where tenant_id = t_e;
+  if v_n < 3 then raise exception 'FALHA 22.10: supervisor não vê as conferências'; end if;
+  perform set_config('request.jwt.claims', j_ins, true);
+  select count(*) into v_n from public.integrity_checks;
+  if v_n <> 0 then raise exception 'FALHA 22.10: inspetor vê as conferências'; end if;
+
+  -- 22.11 Inspetor não registra validação do cliente
+  begin
+    insert into public.report_client_validations (tenant_id, report_id, plh_name, validated_on, evidence_path, evidence_sha256)
+    values (t_e, rep1, 'Eng. Cliente', current_date, evid, repeat('a', 64));
+    raise exception 'FALHA 22.11: inspetor registrou validação';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- 22.12 Laudo não emitido, data futura e evidência fora da pasta são recusados
+  perform set_config('request.jwt.claims', j_sup, true);
+  begin
+    insert into public.report_client_validations (tenant_id, report_id, plh_name, validated_on, evidence_path, evidence_sha256)
+    values (t_e, rep3, 'Eng. Cliente', current_date, evid, repeat('a', 64));
+    raise exception 'FALHA 22.12: validação em rascunho';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%CLIENT_VALIDATION_NOT_ISSUED%' then raise exception 'Erro inesperado em 22.12a: %', v_err; end if;
+  end;
+  begin
+    insert into public.report_client_validations (tenant_id, report_id, plh_name, validated_on, evidence_path, evidence_sha256)
+    values (t_e, rep1, 'Eng. Cliente', current_date + 1, evid, repeat('a', 64));
+    raise exception 'FALHA 22.12: validação com data futura';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%CLIENT_VALIDATION_DATE%' then raise exception 'Erro inesperado em 22.12b: %', v_err; end if;
+  end;
+  begin
+    insert into public.report_client_validations (tenant_id, report_id, plh_name, validated_on, evidence_path, evidence_sha256)
+    values (t_e, rep1, 'Eng. Cliente', current_date, 'outra/pasta/x.pdf', repeat('a', 64));
+    raise exception 'FALHA 22.12: evidência fora da pasta';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%CLIENT_VALIDATION_FILE%' then raise exception 'Erro inesperado em 22.12c: %', v_err; end if;
+  end;
+
+  -- 22.13 Supervisor registra; quem registrou é gravado e o registro não muda
+  insert into public.report_client_validations (tenant_id, report_id, plh_name, validated_on, evidence_path, evidence_sha256, created_by)
+  values (t_e, rep1, '  Eng. Cliente  ', current_date, evid, repeat('a', 64), u_ins);
+  if not exists (select 1 from public.report_client_validations
+                  where report_id = rep1 and created_by = u_sup and plh_name = 'Eng. Cliente') then
+    raise exception 'FALHA 22.13: validação sem o autor certo';
+  end if;
+  begin
+    update public.report_client_validations set plh_name = 'Outro' where report_id = rep1;
+    raise exception 'FALHA 22.13: validação alterada';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%RECORD_IMMUTABLE%' and v_err not like '%permission denied%' then
+      raise exception 'Erro inesperado em 22.13: %', v_err;
+    end if;
+  end;
+
+  raise notice '[PASS] TESTE 22: corrente de selos, conferência de integridade e validação do cliente';
+end $$;

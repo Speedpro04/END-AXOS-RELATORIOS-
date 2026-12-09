@@ -2,7 +2,7 @@
 Verificação pública do laudo emitido (destino do QR impresso no PDF oficial).
 
 Sem login: responde só o necessário para conferir autenticidade (situação, número, revisão,
-método, data, empresa emissora e os SHA-256). Não expõe nomes de pessoas, cliente nem obra.
+método, data, empresa emissora, os SHA-256 e o selo da corrente). Não expõe nomes de pessoas, cliente nem obra.
 Rascunhos e laudos em revisão não existem para esta rota.
 """
 from __future__ import annotations
@@ -79,6 +79,14 @@ async def verificar_laudo(document_id: str, revision: int, request: Request, res
         tpl = sb.table("report_templates").select("method").eq("id", laudo["template_id"]).execute().data or []
         metodo = (tpl[0].get("method") if tpl else None) or metodo
     pdf = sb.table("report_pdfs").select("sha256").eq("report_id", alvo["id"]).execute().data or []
+    # Selo da corrente: o banco refaz o código e confere a ligação com os selos vizinhos
+    selo = None
+    try:
+        linhas = sb.rpc("selo_do_laudo", {"p_report": alvo["id"]}).execute().data or []
+        if linhas:
+            selo = {"numero": linhas[0].get("seq"), "confere": bool(linhas[0].get("confere"))}
+    except Exception as erro:
+        logger.warning("Selo do laudo indisponível: %s", type(erro).__name__)
     # Revisão que vale hoje; None quando a última emitida foi cancelada
     vigente = next((r["revision"] for r in revisoes if r.get("status") == "issued"), None)
     cab = laudo.get("header_snapshot") or {}
@@ -96,4 +104,5 @@ async def verificar_laudo(document_id: str, revision: int, request: Request, res
         "emissora": {"nome": cab.get("legal_name") or cab.get("trade_name"), "cnpj": cab.get("cnpj")},
         "sha256_conteudo": laudo.get("data_hash"),
         "sha256_pdf": pdf[0]["sha256"] if pdf else None,
+        "selo": selo,
     }

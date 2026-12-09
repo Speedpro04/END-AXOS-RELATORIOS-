@@ -25,7 +25,7 @@ Lembrete: a portaria vale para o cliente (SPIE), não para a empresa de END. Nen
 | Motivo da revisão e valores anterior e novo | Não existe | |
 | Cancelamento com motivo | Não existe | |
 | Hora do aparelho em campo | Não vai ao servidor | contrato de sincronização não envia |
-| Pacotes de auditoria, do fornecedor e exportação | Não existe | |
+| Pacotes de auditoria, do fornecedor e exportação | Programado em 09/12/2026 (Fases 3 a 5) | `acervo.py`, migração 0019 |
 
 Pendência que já existia: o fluxo completo (emitir, PDF oficial, QR) ainda não foi testado no ar com conta real.
 
@@ -38,9 +38,9 @@ Pendência que já existia: o fluxo completo (emitir, PDF oficial, QR) ainda nã
   - "ISO 9712" no cadastro de certificados;
   - alerta de vencimento por e-mail;
   - análise de impacto quando um aparelho for marcado como não confiável.
-- **Fase 3, QR Code:** quase tudo já existe. Falta mostrar "cancelado" na página de conferência (feito na Fase 1) e testar no ar com o PDF alterado de propósito. O guia pede o hash guardado também fora do banco editável: hoje ele fica no banco e no PDF. Avaliar uma cópia em local só de leitura.
-- **Fase 4, pacotes:** tudo novo (pacote de auditoria por laudo, pacote do fornecedor e exportação do acervo).
-- **Fase 5:** carimbo de tempo e ICP-Brasil, só com aprovação, porque tem custo.
+- **Fase 3, QR Code:** programada em 09/12/2026 (migração 0019). Corrente de selos: cada PDF oficial ganha um selo ligado ao anterior, e a página do QR mostra se o selo confere. Uma cópia da corrente sai do banco na exportação do acervo, com um programa que a confere sem internet. Falta o teste no ar com o PDF alterado de propósito. Cofre externo (cópia diária fora do Supabase) fica para quando houver decisão de custo.
+- **Fase 4, pacotes:** programada em 09/12/2026: pacote de auditoria por laudo, pacote do fornecedor, exportação do acervo e validação do PLH registrada pela empresa de END com evidência (decisão do Marcos).
+- **Fase 5:** parte sem custo programada em 09/12/2026: conferência diária automática dos códigos e da corrente, e conferência na hora com os arquivos dos PDFs. Carimbo de tempo e ICP-Brasil só com aprovação: levantamento na seção f.
 
 ## c) Plano da Fase 1
 
@@ -226,3 +226,13 @@ Escrito em 08/12/2026, depois da Fase 1 no ar. O dono do produto decidiu fazer t
 - Marco um aparelho como não confiável e vejo a lista de laudos para analisar.
 - Faço um laudo sem internet escolhendo aparelho e procedimento, e ele sincroniza sem duplicar.
 - Testes do banco, da API e do site passando; telas testadas no computador, no tablet e no celular, depois no ar.
+
+## f) Fase 5 com custo: levantamento de fornecedores (09/12/2026)
+
+Nada contratado. Preços de fontes públicas, sem tabela oficial: pedir proposta antes de decidir.
+
+- **Carimbo de tempo** (prova oficial da data e hora da emissão): vendido por Autoridades de Carimbo do Tempo credenciadas pelo ITI, como Prodesp, Serpro, Certisign e Valid, com uso por API. Levantamentos antigos citam de R$ 0,02 a R$ 4,00 por carimbo, conforme o pacote; a Prodesp anuncia R$ 0,06 (confirmar se é por carimbo). Um carimbo por laudo emitido. Quem contrata: a Axos Hub, uma conta só para todos os clientes; o custo entra no preço do plano.
+- **Assinatura ICP-Brasil** (PAdES): exige certificado digital de cada pessoa que assina (e-CPF). O e-CPF A1 de 1 ano custa em geral de R$ 120 a R$ 180. Quem compra: a empresa de END ou o próprio inspetor. Para o Axos, é trabalho de programação (assinar o PDF no servidor ou no aparelho), sem custo mensal próprio.
+- **Cofre externo da corrente** (Fase 3, opcional): cópia diária do último selo num armazenamento que não deixa apagar nem trocar (por exemplo Amazon S3 com Object Lock ou Backblaze B2). Custa centavos por mês; precisa de conta aberta pelo Marcos.
+
+Fontes: prodesp (solucoes.prodesp.sp.gov.br/carimbo-do-tempo), cryptoid.com.br (carimbo do tempo), rolmyjuncontabilidade.com.br e omie.com.br (preço de certificado digital 2026).

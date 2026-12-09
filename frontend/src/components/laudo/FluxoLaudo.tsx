@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Ban, CheckCircle2, Clock, CornerUpLeft, Download, FilePlus2, FileCog, History, Send, Stamp } from 'lucide-react'
+import { Ban, CheckCircle2, Clock, CornerUpLeft, Download, FileArchive, FilePlus2, FileCog, History, Send, Stamp } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { db } from '../../services/dbDexie'
 import {
@@ -9,6 +9,8 @@ import {
   type MudancaRevisao, type Resultado, type RevisaoHistorico, type SituacaoLaudo, type StatusServidor, type TipoRevisao,
 } from '../../services/fluxoLaudo'
 import { AreaTexto, Secao, Selecao } from './CamposLaudo'
+import { ValidacaoCliente } from './ValidacaoCliente'
+import { baixarPacoteDoLaudo } from '../../services/acervo'
 
 // Situação do laudo no servidor e as ações de cada etapa, conforme quem está usando.
 // Em revisão, aprovado, emitido ou cancelado, o formulário fica só para leitura (onBloqueio).
@@ -192,6 +194,11 @@ export const FluxoLaudo: React.FC<{ laudoId: string; onBloqueio: (bloqueado: boo
             <Download size={16} strokeWidth={1.75} /> Baixar PDF oficial
           </button>
         )}
+        {revisor && remota && COM_PDF.includes(remota.status) && (
+          <button type="button" className="lf-botao" disabled={ocupado} onClick={() => void executar(() => baixarPacoteDoLaudo(laudoId))}>
+            <FileArchive size={16} strokeWidth={1.75} /> {ocupado ? 'Montando...' : 'Pacote de auditoria'}
+          </button>
+        )}
         {revisor && semPdf && status && COM_PDF.includes(status) && status !== 'cancelled' && (
           <button type="button" className="lf-botao" disabled={ocupado} onClick={() => void executar(() => gerarPdfOficial(laudoId))}>
             <FileCog size={16} strokeWidth={1.75} /> Gerar PDF oficial
@@ -264,6 +271,11 @@ export const FluxoLaudo: React.FC<{ laudoId: string; onBloqueio: (bloqueado: boo
 
       {resultado && <p className={resultado.ok ? 'lf-descricao' : 'lf-alerta'} role={resultado.ok ? 'status' : 'alert'}>{resultado.mensagem}</p>}
     </Secao>
+
+    {remota && COM_PDF.includes(remota.status) && (
+      <ValidacaoCliente laudoId={laudoId} tenantId={profile?.tenant_id}
+        podeRegistrar={revisor && (remota.status === 'issued' || remota.status === 'superseded')} />
+    )}
 
     {historico && historico.length > 0 && (
       <Secao titulo="Histórico de revisões" descricao="Todas as revisões deste laudo. Nenhuma é apagada.">

@@ -864,5 +864,18 @@ Diagnóstico aprovado pelo dono do produto. O banco já garante: emitido travado
   - histórico `site_finalization_events` só de inserção; situação e campos da finalização não mudam por gravação direta (`SITE_FINALIZATION_FLOW`). A API deixou de gravar `situation` da obra.
 - Site: item "Finalização da obra" no painel da obra (só gestão), com as duas etapas, o alerta abaixo do botão da etapa 2 e o histórico; na lista, selo "Aguardando confirmação" e filtro "Em finalização"; saiu o botão "Concluir" da lista. O aparelho apaga a obra que o servidor não mostra mais (concluída, para o inspetor). Menu do painel da obra quebra linha no celular.
 - Testes: banco com o teste 21 (15 verificações, 3 regras quebradas de propósito foram detectadas); instalação completa e 0018 rodam duas vezes; 81 testes do servidor; telas testadas no computador, no tablet e no celular com banco simulado.
-- Não testado: no ar. Ordem para publicar: colar a 0018 no SQL Editor (2ª linha "migração 0018") e depois Deploy da API e do site.
+- No ar em 09/12/2026: Deploy do site e da API feito e 0018 colada e conferida pelo conector (5 colunas, 7 funções, 3 gatilhos, histórico só de leitura para a gestão). Telas ainda não testadas por dentro no ar (precisa da conta logada).
 
+## Portaria Inmetro 62/2026: Fases 3, 4 e 5 sem custo (09/12/2026)
+
+- Decisões do Marcos: a empresa de END registra a validação do PLH (com a evidência que o cliente mandou); corrente de selos agora, cofre externo fica para depois; da Fase 5, só o que não tem custo, com levantamento de preços.
+- Banco, `0019_selos_validacao_conferencia.sql` (ainda não aplicada no ar; 2ª linha "migração 0019"):
+  - `report_seals`: cada PDF oficial gravado ganha um selo por empresa, número seguido, com o código do selo anterior (SHA-256 de anterior, número, laudo, revisão, conteúdo, PDF e data UTC com microssegundos). Gatilho em `report_pdfs`; PDFs antigos entram na ordem em que foram gerados.
+  - `private.problemas_da_corrente(empresa)`: selo faltando, corrente quebrada, selo alterado, conteúdo diferente do `data_hash` ou de `report_hash`, PDF diferente, PDF sem selo.
+  - `selo_do_laudo(laudo)` (só a API): número e se confere, para a página do QR.
+  - `integrity_checks` (só inserção): conferência diária (pg_cron `axos-conferencia-diaria`, 06:00 UTC, só o banco) e na hora (`registrar_conferencia_integridade`, só a API, confere também o arquivo de cada PDF).
+  - `report_client_validations` (só inserção): nome do PLH, data (entre a emissão e hoje), evidência em `documentos-empresa/{empresa}/validacoes/`; registra supervisor ou administrador; laudo emitido ou substituído.
+- API, `app/routers/acervo.py` (prefixo `/api/acervo`): pacote de auditoria do laudo (ZIP com `indice.html` que abre tudo por link, `dados.json`), pacote do fornecedor (PDF + certificados de calibração; sem CPF, e-mail ou telefone), exportação do acervo (só administrador, 1 a cada 10 minutos, com `conferir_corrente.py` que confere a corrente sem internet) e conferência na hora (só administrador). Arquivo que não confere com o SHA-256 registrado não entra no pacote.
+- Site: botão "Pacote de auditoria" e quadro "Validação do cliente" no laudo emitido; aba "Acervo e auditoria" (gestão); página do QR mostra o selo e, se não confere, só o aviso vermelho.
+- Testes: banco com o teste 22 (13 verificações; 2 regras quebradas de propósito foram detectadas); 94 testes do servidor, inclusive o programa de conferência refazendo um selo calculado pelo banco do ar; telas testadas no computador, no tablet e no celular com banco simulado. Não testado no ar.
+- Fase 5 com custo (carimbo de tempo de ACT e assinatura ICP-Brasil): levantamento em `docs/conformidade/portaria-62-plano.md`, seção f. Nada contratado.

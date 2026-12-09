@@ -16,6 +16,7 @@ interface Verificacao {
   emissora: { nome: string | null; cnpj: string | null }
   sha256_conteudo: string | null
   sha256_pdf: string | null
+  selo: { numero: number; confere: boolean } | null
 }
 
 type Estado = { tipo: 'carregando' } | { tipo: 'ok'; dados: Verificacao } | { tipo: 'nao-encontrado' } | { tipo: 'erro'; mensagem: string }
@@ -84,7 +85,7 @@ export const VerificarPage: React.FC = () => {
 
       {estado.tipo === 'ok' && (
         <>
-          {estado.dados.situacao === 'valido' ? (
+          {estado.dados.selo?.confere === false ? null : estado.dados.situacao === 'valido' ? (
             <section className="lf-secao verificar-situacao verificar-bom" role="status">
               <h2><CheckCircle2 size={20} strokeWidth={1.75} aria-hidden="true" /> Laudo autêntico e vigente</h2>
               <p>Este laudo está registrado no Axos Relatórios e esta é a revisão em vigor.</p>
@@ -105,6 +106,13 @@ export const VerificarPage: React.FC = () => {
             </section>
           )}
 
+          {estado.dados.selo && !estado.dados.selo.confere && (
+            <section className="lf-secao verificar-situacao verificar-ruim" role="alert">
+              <h2><XCircle size={20} strokeWidth={1.75} aria-hidden="true" /> Atenção: o selo não confere</h2>
+              <p>O registro deste laudo não bate com o selo guardado na emissão. Ele pode ter sido alterado depois de emitido. Não use este laudo antes de falar com o emissor.</p>
+            </section>
+          )}
+
           <section className="lf-secao">
             <h2>Dados do registro</h2>
             <dl className="verificar-dados">
@@ -115,6 +123,17 @@ export const VerificarPage: React.FC = () => {
               <div><dt>Empresa emissora</dt><dd>{estado.dados.emissora.nome}{estado.dados.emissora.cnpj ? `, CNPJ ${estado.dados.emissora.cnpj}` : ''}</dd></div>
               <div className="verificar-hash"><dt>SHA-256 do conteúdo</dt><dd>{estado.dados.sha256_conteudo}</dd></div>
               <div className="verificar-hash"><dt>SHA-256 do PDF oficial</dt><dd>{estado.dados.sha256_pdf ?? 'PDF ainda não gerado'}</dd></div>
+              {estado.dados.selo && (
+                <div>
+                  <dt>Selo da corrente</dt>
+                  <dd>
+                    nº {estado.dados.selo.numero}:{' '}
+                    {estado.dados.selo.confere
+                      ? 'confere com o registro e com os selos vizinhos'
+                      : 'NÃO confere. O registro pode ter sido alterado. Procure o emissor.'}
+                  </dd>
+                </div>
+              )}
             </dl>
           </section>
 

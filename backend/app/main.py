@@ -27,6 +27,7 @@ from app.routers.sync import close_arq, router as sync_router
 from app.routers.avanco import router as avanco_router
 from app.routers.contratacao import router as contratacao_router
 from app.routers.verificacao import router as verificacao_router
+from app.routers.acervo import router as acervo_router
 
 logger = logging.getLogger(__name__)
 
@@ -93,6 +94,7 @@ app.include_router(sync_router)
 app.include_router(avanco_router)
 app.include_router(contratacao_router)
 app.include_router(verificacao_router)
+app.include_router(acervo_router)
 
 # ─────────────────────────────────────────────────────────
 # Health-check
