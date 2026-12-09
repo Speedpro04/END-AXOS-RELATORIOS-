@@ -604,9 +604,10 @@ async def test_dependency_failed_when_client_missing(http_client, client, inspec
 
 # ---------------------------------------------------------------------------
 # Obra guarda o contratante separado da própria identidade; reenvio atualiza
+# os dados, mas não a situação (só muda pela Finalização de Obra, migração 0018)
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_site_keeps_contractor_and_updates_situation(http_client, client, inspector_token):
+async def test_site_keeps_contractor_and_ignores_situation(http_client, client, inspector_token):
     client["clients"].append({"id": "contratante-1", "tenant_id": "tenant-uuid-5678", "legal_name": "C"})
     item = {
         "client_id": "obra-1", "client_revision": 1, "contratante_id": "contratante-1",
@@ -619,10 +620,14 @@ async def test_site_keeps_contractor_and_updates_situation(http_client, client, 
     assert client["sites"][0]["client_id"] == "contratante-1"
     assert client["sites"][0]["id"] == "obra-1"
 
-    r2 = await http_client.post("/api/sync/reports", headers=headers, json={"items": [{**item, "situation": "concluded"}]})
+    assert "situation" not in client["sites"][0]  # obra nasce ativa pelo padrão do banco
+
+    r2 = await http_client.post("/api/sync/reports", headers=headers,
+                                json={"items": [{**item, "name": "Obra renomeada", "situation": "concluded"}]})
     assert r2.json()["items"][0]["ok"] is True
     assert len(client["sites"]) == 1
-    assert client["sites"][0]["situation"] == "concluded"
+    assert client["sites"][0]["name"] == "Obra renomeada"
+    assert "situation" not in client["sites"][0]
 
 
 # ---------------------------------------------------------------------------

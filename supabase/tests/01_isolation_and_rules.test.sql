@@ -2163,3 +2163,234 @@ begin
 
   raise notice '[PASS] TESTE 20: aparelho não confiável e análise de impacto';
 end $$;
+
+-- =====================================================================
+-- TESTE 21: Finalização de Obra em duas etapas (migração 0018)
+-- =====================================================================
+do $$
+declare
+  t_g    uuid := '21212121-2121-2121-2121-212121212121'::uuid;
+  u_a1   uuid := 'd21d21d1-0000-0000-0000-000000000001'::uuid;
+  u_a2   uuid := 'd21d21d1-0000-0000-0000-000000000002'::uuid;
+  u_sup  uuid := 'd21d21d1-0000-0000-0000-000000000003'::uuid;
+  u_ins  uuid := 'd21d21d1-0000-0000-0000-000000000004'::uuid;
+  cli    uuid := 'd21d21d1-1111-0000-0000-000000000001'::uuid;
+  obra   uuid := 'd21d21d1-2222-0000-0000-000000000001'::uuid;
+  wo     uuid := 'd21d21d1-3333-0000-0000-000000000001'::uuid;
+  qual   uuid := 'd21d21d1-4444-0000-0000-000000000001'::uuid;
+  r1     uuid := 'd21d21d1-5555-0000-0000-000000000001'::uuid;
+  tpl    uuid := '77777777-0000-0000-0000-000000000001'::uuid;
+  j_a1   text := '{"sub":"d21d21d1-0000-0000-0000-000000000001","role":"authenticated"}';
+  j_a2   text := '{"sub":"d21d21d1-0000-0000-0000-000000000002","role":"authenticated"}';
+  j_sup  text := '{"sub":"d21d21d1-0000-0000-0000-000000000003","role":"authenticated"}';
+  j_ins  text := '{"sub":"d21d21d1-0000-0000-0000-000000000004","role":"authenticated"}';
+  j_outra text := '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","role":"authenticated"}';
+  v_err  text;
+  v_n    int;
+  v_site public.sites%rowtype;
+  v_ev   public.site_finalization_events%rowtype;
+begin
+  perform set_config('role', 'none', true);
+  insert into public.tenants (id, legal_name, cnpj, plan, require_second_reviewer)
+  values (t_g, 'Empresa G Inspeções', '21.212.121/0001-21', 'pro', true);
+  insert into auth.users (id, email) values (u_a1, 'a1@g.com'), (u_a2, 'a2@g.com'), (u_sup, 'sup@g.com'), (u_ins, 'ins@g.com');
+  insert into public.profiles (id, tenant_id, role, can_inspect, full_name, active) values
+    (u_a1, t_g, 'admin', false, 'Dono G', true),
+    (u_a2, t_g, 'admin', false, 'Gerente G', true),
+    (u_sup, t_g, 'supervisor', false, 'Supervisor G', true),
+    (u_ins, t_g, 'inspector', true, 'Inspetor G', true);
+  insert into public.clients (id, tenant_id, legal_name, created_by) values (cli, t_g, 'Cliente G', u_a1);
+  insert into public.sites (id, tenant_id, client_id, name, created_by) values (obra, t_g, cli, 'Obra G', u_a1);
+  insert into public.work_orders (id, tenant_id, client_id, code, site_id, created_by) values (wo, t_g, cli, 'OS-G-001', obra, u_a1);
+  insert into public.qualifications (id, tenant_id, user_id, method, level, cert_number, issuer, valid_until)
+  values (qual, t_g, u_ins, 'UT', 2, 'G-UT-1', 'SNQC', current_date + 365);
+
+  -- Laudo em rascunho na obra
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', j_ins, true);
+  insert into public.reports (id, tenant_id, work_order_id, template_id, inspector_id, equipment_tag, inspection_date, qualification_id)
+  values (r1, t_g, wo, tpl, u_ins, 'V-G', current_date, qual);
+
+  -- 21.1 Inspetor não pede finalização
+  begin
+    perform public.pedir_finalizacao_obra(obra, 'Escopo todo executado');
+    raise exception 'FALHA 21.1: inspetor pediu finalização';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%SITE_FINALIZATION_FORBIDDEN%' then raise exception 'Erro inesperado em 21.1: %', v_err; end if;
+  end;
+
+  -- 21.2 Nem o administrador conclui por gravação direta
+  perform set_config('request.jwt.claims', j_a1, true);
+  begin
+    update public.sites set situation = 'concluded' where id = obra;
+    raise exception 'FALHA 21.2: concluiu direto';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%SITE_FINALIZATION_FLOW%' then raise exception 'Erro inesperado em 21.2: %', v_err; end if;
+  end;
+
+  -- 21.3 Obra nova não nasce concluída
+  begin
+    insert into public.sites (tenant_id, client_id, name, situation) values (t_g, cli, 'Obra G2', 'concluded');
+    raise exception 'FALHA 21.3: obra nasceu concluída';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%SITE_FINALIZATION_FLOW%' then raise exception 'Erro inesperado em 21.3: %', v_err; end if;
+  end;
+
+  -- 21.4 Confirmar sem pedido é recusado
+  begin
+    perform public.confirmar_finalizacao_obra(obra);
+    raise exception 'FALHA 21.4: confirmou sem pedido';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%SITE_FINALIZATION_NOT_REQUESTED%' then raise exception 'Erro inesperado em 21.4: %', v_err; end if;
+  end;
+
+  -- 21.5 Motivo curto é recusado
+  perform set_config('request.jwt.claims', j_sup, true);
+  begin
+    perform public.pedir_finalizacao_obra(obra, 'acabou');
+    raise exception 'FALHA 21.5: motivo curto aceito';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%SITE_REASON_REQUIRED%' then raise exception 'Erro inesperado em 21.5: %', v_err; end if;
+  end;
+
+  -- 21.6 Supervisor pede; a obra continua ativa e o pedido fica no histórico
+  perform public.pedir_finalizacao_obra(obra, '  Escopo todo executado  ');
+  select * into v_site from public.sites where id = obra;
+  if v_site.situation <> 'active' or v_site.finalization_requested_by <> u_sup
+     or v_site.finalization_reason <> 'Escopo todo executado' or v_site.finalization_requested_at is null then
+    raise exception 'FALHA 21.6: pedido gravado errado (%)', to_jsonb(v_site);
+  end if;
+  -- (no teste tudo roda na mesma transação: o horário é igual, então busca pelo tipo)
+  select * into v_ev from public.site_finalization_events where site_id = obra and event = 'pedido';
+  if v_ev.id is null or v_ev.created_by <> u_sup then raise exception 'FALHA 21.6: histórico errado'; end if;
+
+  -- 21.7 Segundo pedido é recusado; supervisor não confirma
+  begin
+    perform public.pedir_finalizacao_obra(obra, 'Escopo todo executado');
+    raise exception 'FALHA 21.7: pedido repetido';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%SITE_FINALIZATION_ALREADY_REQUESTED%' then raise exception 'Erro inesperado em 21.7: %', v_err; end if;
+  end;
+  begin
+    perform public.confirmar_finalizacao_obra(obra);
+    raise exception 'FALHA 21.7: supervisor confirmou';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%SITE_FINALIZATION_ADMIN_ONLY%' then raise exception 'Erro inesperado em 21.7b: %', v_err; end if;
+  end;
+
+  -- 21.8 "Reativar obra" na etapa 1 desfaz o pedido
+  perform public.desfazer_pedido_finalizacao(obra);
+  select * into v_site from public.sites where id = obra;
+  if v_site.finalization_requested_at is not null or v_site.finalization_requested_by is not null or v_site.situation <> 'active' then
+    raise exception 'FALHA 21.8: pedido não desfeito';
+  end if;
+  select count(*) into v_n from public.site_finalization_events where site_id = obra and event = 'pedido_desfeito';
+  if v_n <> 1 then raise exception 'FALHA 21.8: desfeito fora do histórico'; end if;
+
+  -- 21.9 Administrador que pediu não confirma se há outro administrador
+  perform set_config('request.jwt.claims', j_a1, true);
+  perform public.pedir_finalizacao_obra(obra, 'Escopo todo executado');
+  begin
+    perform public.confirmar_finalizacao_obra(obra);
+    raise exception 'FALHA 21.9: mesma pessoa confirmou';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%SITE_FINALIZATION_SAME_PERSON%' then raise exception 'Erro inesperado em 21.9: %', v_err; end if;
+  end;
+
+  -- 21.10 Laudo em rascunho impede a confirmação e aparece na lista
+  perform set_config('request.jwt.claims', j_a2, true);
+  select count(*) into v_n from public.laudos_em_andamento_da_obra(obra);
+  if v_n <> 1 then raise exception 'FALHA 21.10: lista de laudos em andamento com %', v_n; end if;
+  begin
+    perform public.confirmar_finalizacao_obra(obra);
+    raise exception 'FALHA 21.10: confirmou com laudo em andamento';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%SITE_HAS_OPEN_REPORTS%' then raise exception 'Erro inesperado em 21.10: %', v_err; end if;
+  end;
+
+  -- 21.11 Sem laudo em andamento, o outro administrador confirma
+  perform set_config('request.jwt.claims', j_ins, true);
+  delete from public.reports where id = r1;
+  perform set_config('request.jwt.claims', j_a2, true);
+  perform public.confirmar_finalizacao_obra(obra);
+  select * into v_site from public.sites where id = obra;
+  if v_site.situation <> 'concluded' or v_site.concluded_by <> u_a2 or v_site.concluded_at is null
+     or v_site.finalization_requested_at is not null then
+    raise exception 'FALHA 21.11: conclusão gravada errada (%)', to_jsonb(v_site);
+  end if;
+  select * into v_ev from public.site_finalization_events where site_id = obra and event = 'confirmada';
+  if v_ev.id is null or v_ev.created_by <> u_a2 or v_ev.reason <> 'Escopo todo executado' then
+    raise exception 'FALHA 21.11: histórico errado';
+  end if;
+
+  -- 21.12 Inspetor não vê obra concluída nem o histórico
+  perform set_config('request.jwt.claims', j_ins, true);
+  select count(*) into v_n from public.sites where id = obra;
+  select v_n + count(*) into v_n from public.site_finalization_events where site_id = obra;
+  if v_n <> 0 then raise exception 'FALHA 21.12: inspetor viu % registros', v_n; end if;
+
+  -- 21.13 Reativar concluída: só administrador e com motivo
+  perform set_config('request.jwt.claims', j_sup, true);
+  begin
+    perform public.reativar_obra(obra, 'Faltou um trecho do escopo');
+    raise exception 'FALHA 21.13: supervisor reativou';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%SITE_FINALIZATION_ADMIN_ONLY%' then raise exception 'Erro inesperado em 21.13: %', v_err; end if;
+  end;
+  perform set_config('request.jwt.claims', j_a1, true);
+  begin
+    perform public.reativar_obra(obra, 'erro');
+    raise exception 'FALHA 21.13: reativou sem motivo';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%SITE_REASON_REQUIRED%' then raise exception 'Erro inesperado em 21.13b: %', v_err; end if;
+  end;
+  perform public.reativar_obra(obra, 'Faltou um trecho do escopo');
+  select * into v_site from public.sites where id = obra;
+  if v_site.situation <> 'active' or v_site.concluded_at is not null then raise exception 'FALHA 21.13: não reativou'; end if;
+
+  -- 21.14 Histórico não muda nem é apagado; outra empresa não vê nada
+  perform set_config('role', 'none', true);
+  begin
+    update public.site_finalization_events set reason = 'Outro motivo qualquer' where site_id = obra;
+    raise exception 'FALHA 21.14: histórico alterado';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%RECORD_IMMUTABLE%' then raise exception 'Erro inesperado em 21.14: %', v_err; end if;
+  end;
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', j_outra, true);
+  select count(*) into v_n from public.site_finalization_events where tenant_id = t_g;
+  begin
+    perform public.pedir_finalizacao_obra(obra, 'Escopo todo executado');
+    raise exception 'FALHA 21.14: outra empresa pediu finalização';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%SITE_NOT_FOUND%' and v_err not like '%SITE_FINALIZATION_FORBIDDEN%' then
+      raise exception 'Erro inesperado em 21.14b: %', v_err;
+    end if;
+  end;
+  if v_n <> 0 then raise exception 'FALHA 21.14: outra empresa viu o histórico'; end if;
+
+  -- 21.15 Único administrador ativo pede e confirma sozinho
+  perform set_config('role', 'none', true);
+  update public.profiles set active = false where id = u_a2;
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', j_a1, true);
+  perform public.pedir_finalizacao_obra(obra, 'Escopo todo executado de novo');
+  perform public.confirmar_finalizacao_obra(obra);
+  select * into v_site from public.sites where id = obra;
+  if v_site.situation <> 'concluded' or v_site.concluded_by <> u_a1 then raise exception 'FALHA 21.15: único administrador não concluiu'; end if;
+
+  raise notice '[PASS] TESTE 21: Finalização de Obra em duas etapas';
+end $$;

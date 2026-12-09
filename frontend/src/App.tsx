@@ -294,7 +294,7 @@ function AppContent() {
   }
 
   // Lista de Abas de Modelos Técnicos — Convencional (8)
-  const navItems = [
+  const todasAsAbas = [
     { id: 'HUB', label: 'Catálogo Geral', tag: 'HUB' },
     { id: 'VT', label: 'Ensaio Visual (VT)', tag: 'VT' },
     { id: 'PT', label: 'Líquidos Penetrantes (PT)', tag: 'PT' },
@@ -322,6 +322,11 @@ function AppContent() {
       { id: 'VENCIMENTOS', label: 'Vencimentos', tag: 'VEN' },
     ] : []),
   ]
+  // Na tela Obras (porta de entrada) não aparecem os métodos: eles ficam no painel da obra
+  const ABAS_DA_EMPRESA = ['EQUIPE', 'APARELHOS', 'PROCEDIMENTOS', 'VENCIMENTOS']
+  const navItems = ['OBRAS', 'OBRA_NOVO'].includes(currentPage)
+    ? todasAsAbas.filter((item) => ABAS_DA_EMPRESA.includes(item.id))
+    : todasAsAbas
 
   const navRef = useRef<HTMLElement>(null)
 
@@ -372,6 +377,7 @@ function AppContent() {
       />
 
       {/* BARRA DE NAVEGAÇÃO DE MODELOS TÉCNICOS COM ROLAGEM SUAVE E DEGRADÊ */}
+      {navItems.length > 0 && (
       <div style={{
         background: 'var(--bg-surface)',
         borderBottom: '1px solid var(--border)',
@@ -496,6 +502,7 @@ function AppContent() {
           </button>
         </div>
       </div>
+      )}
       </>)}
 
       {/* ÁREA PRINCIPAL DO APP */}
@@ -543,7 +550,7 @@ function AppContent() {
         )}
 
         {currentPage === 'OBRAS' && (
-          <ObrasPage onBack={() => setCurrentPage('OBRAS')} onAbrirPainel={() => setCurrentPage('HUB')} />
+          <ObrasPage onLaudoSemObra={() => setCurrentPage('HUB')} onAbrirPainel={() => setCurrentPage('OBRA_CONTEXTO')} />
         )}
 
         {currentPage === 'OBRA_NOVO' && (

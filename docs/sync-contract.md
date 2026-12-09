@@ -51,7 +51,7 @@ Cada item deve conter `client_id` (UUID gerado pelo cliente) e `client_revision`
 | city | string | Não | Cidade |
 | uf | string | Não | UF (2 letras) |
 | contract_ref | string | Não | Referência do contrato |
-| situation | string | Não | active/concluded/cancelled (padrão active) |
+| situation | string | Não | Ignorado desde a migração 0018: a obra nasce ativa e só muda pela Finalização de Obra em duas etapas (funções do banco) |
 
 ### Work Order (ordem de serviço)
 | Campo | Tipo | Obrigatório | Descrição |

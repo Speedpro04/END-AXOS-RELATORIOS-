@@ -21,13 +21,18 @@ export const ObraProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   useEffect(() => {
-    const saved = localStorage.getItem('axos_obra_atual')
-    if (saved) {
+    ;(async () => {
+      const todas = await db.sites.toArray()
+      setObras(todas)
+      // A obra lembrada só volta se ainda existir neste aparelho (pode ter sido apagada)
       try {
-        setObraAtualState(JSON.parse(saved))
-      } catch {}
-    }
-    carregarObras()
+        const salva = JSON.parse(localStorage.getItem('axos_obra_atual') ?? 'null') as Site | null
+        if (salva && todas.some((o) => o.id === salva.id)) setObraAtualState(salva)
+        else localStorage.removeItem('axos_obra_atual')
+      } catch {
+        localStorage.removeItem('axos_obra_atual')
+      }
+    })()
   }, [])
 
   const selecionarObra = (obra: Site | null) => {

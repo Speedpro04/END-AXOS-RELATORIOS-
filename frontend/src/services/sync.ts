@@ -405,6 +405,12 @@ class SyncManager {
     ]);
     await db.clients.bulkPut(semPendentes(clients.data as Client[] | null));
     await db.sites.bulkPut(semPendentes(sites.data as Site[] | null));
+    // Obra que o servidor não mostra mais (concluída, para o inspetor, ou apagada) sai deste aparelho
+    if (!sites.error && sites.data) {
+      const noServidor = new Set((sites.data as Site[]).map((s) => s.id));
+      const sumiram = (await db.sites.toArray()).filter((s) => !noServidor.has(s.id) && !pendentes.has(s.id)).map((s) => s.id);
+      if (sumiram.length > 0) await db.sites.bulkDelete(sumiram);
+    }
     await db.workOrders.bulkPut(semPendentes(workOrders.data as WorkOrder[] | null));
     await db.obraEscopoLinhas.bulkPut(semPendentes(linhas.data as ObraEscopoLinha[] | null));
     await db.obraEscopoRevisoes.bulkPut(semPendentes(revisoes.data as ObraEscopoRevisao[] | null));

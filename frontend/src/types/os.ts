@@ -27,6 +27,12 @@ export interface Site {
   uf?: string | null
   contract_ref?: string | null
   situation: SiteSituation
+  /** Finalização de Obra em duas etapas (migração 0018): pedido aberto e conclusão */
+  finalization_requested_by?: string | null
+  finalization_requested_at?: string | null
+  finalization_reason?: string | null
+  concluded_by?: string | null
+  concluded_at?: string | null
   created_by: string
   created_in_field: boolean
   needs_review: boolean

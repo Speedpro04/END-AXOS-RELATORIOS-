@@ -845,3 +845,24 @@ Diagnóstico aprovado pelo dono do produto. O banco já garante: emitido travado
 - Testes: banco com o teste 20 (15 verificações, 3 regras quebradas de propósito foram detectadas); instalação completa e 0017 rodam duas vezes; 81 testes do servidor; tipos sem erro; telas testadas no computador, no tablet e no celular com banco simulado numa página temporária, já apagada.
 - A 0017 foi colada no banco do ar em 09/12/2026 e conferida pelo conector (2 tabelas, 6 funções, 8 gatilhos, 4 regras de acesso, sem alteração nem leitura anônima). Antes disso o arquivo da 0017 no computador apareceu sobrescrito com a 0016 e foi recuperado da `instalacao_completa.sql`.
 - Não testado: no ar. Falta o Deploy da API e do site (2a, 2b e 2c juntas).
+
+## Tela Obras: porta de entrada sem métodos (09/12/2026)
+
+- Pedido do Marcos: na tela Obras não aparecem as abas de métodos (VT, PT, MT, UT...) nem Catálogo e Obra Atual; para administrador e supervisor ficam só Equipe, Aparelhos, Procedimentos e Vencimentos; para o inspetor a barra some.
+- Cartão da obra escolhida com "Abrir painel da obra" (vai para Obra Atual) e "Trocar obra"; "Abrir painel" da lista também vai para Obra Atual (antes ia ao Catálogo).
+- "Voltar ao Catálogo", que não fazia nada, virou "Laudo sem obra": esquece a obra escolhida e abre o Catálogo.
+- Lista do inspetor: mostra as obras com OS dele e as que ele mesmo cadastrou (antes a obra recém-criada sumia e a lista nunca se atualizava). Painel da obra mostra o nome do contratante (antes mostrava a palavra "Contratante").
+- O app esquece sozinho a obra lembrada que não existe mais no aparelho. Motivo: no ar aparecia "TESTE Usina de Açúcar", obra que não existe no banco, e um laudo novo seria ligado a ela.
+
+## Finalização de Obra em duas etapas (09/12/2026)
+
+- Pedido do Marcos: concluir obra não pode depender de um clique só nem do inspetor ("o inspetor é apenas uma das peças"). Decidido: o administrador vale como dono ou gerente; papel "Gerente" separado fica para quando as empresas pedirem.
+- Banco, `0018_finalizacao_de_obra.sql`:
+  - etapa 1, `pedir_finalizacao_obra(obra, motivo)`: supervisor ou administrador; a obra segue ativa; `desfazer_pedido_finalizacao` ("Reativar obra") desfaz;
+  - etapa 2, `confirmar_finalizacao_obra(obra)`: só administrador, outra pessoa (a não ser que quem pediu seja o único administrador ativo); laudo em rascunho, enviado, devolvido ou aprovado impede (`laudos_em_andamento_da_obra`);
+  - `reativar_obra(obra, motivo)`: só administrador;
+  - histórico `site_finalization_events` só de inserção; situação e campos da finalização não mudam por gravação direta (`SITE_FINALIZATION_FLOW`). A API deixou de gravar `situation` da obra.
+- Site: item "Finalização da obra" no painel da obra (só gestão), com as duas etapas, o alerta abaixo do botão da etapa 2 e o histórico; na lista, selo "Aguardando confirmação" e filtro "Em finalização"; saiu o botão "Concluir" da lista. O aparelho apaga a obra que o servidor não mostra mais (concluída, para o inspetor). Menu do painel da obra quebra linha no celular.
+- Testes: banco com o teste 21 (15 verificações, 3 regras quebradas de propósito foram detectadas); instalação completa e 0018 rodam duas vezes; 81 testes do servidor; telas testadas no computador, no tablet e no celular com banco simulado.
+- Não testado: no ar. Ordem para publicar: colar a 0018 no SQL Editor (2ª linha "migração 0018") e depois Deploy da API e do site.
+

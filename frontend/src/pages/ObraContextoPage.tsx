@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react'
-import { ArrowLeft, Home, List, Plus, Edit2, Layout } from 'lucide-react'
+import { ArrowLeft, Home, List, Plus, Edit2, Layout, Flag } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useObra } from '../contexts/ObraContext'
 import { ObraResumoAvanco } from '../components/obra/ObraResumoAvanco'
 import { ObraEscopoPage } from './ObraEscopoPage'
+import { FinalizacaoObra } from '../components/obra/FinalizacaoObra'
+import { db } from '../services/dbDexie'
 
 const FONT = 'Arial, Helvetica, sans-serif'
 
@@ -23,9 +25,11 @@ export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack }) =>
   const { obraAtual, selecionarObra } = useObra()
   const [painelAtivo, setPainelAtivo] = useState('resumo')
 
-  const clienteNome = (id: string) => {
-    return 'Contratante'
-  }
+  const [nomeContratante, setNomeContratante] = useState('—')
+  useEffect(() => {
+    if (!obraAtual?.client_id) return
+    db.clients.get(obraAtual.client_id).then((c) => setNomeContratante(c?.legal_name ?? '—')).catch(() => undefined)
+  }, [obraAtual?.client_id])
 
   const itensMenu: MenuItem[] = [
     { id: 'resumo', label: 'Resumo e avanço', icon: <Home size={16} strokeWidth={1.75} /> },
@@ -33,6 +37,7 @@ export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack }) =>
     { id: 'novolaudo', label: 'Novo laudo', icon: <Plus size={16} strokeWidth={1.75} /> },
     { id: 'escopo', label: 'Escopo', icon: <Edit2 size={16} strokeWidth={1.75} />, adminOnly: true },
     { id: 'ordens', label: 'Ordens de serviço', icon: <Layout size={16} strokeWidth={1.75} />, adminOnly: true },
+    { id: 'finalizacao', label: 'Finalização da obra', icon: <Flag size={16} strokeWidth={1.75} />, adminOnly: true },
   ]
 
   const podeVerItem = (item: MenuItem) => {
@@ -87,7 +92,7 @@ export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack }) =>
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 4px' }}>{obraAtual.name}</h2>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>Contratante: {clienteNome(obraAtual.client_id)}</p>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>Contratante: {nomeContratante}</p>
         </div>
         <button
           type="button"
@@ -101,14 +106,14 @@ export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack }) =>
         </button>
       </div>
 
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', overflowX: 'auto' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '24px' }}>
         {itensMenu.filter((item) => podeVerItem(item)).map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setPainelAtivo(item.id)}
             style={{
-              display: 'flex', alignItems: 'center', gap: '8px',
+              display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, whiteSpace: 'nowrap',
               padding: '8px 14px', borderRadius: '5px', border: `1px solid ${painelAtivo === item.id ? 'var(--card-met-azul, #2FB8D6)' : 'var(--border)'}`,
               background: painelAtivo === item.id ? 'var(--card-met-azul, #2FB8D6)' : 'var(--bg-surface)',
               color: painelAtivo === item.id ? '#FFFFFF' : 'var(--text-primary)',
@@ -153,6 +158,7 @@ export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack }) =>
           </div>
         )}
         {painelAtivo === 'escopo' && <ObraEscopoPage />}
+        {painelAtivo === 'finalizacao' && podeVerItem(itensMenu[itensMenu.length - 1]) && <FinalizacaoObra siteId={obraAtual.id} />}
         {painelAtivo === 'ordens' && (
           <div>
             <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '16px' }}>

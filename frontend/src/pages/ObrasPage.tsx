@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Plus, Search, Filter, Edit2, Trash2 } from 'lucide-react'
+import { FileText, Plus, Search, Filter, Edit2, Trash2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useObra } from '../contexts/ObraContext'
 import type { Site } from '../types/os'
@@ -9,11 +9,11 @@ import { enqueueSync } from '../services/sync'
 const FONT = 'Arial, Helvetica, sans-serif'
 
 interface ObrasPageProps {
-  onBack: () => void
+  onLaudoSemObra: () => void
   onAbrirPainel: () => void
 }
 
-export const ObrasPage: React.FC<ObrasPageProps> = ({ onBack, onAbrirPainel }) => {
+export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPainel }) => {
   const { profile } = useAuth()
   const { obraAtual, selecionarObra } = useObra()
   const [obras, setObras] = useState<Site[]>([])
@@ -50,23 +50,23 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onBack, onAbrirPainel }) =
       const haystack = `${o.name} ${o.address ?? ''} ${cliente?.legal_name ?? ''} ${o.contract_ref ?? ''}`
       if (q && !haystack.toLowerCase().includes(q)) return false
       if (filtroContratante && o.client_id !== filtroContratante) return false
-      if (filtroSituacao && o.situation !== filtroSituacao) return false
+      if (filtroSituacao === 'finalizing') {
+        if (o.situation !== 'active' || !o.finalization_requested_at) return false
+      } else if (filtroSituacao && o.situation !== filtroSituacao) return false
       return true
     })
   }, [obras, termoBusca, filtroContratante, filtroSituacao, profile?.tenant_id])
 
-  // Obras com OS atribuídas para inspetor
-  const obrasComOS = new Set<string>()
+  // Inspetor vê as obras com OS dele e as que ele mesmo cadastrou
+  const [obrasComOS, setObrasComOS] = useState<Set<string>>(new Set())
   useEffect(() => {
-    const carregarObrasComOS = async () => {
-      const orders = await db.workOrders.toArray()
-      orders.forEach((o) => { if (o.site_id) obrasComOS.add(o.site_id) })
-    }
-    carregarObrasComOS()
+    db.workOrders.toArray()
+      .then((orders) => setObrasComOS(new Set(orders.map((o) => o.site_id).filter(Boolean) as string[])))
+      .catch(() => undefined)
   }, [])
 
   const obrasVisiveis = obrasFiltradas.filter((o: Site) => {
-    if (profile?.role === 'inspector' && profile.can_inspect && !obrasComOS.has(o.id)) return false
+    if (profile?.role === 'inspector' && profile.can_inspect && !obrasComOS.has(o.id) && o.created_by !== profile.id) return false
     return true
   })
 
@@ -103,7 +103,10 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onBack, onAbrirPainel }) =
       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '24px' }}>
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => {
+            selecionarObra(null) // laudo avulso: não fica ligado a nenhuma obra
+            onLaudoSemObra()
+          }}
           style={{
             display: 'inline-flex', alignItems: 'center', gap: '6px',
             padding: '8px 16px', borderRadius: '5px', border: '1px solid var(--border)',
@@ -111,7 +114,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onBack, onAbrirPainel }) =
             fontSize: '14px', fontWeight: 500, cursor: 'pointer',
           }}
         >
-          <ArrowLeft size={16} strokeWidth={1.75} /> Voltar ao Catálogo
+          <FileText size={16} strokeWidth={1.75} /> Laudo sem obra
         </button>
         <h2 style={{ fontSize: '24px', fontWeight: 600, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
           Obras e Escopo
@@ -120,7 +123,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onBack, onAbrirPainel }) =
 
       {/* Última obra em destaque */}
       {obraAtual && (
-        <div style={{ background: 'var(--bg-surface-alt)', border: '1px solid var(--border)', borderRadius: '5px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '24px' }}>
+        <div style={{ background: 'var(--bg-surface-alt)', border: '1px solid var(--border)', borderRadius: '5px', padding: '16px 20px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '16px 20px', marginBottom: '24px' }}>
           <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--card-met-azul, #2FB8D6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#06222B', fontWeight: 700, fontFamily: FONT }}>
             {obraAtual.name.charAt(0)}
           </div>
@@ -130,16 +133,28 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onBack, onAbrirPainel }) =
               {clienteNome(obraAtual.client_id)} · {obraAtual.city || '—'} / {obraAtual.uf || '—'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => selecionarObra(null)}
-            style={{
-              padding: '8px 16px', borderRadius: '5px', border: '1px solid var(--border)',
-              background: 'transparent', color: 'var(--text-muted)', fontSize: '13px', fontWeight: 500, cursor: 'pointer',
-            }}
-          >
-            Trocar obra
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={onAbrirPainel}
+              style={{
+                padding: '8px 16px', borderRadius: '5px', border: '1px solid var(--card-met-azul, #2FB8D6)',
+                background: 'var(--card-met-azul, #2FB8D6)', color: '#06222B', fontSize: '13px', fontWeight: 600, cursor: 'pointer',
+              }}
+            >
+              Abrir painel da obra
+            </button>
+            <button
+              type="button"
+              onClick={() => selecionarObra(null)}
+              style={{
+                padding: '8px 16px', borderRadius: '5px', border: '1px solid var(--border)',
+                background: 'transparent', color: 'var(--text-muted)', fontSize: '13px', fontWeight: 500, cursor: 'pointer',
+              }}
+            >
+              Trocar obra
+            </button>
+          </div>
         </div>
       )}
 
@@ -178,6 +193,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onBack, onAbrirPainel }) =
             >
               <option value="">Todos os status</option>
               <option value="active">Ativa</option>
+              <option value="finalizing">Em finalização</option>
               <option value="concluded">Concluída</option>
             </select>
           </div>
@@ -234,11 +250,11 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onBack, onAbrirPainel }) =
                         borderRadius: '4px',
                         fontSize: '11px',
                         fontWeight: 600,
-                        background: obra.situation === 'active' ? '#dcfce7' : '#fecaca',
-                        color: obra.situation === 'active' ? '#166534' : '#991b1b',
+                        background: obra.situation !== 'active' ? '#fecaca' : obra.finalization_requested_at ? '#fef3c7' : '#dcfce7',
+                        color: obra.situation !== 'active' ? '#991b1b' : obra.finalization_requested_at ? '#92400e' : '#166534',
                       }}
                     >
-                      {obra.situation === 'active' ? 'Ativa' : 'Concluída'}
+                      {obra.situation !== 'active' ? 'Concluída' : obra.finalization_requested_at ? 'Aguardando confirmação' : 'Ativa'}
                     </span>
                   </td>
                   <td style={{ padding: '10px 16px', fontSize: '13px', color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{'—'}</td>
@@ -257,31 +273,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onBack, onAbrirPainel }) =
                         fontSize: '12px', fontWeight: 500, cursor: 'pointer',
                       }}
                     >
-                      {obraAtual?.id === obra.id ? 'Abrir Painel' : 'Selecionar'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const reativar = obra.situation === 'concluded'
-                        const msg = reativar
-                          ? `Reativar "${obra.name}"?`
-                          : `Marcar "${obra.name}" como concluída?`
-                        if (!confirm(msg)) return
-                        setCarregando(true)
-                        try {
-                          await db.sites.update(obra.id, { situation: reativar ? 'active' : 'concluded', updated_at: new Date().toISOString() })
-                          await enqueueSync('site', obra.id, 'update')
-                          await carregar()
-                        } finally {
-                          setCarregando(false)
-                        }
-                      }}
-                      style={{
-                        marginLeft: '6px', padding: '6px 12px', borderRadius: '5px', border: '1px solid var(--border)',
-                        background: 'var(--bg-surface)', color: 'var(--text-muted)', fontSize: '12px', fontWeight: 500, cursor: 'pointer',
-                      }}
-                    >
-                      {obra.situation === 'concluded' ? 'Reativar' : 'Concluir'}
+                      Abrir painel
                     </button>
                   </td>
                 </tr>

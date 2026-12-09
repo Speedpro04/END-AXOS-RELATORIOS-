@@ -104,7 +104,7 @@ class SyncSiteItem(SyncItemBase):
     city: str | None = None
     uf: str | None = None
     contract_ref: str | None = None
-    situation: str = "active"
+    situation: str = "active"  # ignorado: a situação só muda pela Finalização de Obra (migração 0018)
 
 
 class SyncWorkOrderItem(SyncItemBase):
@@ -403,14 +403,14 @@ async def _process_site(
 
     try:
         if existing.data and len(existing.data) > 0:
-            # Obra já existe: grava a última versão (ex.: concluir ou reativar). Reenvio não muda nada.
+            # Obra já existe: grava a última versão dos dados. Reenvio não muda nada.
+            # A situação (ativa, concluída) só muda pela Finalização de Obra em duas etapas.
             sb.table("sites").update({
                 "name": item["name"],
                 "address": item.get("address"),
                 "city": item.get("city"),
                 "uf": item.get("uf"),
                 "contract_ref": item.get("contract_ref"),
-                "situation": item.get("situation", "active"),
             }).eq("id", client_id).execute()
             return SyncItemResponse(
                 client_id=client_id, ok=True, server_id=client_id,
@@ -426,7 +426,6 @@ async def _process_site(
             "city": item.get("city"),
             "uf": item.get("uf"),
             "contract_ref": item.get("contract_ref"),
-            "situation": item.get("situation", "active"),
             "created_by": user_id,
             "created_in_field": role == "inspector",
             "needs_review": role == "inspector",
