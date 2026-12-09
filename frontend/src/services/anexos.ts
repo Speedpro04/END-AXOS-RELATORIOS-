@@ -114,7 +114,7 @@ function gerarId(): string {
 }
 
 /** Calcula SHA-256 do conteúdo binário */
-async function calcularSha256(buffer: ArrayBuffer): Promise<string> {
+export async function calcularSha256(buffer: ArrayBuffer): Promise<string> {
   const hashBuffer = await crypto.subtle.digest('SHA-256', buffer)
   const hashArray = Array.from(new Uint8Array(hashBuffer))
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
@@ -378,7 +378,7 @@ export async function removerAnexo(id: string, laudoId?: string): Promise<void> 
 // ────────────────────────────────────────────────────
 
 /** Reenvio depois de uma falha no meio do caminho: o arquivo já está no bucket. */
-function arquivoJaExiste(erro: { message?: string; statusCode?: string }): boolean {
+export function arquivoJaExiste(erro: { message?: string; statusCode?: string }): boolean {
   return erro.statusCode === '409' || Boolean(erro.message?.toLowerCase().includes('already exists'));
 }
 

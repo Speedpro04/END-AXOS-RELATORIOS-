@@ -17,6 +17,7 @@ import {
   BlocoFotos,
   BlocoIdentificacao,
   BlocoResponsavel,
+  EscolhaAparelhos,
   CabecalhoLaudo,
   Campo,
   Linhas,
@@ -24,6 +25,7 @@ import {
   Selecao,
   baseInicial,
   identificacaoInicial,
+  useCadastrosDoLaudo,
   useFotos,
 } from '../components/laudo/CamposLaudo'
 
@@ -69,6 +71,7 @@ export const LaudoPadraoPage: React.FC<LaudoPadraoProps> = ({ metodo, onBack, on
     Object.fromEntries(camposMetodo.map((c) => [c.chave, typeof salvo?.[c.chave] === 'string' ? (salvo[c.chave] as string) : ''])),
   )
   const fotos = useFotos(salvo?.fotos)
+  const cadastros = useCadastrosDoLaudo()
   const [salvando, setSalvando] = useState(false)
   const [bloqueado, setBloqueado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -108,6 +111,8 @@ export const LaudoPadraoPage: React.FC<LaudoPadraoProps> = ({ metodo, onBack, on
         inspectorName: base.inspetor,
         inspectorSNQC: base.snqc,
         qualificationId: base.qualificacaoId,
+        procedureId: base.procedimentoId,
+        instrumentIds: base.aparelhoIds,
         normProcedure: base.norma,
         acceptanceCriteria: base.criterio,
         status: base.veredito,
@@ -135,7 +140,7 @@ export const LaudoPadraoPage: React.FC<LaudoPadraoProps> = ({ metodo, onBack, on
       <form onSubmit={salvar}>
         <fieldset className="laudo-grid lf-fieldset" disabled={bloqueado}>
         <div className="lf-coluna-secoes">
-          <BlocoIdentificacao base={base} aoMudarBase={mudarBase} ident={ident} aoMudarIdent={(p) => setIdent((i) => ({ ...i, ...p }))} />
+          <BlocoIdentificacao base={base} aoMudarBase={mudarBase} ident={ident} aoMudarIdent={(p) => setIdent((i) => ({ ...i, ...p }))} metodo={metodo} cadastros={cadastros} />
 
           <Secao titulo="Condições do ensaio">
             <div className="lf-grade">
@@ -153,6 +158,7 @@ export const LaudoPadraoPage: React.FC<LaudoPadraoProps> = ({ metodo, onBack, on
           </Secao>
 
           <Secao titulo="Aparelho">
+            <EscolhaAparelhos metodo={metodo} cadastros={cadastros} base={base} aoMudarBase={mudarBase} aoPreencher={(d) => setAparelho((a) => ({ ...a, ...d }))} />
             <div className="lf-grade">
               <Campo rotulo="Fabricante" valor={aparelho.aparelhoFabricante} aoMudar={(v) => setAparelho((a) => ({ ...a, aparelhoFabricante: v }))} />
               <Campo rotulo="Modelo" valor={aparelho.aparelhoModelo} aoMudar={(v) => setAparelho((a) => ({ ...a, aparelhoModelo: v }))} />
@@ -190,7 +196,7 @@ export const LaudoPadraoPage: React.FC<LaudoPadraoProps> = ({ metodo, onBack, on
         </div>
 
         <div className="lf-coluna-secoes">
-          <BlocoResponsavel base={base} aoMudar={mudarBase} metodo={metodo} exemploSnqc={`Ex: SNQC 00000 ${rotulo.label}-N2`} />
+          <BlocoResponsavel base={base} aoMudar={mudarBase} metodo={metodo} exemploSnqc="Ex: ISO 9712 nº 00000 N2 (SNQC/Abendi)" cadastros={cadastros} />
           {siteId && (
             <Secao titulo="Medição da obra">
               <ObraEscopoVinculo

@@ -279,6 +279,11 @@ def montar_html(contexto: dict[str, Any]) -> str:
         cabecalho += (f'<p class="motivo-revisao"><strong>Motivo da revisão {revisao}'
                       f'{f" ({_e(tipo)})" if tipo else ""}:</strong> {_e(r.get("revision_reason"))}</p>')
 
+    # Procedimento: o registrado na emissão (Portaria 62); laudos antigos usam o texto digitado
+    proc = cli.get("procedure") or {}
+    procedimento = (" rev. ".join(x for x in (proc.get("code"), proc.get("revision")) if x)
+                    + (f" ({proc['title']})" if proc.get("title") else "")) if proc else         " rev. ".join(x for x in (t.get("procedimento"), t.get("revisaoProcedimento")) if x)
+
     identificacao = "<h2>Identificação</h2>" + _grade([
         ("Cliente", (cli.get("client") or {}).get("legal_name") or cab.get("client_name") or t.get("cliente")),
         ("Obra", cab.get("site_name") or t.get("obra")), ("Contrato", cab.get("contract_ref")),
@@ -286,7 +291,7 @@ def montar_html(contexto: dict[str, Any]) -> str:
         ("Item ensaiado", t.get("itemEnsaiado")), ("Local do ensaio", laudo.get("unitArea") or cab.get("site_address")),
         ("Desenho de referência", t.get("desenho")), ("Material", t.get("material")),
         ("Data do ensaio", _data(r.get("inspection_date"))),
-        ("Procedimento", " rev. ".join(x for x in (t.get("procedimento"), t.get("revisaoProcedimento")) if x)),
+        ("Procedimento", procedimento),
         ("Norma de referência", laudo.get("normProcedure")), ("Critério de aceitação", laudo.get("acceptanceCriteria")),
         ("Plano de inspeção e teste", t.get("planoInspecao")),
         ("Aparelho", " ".join(x for x in (t.get("aparelhoFabricante"), t.get("aparelhoModelo")) if x)),
@@ -295,9 +300,12 @@ def montar_html(contexto: dict[str, Any]) -> str:
 
     instrumentos = cli.get("instruments") or []
     if instrumentos:
-        identificacao += "<h2>Instrumentos</h2>" + _tabela(
-            ["Instrumento", "Nº de série", "Certificado de calibração", "Calibração válida até"],
-            [[i.get("name"), i.get("serial_number"), i.get("calibration_certificate"), _data(i.get("calibration_valid_until"))] for i in instrumentos],
+        identificacao += "<h2>Aparelhos</h2>" + _tabela(
+            ["Aparelho", "Patrimônio", "Nº de série", "Certificado de calibração", "Calibração válida até"],
+            [[" ".join(x for x in (i.get("name"), i.get("manufacturer"), i.get("model")) if x),
+              i.get("patrimonio"), i.get("serial_number"),
+              " · ".join(x for x in (i.get("calibration_certificate"), i.get("laboratorio")) if x),
+              _data(i.get("calibration_valid_until"))] for i in instrumentos],
         )
 
     conclusao_txt = {"aprovado": "APROVADO", "reprovado": "REPROVADO"}.get(t.get("conclusao") or "", "")
@@ -322,7 +330,7 @@ def montar_html(contexto: dict[str, Any]) -> str:
 
     q = cli.get("qualification") or {}
     qualificacao = _e(" · ".join(x for x in (
-        f"SNQC {q['cert_number']}" if q.get("cert_number") else "", f"Nível {q['level']}" if q.get("level") else "",
+        f"Certificado ISO 9712 nº {q['cert_number']}" if q.get("cert_number") else "", f"Nível {q['level']}" if q.get("level") else "",
         str(q.get("issuer") or ""), f"válida até {_data(q.get('valid_until'))}" if q.get("valid_until") else "",
     ) if x))
     nomes = contexto.get("nomes") or {}

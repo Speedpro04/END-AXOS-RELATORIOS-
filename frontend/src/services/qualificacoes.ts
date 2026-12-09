@@ -1,4 +1,5 @@
-// Qualificações SNQC dos inspetores (tabela public.qualifications).
+// Certificados ISO 9712 dos inspetores (tabela public.qualifications).
+// Não mudam depois de cadastrados; renovação é um certificado novo (migração 0015).
 // Só administrador e supervisor cadastram; o inspetor vê as próprias.
 // O banco só aceita enviar o laudo para revisão com qualificação do próprio inspetor,
 // do mesmo método e válida na data do ensaio.
@@ -15,9 +16,10 @@ export interface Qualificacao {
   cert_number: string
   issuer: string
   valid_until: string // AAAA-MM-DD
+  renews_id?: string | null // certificado anterior, quando é renovação
 }
 
-const COLUNAS = 'id, tenant_id, user_id, method, level, cert_number, issuer, valid_until'
+const COLUNAS = 'id, tenant_id, user_id, method, level, cert_number, issuer, valid_until, renews_id'
 
 /** Válida na data informada (AAAA-MM-DD); sem data, vale hoje. */
 export function qualificacaoValida(q: Pick<Qualificacao, 'valid_until'>, data?: string): boolean {
@@ -25,8 +27,9 @@ export function qualificacaoValida(q: Pick<Qualificacao, 'valid_until'>, data?: 
   return q.valid_until >= referencia
 }
 
-export function descreverQualificacao(q: Pick<Qualificacao, 'cert_number' | 'level'>): string {
-  return `SNQC ${q.cert_number}${q.level ? ` N${q.level}` : ''}`
+/** Ex.: "ISO 9712 nº 14892 N2 (SNQC/Abendi)". */
+export function descreverQualificacao(q: Pick<Qualificacao, 'cert_number' | 'level' | 'issuer'>): string {
+  return `ISO 9712 nº ${q.cert_number}${q.level ? ` N${q.level}` : ''}${q.issuer ? ` (${q.issuer})` : ''}`
 }
 
 /** Qualificações do próprio usuário. Sem internet, usa a cópia guardada no aparelho. */

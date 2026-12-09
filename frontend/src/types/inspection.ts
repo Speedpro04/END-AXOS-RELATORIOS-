@@ -24,6 +24,9 @@ export interface InspectionReport {
   updatedAt: string
   // Qualificação SNQC do inspetor usada no laudo (exigida para enviar à revisão)
   qualificationId?: string | null
+  // Portaria 62: procedimento e aparelhos cadastrados usados no ensaio
+  procedureId?: string | null
+  instrumentIds?: string[]
   // Vínculo com escopo de obra (opcional)
   linhaId?: string | null
   quantidadeInspecionada?: number

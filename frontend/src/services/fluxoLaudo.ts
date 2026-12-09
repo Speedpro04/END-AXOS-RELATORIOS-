@@ -70,7 +70,12 @@ export type Resultado = { ok: true; mensagem?: string; novoId?: string } | { ok:
 const MENSAGENS: Record<string, string> = {
   REPORT_INCOMPLETE: 'Faltam dados obrigatórios: equipamento, data do ensaio e qualificação do inspetor.',
   QUALIFICATION_INVALID: 'A qualificação escolhida não vale para este laudo: precisa ser sua, do mesmo método e válida na data do ensaio.',
-  INSTRUMENT_CALIBRATION_EXPIRED: 'Há instrumento com calibração vencida na data do ensaio.',
+  INSTRUMENT_CALIBRATION_EXPIRED: 'Há aparelho sem calibração válida na data do ensaio. Troque o aparelho ou peça a nova calibração ao administrador.',
+  PROCEDURE_REQUIRED: 'Escolha o procedimento do ensaio (quadro Identificação), do mesmo método do laudo, e clique em Registrar laudo.',
+  INSTRUMENT_REQUIRED: 'Escolha o aparelho usado no ensaio (quadro Aparelho) e clique em Registrar laudo.',
+  INSTRUMENT_WRONG_METHOD: 'Há aparelho que não é usado neste método. Troque o aparelho.',
+  INSTRUMENT_NOT_RELIABLE: 'Há aparelho marcado como não confiável. O inspetor precisa trocar o aparelho; se o laudo já foi enviado, devolva para ele.',
+  VISION_EXAM_INVALID: 'Seu exame de vista não vale na data do ensaio. Peça ao administrador para registrar o exame em Equipe.',
   ONLY_OWNER_CAN_SUBMIT: 'Só o inspetor que fez o laudo pode enviá-lo para revisão.',
   ONLY_REVIEWER_CAN_RETURN: 'Só administrador ou supervisor pode devolver o laudo.',
   ONLY_REVIEWER_CAN_APPROVE: 'Só administrador ou supervisor pode aprovar o laudo.',
@@ -147,6 +152,9 @@ export async function enviarParaRevisao(id: string): Promise<Resultado> {
   }
   if (!local.data.qualificationId) {
     return { ok: false, mensagem: 'Escolha a qualificação usada neste laudo (quadro Responsável técnico) e clique em Registrar laudo.' }
+  }
+  if (!local.data.procedureId) {
+    return { ok: false, mensagem: MENSAGENS.PROCEDURE_REQUIRED }
   }
 
   // O laudo e as fotos precisam estar no servidor antes: em revisão, o banco recusa foto nova

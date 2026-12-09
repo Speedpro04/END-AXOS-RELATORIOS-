@@ -59,8 +59,22 @@ def test_html_padrao_tem_campos_do_metodo_e_autenticidade():
     for trecho in ["Partículas Magnéticas", "END-MT-2026-001", "Revisão 0", "Técnica de magnetização", "Yoke", "Alternada (CA)",
                    "J-01", "Aprovada", "Laudo: APROVADO", "Sem indicações relevantes.", "Figura 1: Croqui da junta",
                    FOTO_SHA, "a" * 64, "https://axosrelatorios.com/verificar/doc-1/0", "data:image/png;base64,QR",
-                   "Ana Inspetora", "SNQC 12345", "Rui Revisor", "não contém assinatura digital ICP-Brasil"]:
+                   "Ana Inspetora", "Certificado ISO 9712 nº 12345", "Rui Revisor", "não contém assinatura digital ICP-Brasil"]:
         assert trecho in html, trecho
+
+
+def test_html_mostra_procedimento_e_aparelho_do_retrato():
+    snap = {"inspector": {"full_name": "Ana Inspetora"},
+            "procedure": {"code": "PR-MT-01", "revision": "3", "title": "Partículas em soldas"},
+            "instruments": [{"name": "Yoke", "manufacturer": "Magnaflux", "model": "Y7", "patrimonio": "PAT-07",
+                             "serial_number": "SN-7", "calibration_certificate": "CAL-77", "laboratorio": "Lab Z",
+                             "calibration_valid_until": "2027-06-30"}]}
+    laudo = _laudo(client_snapshot=snap)
+    laudo["technical_data"]["procedimento"] = "digitado"
+    html = montar_html(_contexto(laudo))
+    for trecho in ["PR-MT-01 rev. 3 (Partículas em soldas)", "Yoke Magnaflux Y7", "PAT-07", "SN-7", "CAL-77 · Lab Z", "30/06/2027"]:
+        assert trecho in html, trecho
+    assert "digitado" not in html
 
 
 def test_html_protege_texto_digitado():

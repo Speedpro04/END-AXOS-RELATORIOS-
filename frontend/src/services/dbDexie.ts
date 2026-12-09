@@ -52,6 +52,10 @@ export class AxosDB extends Dexie {
   obraEscopoRevisoes!: Table<ObraEscopoRevisao, string>;
   fotosFila!: Table<FotoNaFila, string>;
   contaLocal!: Table<CopiaDaConta, string>;
+  /** Cópias para escolher procedimento e aparelho no laudo sem internet (Portaria 62) */
+  procedures!: Table<any, string>;
+  calibrations!: Table<any, string>;
+  visionExams!: Table<any, string>;
 
   constructor() {
     super('axos');
@@ -77,6 +81,11 @@ export class AxosDB extends Dexie {
       await tx.table<FotoNaFila, string>('fotosFila').bulkPut(fila);
     });
     this.version(3).stores({ contaLocal: 'chave' });
+    this.version(4).stores({
+      procedures: 'id, tenantId',
+      calibrations: 'id, tenantId, instrument_id',
+      visionExams: 'id, tenantId, user_id',
+    });
   }
 
   /**

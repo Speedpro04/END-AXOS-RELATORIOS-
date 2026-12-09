@@ -151,7 +151,7 @@ async function buildPayload(item: OutboxItem): Promise<Record<string, unknown> |
       if (item.op === 'delete') return { ...base, deleted: true };
       const report = await db.reports.get(item.entityId);
       if (!report) return null;
-      const { technicalData, linhaId, quantidadeInspecionada = 0, quantidadeAprovada = 0, quantidadeReprovada = 0, ...laudo } = report.data;
+      const { technicalData, linhaId, quantidadeInspecionada = 0, quantidadeAprovada = 0, quantidadeReprovada = 0, procedureId, instrumentIds, ...laudo } = report.data;
       const vinculoValido = linhaId && quantidadeInspecionada > 0 && quantidadeAprovada + quantidadeReprovada === quantidadeInspecionada;
       return {
         client_id: report.id,
@@ -163,6 +163,9 @@ async function buildPayload(item: OutboxItem): Promise<Record<string, unknown> |
         technical_data: { ...technicalData, veredito: report.verdict },
         administrative_data: { laudo },
         qualification_id: report.data.qualificationId ?? null,
+        // Laudos antigos, sem a escolha, não mandam nada e o servidor não mexe
+        ...(procedureId !== undefined ? { procedure_id: procedureId } : {}),
+        ...(instrumentIds !== undefined ? { instrument_ids: instrumentIds } : {}),
         // Hora do aparelho: quando o laudo foi salvo e o relógio agora (o servidor calcula a diferença)
         device_saved_at: report.updatedAt,
         device_clock: new Date().toISOString(),

@@ -126,7 +126,10 @@ class SyncReportItem(SyncItemBase):
     administrative_data: dict[str, Any] = Field(default_factory=dict)
     submit: bool = False
     vinculo: dict[str, Any] | None = None  # linha_id e quantidades de escopo (opcional)
-    qualification_id: str | None = None  # qualificação SNQC do inspetor usada no laudo
+    qualification_id: str | None = None  # certificado ISO 9712 do inspetor usado no laudo
+    # Portaria 62 (opcionais: versões antigas do app não mandam e nada muda)
+    procedure_id: str | None = None          # procedimento do ensaio, do mesmo método
+    instrument_ids: list[str] | None = None  # aparelhos usados no ensaio
     # Hora do aparelho (opcionais: versões antigas do app não mandam)
     device_saved_at: str | None = None  # quando o laudo foi salvo no aparelho (ISO 8601)
     device_clock: str | None = None     # relógio do aparelho no momento do envio (ISO 8601)
@@ -709,6 +712,33 @@ async def _process_report(
         if not qualif.data:
             qualification_id = None
 
+    # Procedimento e aparelhos: só os desta empresa (e o procedimento do mesmo método).
+    # Inválido fica de fora; o envio para revisão volta a exigir.
+    campos_62: dict[str, Any] = {}
+    if "procedure_id" in item:
+        procedure_id = item.get("procedure_id")
+        if procedure_id:
+            proc = (
+                sb.table("procedures").select("id")
+                .eq("id", procedure_id).eq("tenant_id", tenant_id)
+                .eq("method", item["method"]).execute()
+            )
+            if not proc.data:
+                procedure_id = None
+        campos_62["procedure_id"] = procedure_id or None
+
+    instrument_ids: list[str] | None = None
+    if isinstance(item.get("instrument_ids"), list):
+        pedidos = [str(i) for i in item["instrument_ids"] if i][:20]
+        instrument_ids = []
+        if pedidos:
+            achados = (
+                sb.table("instruments").select("id")
+                .eq("tenant_id", tenant_id).in_("id", pedidos).execute()
+            )
+            validos = {r["id"] for r in (achados.data or [])}
+            instrument_ids = [i for i in dict.fromkeys(pedidos) if i in validos]
+
     # Cria ou atualiza o laudo
     try:
         if existing.data and len(existing.data) > 0:
@@ -720,6 +750,7 @@ async def _process_report(
                 "administrative_data": item["administrative_data"],
                 "qualification_id": qualification_id,
                 "client_revision": client_revision,
+                **campos_62,
                 **_hora_do_aparelho(item),
             }).eq("id", client_id).execute()
         else:
@@ -737,6 +768,7 @@ async def _process_report(
                 "technical_data": item["technical_data"],
                 "administrative_data": item["administrative_data"],
                 "qualification_id": qualification_id,
+                **campos_62,
                 **_hora_do_aparelho(item),
             }).execute()
 
@@ -750,6 +782,9 @@ async def _process_report(
 
         if item.get("vinculo"):
             _gravar_vinculo(sb, tenant_id, server_id, item["vinculo"])
+
+        if instrument_ids is not None:
+            _gravar_aparelhos(sb, tenant_id, server_id, instrument_ids)
 
         # Se submit=true, transição draft → submitted (gatilhos rodam)
         if item.get("submit"):
@@ -803,8 +838,13 @@ async def _process_report(
         if "INSTRUMENT_CALIBRATION_EXPIRED" in msg:
             return SyncItemResponse(
                 client_id=client_id, ok=False, error_code="INSTRUMENT_EXPIRED",
-                message="Instrumento com calibração vencida",
+                message="Há aparelho sem calibração válida na data do ensaio",
             )
+        for codigo, texto in _RECUSAS_PORTARIA_62.items():
+            if codigo in msg:
+                return SyncItemResponse(
+                    client_id=client_id, ok=False, error_code=codigo, message=texto,
+                )
         if "REPORT_INCOMPLETE" in msg:
             return SyncItemResponse(
                 client_id=client_id, ok=False, error_code="MISSING_REQUIRED",
@@ -826,6 +866,32 @@ async def _process_report(
 # ─────────────────────────────────────────────────────────
 # Helpers
 # ─────────────────────────────────────────────────────────
+
+# Recusas do envio para revisão (migração 0016)
+_RECUSAS_PORTARIA_62 = {
+    "PROCEDURE_REQUIRED": "Escolha o procedimento do ensaio, do mesmo método do laudo",
+    "INSTRUMENT_REQUIRED": "Escolha o aparelho usado no ensaio",
+    "INSTRUMENT_WRONG_METHOD": "Há aparelho que não é usado neste método",
+    "INSTRUMENT_NOT_RELIABLE": "Há aparelho marcado como não confiável. Troque o aparelho",
+    "VISION_EXAM_INVALID": "O exame de vista do inspetor não vale na data do ensaio",
+}
+
+
+def _gravar_aparelhos(sb: Any, tenant_id: str, report_id: str, instrument_ids: list[str]) -> None:
+    """Deixa no laudo exatamente os aparelhos escolhidos (só rascunho ou devolvido, pelo banco)."""
+    atuais_res = (
+        sb.table("report_instruments").select("instrument_id")
+        .eq("report_id", report_id).execute()
+    )
+    atuais = {r["instrument_id"] for r in (atuais_res.data or [])}
+    sair = [i for i in atuais if i not in instrument_ids]
+    entrar = [i for i in instrument_ids if i not in atuais]
+    if sair:
+        sb.table("report_instruments").delete().eq("report_id", report_id).in_("instrument_id", sair).execute()
+    if entrar:
+        sb.table("report_instruments").insert([
+            {"report_id": report_id, "instrument_id": i, "tenant_id": tenant_id} for i in entrar
+        ]).execute()
 
 def current_user_can_inspect(role: str) -> bool:
     return role in ("inspector", "admin", "supervisor")

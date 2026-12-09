@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { BadgeCheck, Check, Copy, UserPlus } from 'lucide-react'
+import { BadgeCheck, Check, Copy, Eye, RefreshCw, UserPlus } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { Campo, Secao, Selecao } from '../components/laudo/CamposLaudo'
 import { mensagemErroAuth } from '../utils/errosAuth'
 import { METHOD_LABELS, type ENDMethod } from '../types/inspection'
 import { cadastrarQualificacao, descreverQualificacao, qualificacaoValida, qualificacoesDaEquipe, removerQualificacao, type Qualificacao } from '../services/qualificacoes'
+import { cadastrarExameVista, diasAte, examesDeVista, mensagemCadastro, situacaoValidade, type ExameVista } from '../services/cadastrosTecnicos'
 
 interface Membro {
   id: string
@@ -29,9 +30,10 @@ const NOME_FUNCAO: Record<Membro['role'], string> = {
 
 const dataCurta = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
 const dataDoDia = (aaaammdd: string) => aaaammdd.split('-').reverse().join('/')
-const diasAte = (aaaammdd: string) => Math.ceil((new Date(`${aaaammdd}T23:59:59`).getTime() - Date.now()) / 86_400_000)
 const METODOS = Object.entries(METHOD_LABELS).map(([valor, m]) => ({ valor, rotulo: `${m.label}, ${m.full}` }))
-const QUALIFICACAO_VAZIA = { userId: '', method: '', level: '2', certNumber: '', issuer: '', validUntil: '' }
+const QUALIFICACAO_VAZIA = { userId: '', method: '', level: '2', certNumber: '', issuer: '', validUntil: '', renewsId: null as string | null }
+const EXAME_VAZIO = { userId: '', examDate: '', attestedBy: '' }
+const hoje = () => new Date().toLocaleDateString('sv-SE')
 
 export const EquipePage: React.FC = () => {
   const { user, profile } = useAuth()
@@ -47,6 +49,10 @@ export const EquipePage: React.FC = () => {
   const [qualificacoes, setQualificacoes] = useState<Qualificacao[]>([])
   const [novaQualif, setNovaQualif] = useState(QUALIFICACAO_VAZIA)
   const [salvandoQualif, setSalvandoQualif] = useState(false)
+  const [exames, setExames] = useState<ExameVista[]>([])
+  const [novoExame, setNovoExame] = useState(EXAME_VAZIO)
+  const [salvandoExame, setSalvandoExame] = useState(false)
+  const [aviso, setAviso] = useState<string | null>(null)
 
   const carregar = useCallback(async () => {
     setCarregando(true)
@@ -66,9 +72,11 @@ export const EquipePage: React.FC = () => {
       setConvites((c.data ?? []) as Convite[])
     }
     try {
-      setQualificacoes(await qualificacoesDaEquipe())
+      const [q, e] = await Promise.all([qualificacoesDaEquipe(), examesDeVista()])
+      setQualificacoes(q)
+      setExames(e)
     } catch {
-      setErro('Não foi possível carregar as qualificações. Confira a conexão e tente novamente.')
+      setErro('Não foi possível carregar os certificados e exames. Confira a conexão e tente novamente.')
     }
     setCarregando(false)
   }, [])
@@ -120,9 +128,11 @@ export const EquipePage: React.FC = () => {
     e.preventDefault()
     if (!profile?.tenant_id) return
     setErro(null)
+    setAviso(null)
     setSalvandoQualif(true)
     try {
       await cadastrarQualificacao({
+        renews_id: novaQualif.renewsId,
         tenant_id: profile.tenant_id,
         user_id: novaQualif.userId,
         method: novaQualif.method as ENDMethod,
@@ -131,29 +141,59 @@ export const EquipePage: React.FC = () => {
         issuer: novaQualif.issuer.trim(),
         valid_until: novaQualif.validUntil,
       })
+      setAviso(novaQualif.renewsId ? 'Renovação cadastrada. O certificado anterior fica no histórico.' : 'Certificado cadastrado.')
       setNovaQualif(QUALIFICACAO_VAZIA)
       setQualificacoes(await qualificacoesDaEquipe())
     } catch (err) {
-      setErro(mensagemErroAuth((err as { message?: string })?.message, 'Não foi possível cadastrar a qualificação. Confira os dados e tente novamente.'))
+      setErro(mensagemCadastro(err, 'Não foi possível cadastrar o certificado. Confira os dados e tente novamente.'))
     } finally {
       setSalvandoQualif(false)
     }
   }
 
+  const renovar = (q: Qualificacao) => {
+    setErro(null)
+    setAviso(null)
+    setNovaQualif({ userId: q.user_id, method: q.method, level: String(q.level ?? 2), certNumber: '', issuer: q.issuer, validUntil: '', renewsId: q.id })
+    document.getElementById('form-certificado')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const salvarExame = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!profile?.tenant_id) return
+    setErro(null)
+    setAviso(null)
+    setSalvandoExame(true)
+    try {
+      await cadastrarExameVista(profile.tenant_id, { user_id: novoExame.userId, exam_date: novoExame.examDate, attested_by: novoExame.attestedBy.trim() })
+      setNovoExame(EXAME_VAZIO)
+      setAviso('Exame de vista registrado.')
+      setExames(await examesDeVista())
+    } catch (err) {
+      setErro(mensagemCadastro(err, 'Não foi possível registrar o exame. Confira os dados e tente novamente.'))
+    } finally {
+      setSalvandoExame(false)
+    }
+  }
+
   const apagarQualificacao = async (q: Qualificacao) => {
     setErro(null)
+    setAviso(null)
     try {
       await removerQualificacao(q.id)
       setQualificacoes(await qualificacoesDaEquipe())
     } catch (err) {
       const usada = (err as { code?: string })?.code === '23503'
       setErro(usada
-        ? 'Esta qualificação já foi usada em laudo e fica guardada no histórico. Ela não pode ser removida.'
-        : 'Não foi possível remover a qualificação. Tente novamente.')
+        ? 'Este certificado já foi usado em laudo ou renovado e fica guardado no histórico. Ele não pode ser removido.'
+        : 'Não foi possível remover o certificado. Tente novamente.')
     }
   }
 
   const nomeDe = (id: string) => membros.find((m) => m.id === id)?.full_name ?? 'Pessoa removida'
+  const renovados = new Set(qualificacoes.map((q) => q.renews_id).filter(Boolean))
+  const renovando = novaQualif.renewsId ? qualificacoes.find((q) => q.id === novaQualif.renewsId) : null
+  const ultimoExame = (userId: string) => exames.find((e) => e.user_id === userId)
 
   if (profile?.role !== 'admin') {
     return (
@@ -169,6 +209,7 @@ export const EquipePage: React.FC = () => {
       <h1 className="lf-titulo">Equipe</h1>
       <div className="lf-coluna-secoes" style={{ maxWidth: '760px' }}>
         {erro && <p className="lf-alerta" role="alert">{erro}</p>}
+        {aviso && <p className="lf-descricao" role="status"><strong>{aviso}</strong></p>}
 
         <Secao titulo="Convidar pessoa" descricao="A pessoa entra na sua empresa, sem preencher dados da empresa nem pagamento.">
           <form onSubmit={convidar} className="lf-coluna">
@@ -218,37 +259,85 @@ export const EquipePage: React.FC = () => {
           )}
         </Secao>
 
-        <Secao titulo="Qualificações (SNQC)" descricao="Certificado de cada pessoa por método. O laudo só pode ser enviado para revisão com a qualificação do próprio inspetor, do mesmo método e válida na data do ensaio.">
-          <form onSubmit={salvarQualificacao} className="lf-coluna">
+        <Secao titulo="Certificados ISO 9712" descricao="Certificado de cada pessoa por método e nível (no Brasil, emitido pelo SNQC/Abendi). Depois de cadastrado, o certificado não muda: na renovação, cadastre o novo e o anterior fica no histórico. O laudo só é enviado com o certificado do próprio inspetor, do mesmo método e válido na data do ensaio.">
+          <form id="form-certificado" onSubmit={salvarQualificacao} className="lf-coluna">
+            {renovando && <p className="lf-descricao"><strong>Renovando {descreverQualificacao(renovando)} de {nomeDe(renovando.user_id)}</strong></p>}
             <div className="lf-grade">
-              <Selecao rotulo="Pessoa" valor={novaQualif.userId} vazio="Escolha a pessoa" aoMudar={(v) => setNovaQualif((q) => ({ ...q, userId: v }))}
+              <Selecao rotulo="Pessoa" valor={novaQualif.userId} vazio="Escolha a pessoa" aoMudar={(v) => setNovaQualif((q) => ({ ...q, userId: v, renewsId: null }))}
                 opcoes={membros.filter((m) => m.active).map((m) => ({ valor: m.id, rotulo: m.full_name }))} />
-              <Selecao rotulo="Método" valor={novaQualif.method} vazio="Escolha o método" aoMudar={(v) => setNovaQualif((q) => ({ ...q, method: v }))} opcoes={METODOS} />
+              <Selecao rotulo="Método" valor={novaQualif.method} vazio="Escolha o método" aoMudar={(v) => setNovaQualif((q) => ({ ...q, method: v, renewsId: null }))} opcoes={METODOS} />
               <Selecao rotulo="Nível" valor={novaQualif.level} aoMudar={(v) => setNovaQualif((q) => ({ ...q, level: v }))}
                 opcoes={[{ valor: '1', rotulo: 'Nível 1' }, { valor: '2', rotulo: 'Nível 2' }, { valor: '3', rotulo: 'Nível 3' }]} />
               <Campo rotulo="Número do certificado" obrigatorio valor={novaQualif.certNumber} aoMudar={(v) => setNovaQualif((q) => ({ ...q, certNumber: v }))} />
-              <Campo rotulo="Órgão certificador" obrigatorio placeholder="Ex: SNQC" valor={novaQualif.issuer} aoMudar={(v) => setNovaQualif((q) => ({ ...q, issuer: v }))} />
+              <Campo rotulo="Organismo certificador" obrigatorio placeholder="Ex: SNQC/Abendi" valor={novaQualif.issuer} aoMudar={(v) => setNovaQualif((q) => ({ ...q, issuer: v }))} />
               <Campo rotulo="Válido até" tipo="date" obrigatorio valor={novaQualif.validUntil} aoMudar={(v) => setNovaQualif((q) => ({ ...q, validUntil: v }))} />
             </div>
-            <button type="submit" className="lf-botao lf-botao-primario" disabled={salvandoQualif || !novaQualif.userId || !novaQualif.method}>
-              <BadgeCheck size={16} strokeWidth={1.75} /> {salvandoQualif ? 'Salvando...' : 'Cadastrar qualificação'}
-            </button>
+            <div className="lf-linha-botoes">
+              <button type="submit" className="lf-botao lf-botao-primario" disabled={salvandoQualif || !novaQualif.userId || !novaQualif.method}>
+                <BadgeCheck size={16} strokeWidth={1.75} /> {salvandoQualif ? 'Salvando...' : renovando ? 'Cadastrar renovação' : 'Cadastrar certificado'}
+              </button>
+              {renovando && <button type="button" className="lf-botao" onClick={() => setNovaQualif(QUALIFICACAO_VAZIA)}>Cancelar renovação</button>}
+            </div>
           </form>
           {carregando ? <p className="lf-descricao">Carregando...</p> : qualificacoes.length === 0 ? (
-            <p className="lf-descricao">Nenhuma qualificação cadastrada.</p>
+            <p className="lf-descricao">Nenhum certificado cadastrado.</p>
           ) : (
             <ul className="lf-lista">
               {qualificacoes.map((q) => {
+                const historico = renovados.has(q.id)
                 const dias = diasAte(q.valid_until)
                 return (
                   <li key={q.id}>
                     <div>
                       <strong>{nomeDe(q.user_id)}: {METHOD_LABELS[q.method]?.label ?? q.method}</strong>
-                      <span className="lf-descricao">{descreverQualificacao(q)}, {q.issuer}, válida até {dataDoDia(q.valid_until)}</span>
-                      {!qualificacaoValida(q) && <span className="lf-alerta" role="status">Vencida</span>}
-                      {qualificacaoValida(q) && dias <= 30 && <span className="lf-descricao"><strong>Vence em {dias} {dias === 1 ? 'dia' : 'dias'}</strong></span>}
+                      <span className="lf-descricao">{descreverQualificacao(q)}, válido até {dataDoDia(q.valid_until)}</span>
+                      {historico && <span className="lf-descricao"><strong>Renovado</strong>: fica no histórico</span>}
+                      {!historico && !qualificacaoValida(q) && <span className="lf-alerta" role="status">Vencido</span>}
+                      {!historico && qualificacaoValida(q) && dias <= 60 && <span className="lf-descricao"><strong>Vence em {dias} {dias === 1 ? 'dia' : 'dias'}</strong></span>}
                     </div>
-                    <button type="button" className="lf-botao" onClick={() => void apagarQualificacao(q)} aria-label={`Remover qualificação ${q.cert_number} de ${nomeDe(q.user_id)}`}>Remover</button>
+                    {!historico && (
+                      <div className="lf-linha-botoes" style={{ flexDirection: 'row' }}>
+                        <button type="button" className="lf-botao" onClick={() => renovar(q)} aria-label={`Renovar certificado ${q.cert_number} de ${nomeDe(q.user_id)}`}>
+                          <RefreshCw size={16} strokeWidth={1.75} /> Renovar
+                        </button>
+                        <button type="button" className="lf-botao" onClick={() => void apagarQualificacao(q)} aria-label={`Remover certificado ${q.cert_number} de ${nomeDe(q.user_id)}`}>Remover</button>
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Secao>
+
+        <Secao titulo="Exame de vista" descricao="A ISO 9712 exige exame de vista do inspetor uma vez por ano. Registre só quando a pessoa estiver apta. Por ser dado de saúde, o sistema guarda apenas a data, a validade (1 ano) e quem atestou. O registro não pode ser alterado nem apagado.">
+          <form onSubmit={salvarExame} className="lf-coluna">
+            <div className="lf-grade">
+              <Selecao rotulo="Pessoa" valor={novoExame.userId} vazio="Escolha a pessoa" aoMudar={(v) => setNovoExame((x) => ({ ...x, userId: v }))}
+                opcoes={membros.filter((m) => m.active).map((m) => ({ valor: m.id, rotulo: m.full_name }))} />
+              <Campo rotulo="Data do exame" tipo="date" obrigatorio valor={novoExame.examDate} aoMudar={(v) => setNovoExame((x) => ({ ...x, examDate: v }))} />
+              <Campo rotulo="Atestado por" obrigatorio placeholder="Médico ou clínica" valor={novoExame.attestedBy} aoMudar={(v) => setNovoExame((x) => ({ ...x, attestedBy: v }))} />
+            </div>
+            <button type="submit" className="lf-botao lf-botao-primario" disabled={salvandoExame || !novoExame.userId || !novoExame.examDate || novoExame.examDate > hoje()}>
+              <Eye size={16} strokeWidth={1.75} /> {salvandoExame ? 'Salvando...' : 'Registrar exame'}
+            </button>
+          </form>
+          {carregando ? <p className="lf-descricao">Carregando...</p> : (
+            <ul className="lf-lista">
+              {membros.filter((m) => m.active).map((m) => {
+                const ex = ultimoExame(m.id)
+                const s = situacaoValidade(ex?.valid_until ?? null)
+                return (
+                  <li key={m.id}>
+                    <div>
+                      <strong>{m.full_name}</strong>
+                      {ex ? (
+                        <span className="lf-descricao">Exame de {dataDoDia(ex.exam_date)}, atestado por {ex.attested_by}</span>
+                      ) : null}
+                      {!ex || s.vencida
+                        ? <span className="lf-alerta" role="status">{ex ? `Exame vencido em ${dataDoDia(ex.valid_until)}` : 'Sem exame de vista registrado'}</span>
+                        : <span className="lf-descricao">{s.perto ? <strong>{s.texto}</strong> : s.texto}</span>}
+                    </div>
                   </li>
                 )
               })}

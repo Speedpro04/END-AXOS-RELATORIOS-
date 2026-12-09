@@ -20,6 +20,7 @@ import {
   BlocoFotos,
   BlocoIdentificacao,
   BlocoResponsavel,
+  EscolhaAparelhos,
   CabecalhoLaudo,
   Campo,
   Linhas,
@@ -27,6 +28,7 @@ import {
   Selecao,
   baseInicial,
   identificacaoInicial,
+  useCadastrosDoLaudo,
   useFotos,
 } from '../components/laudo/CamposLaudo'
 
@@ -75,6 +77,7 @@ export const PAUTPage: React.FC<LaudoPageProps> = ({ onBack, onSave, initialRepo
     medicoes: salvo?.medicoes ?? [],
   })
   const fotos = useFotos(salvo?.fotos)
+  const cadastros = useCadastrosDoLaudo()
   const [colagem, setColagem] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [bloqueado, setBloqueado] = useState(false)
@@ -119,6 +122,8 @@ export const PAUTPage: React.FC<LaudoPageProps> = ({ onBack, onSave, initialRepo
         inspectorName: base.inspetor,
         inspectorSNQC: base.snqc,
         qualificationId: base.qualificacaoId,
+        procedureId: base.procedimentoId,
+        instrumentIds: base.aparelhoIds,
         normProcedure: base.norma,
         acceptanceCriteria: base.criterio,
         status: base.veredito,
@@ -160,9 +165,10 @@ export const PAUTPage: React.FC<LaudoPageProps> = ({ onBack, onSave, initialRepo
             </div>
           </Secao>
 
-          <BlocoIdentificacao base={base} aoMudarBase={mudarBase} ident={ident} aoMudarIdent={(p) => setIdent((i) => ({ ...i, ...p }))} />
+          <BlocoIdentificacao base={base} aoMudarBase={mudarBase} ident={ident} aoMudarIdent={(p) => setIdent((i) => ({ ...i, ...p }))} metodo={METHOD} cadastros={cadastros} />
 
           <Secao titulo="Aparelho e calibração">
+            <EscolhaAparelhos metodo={METHOD} cadastros={cadastros} base={base} aoMudarBase={mudarBase} aoPreencher={(d) => setAparelho((a) => ({ ...a, ...d }))} />
             <div className="lf-grade">
               <Campo rotulo="Fabricante do aparelho" valor={aparelho.aparelhoFabricante} aoMudar={(v) => setAparelho((a) => ({ ...a, aparelhoFabricante: v }))} />
               <Campo rotulo="Modelo do aparelho" valor={aparelho.aparelhoModelo} aoMudar={(v) => setAparelho((a) => ({ ...a, aparelhoModelo: v }))} />
@@ -278,7 +284,7 @@ export const PAUTPage: React.FC<LaudoPageProps> = ({ onBack, onSave, initialRepo
         </div>
 
         <div className="lf-coluna-secoes">
-          <BlocoResponsavel base={base} aoMudar={mudarBase} metodo={METHOD} exemploSnqc="Ex: SNQC 00000 US-N2 / Phased Array" />
+          <BlocoResponsavel base={base} aoMudar={mudarBase} metodo={METHOD} exemploSnqc="Ex: ISO 9712 nº 00000 N2 (SNQC/Abendi)" cadastros={cadastros} />
           {siteId && (
             <Secao titulo="Medição da obra">
               <ObraEscopoVinculo

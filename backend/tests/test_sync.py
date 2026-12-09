@@ -75,6 +75,7 @@ class MockSupabaseTable:
         self._pending_insert = None
         self._pending_update = None
         self._pending_eq_filters = []
+        self._pending_delete = False
 
     def select(self, cols="*"):
         self._pending_insert = None
@@ -97,7 +98,7 @@ class MockSupabaseTable:
         return self
 
     def insert(self, data):
-        self._pending_insert = dict(data)
+        self._pending_insert = [dict(d) for d in data] if isinstance(data, list) else dict(data)
         self._pending_update = None
         self._filters = []
         return self
@@ -109,8 +110,25 @@ class MockSupabaseTable:
         self._filters = []
         return self
 
+    def delete(self):
+        self._pending_delete = True
+        self._filters = []
+        return self
+
     def execute(self):
         store = self.data_store.setdefault(self.table_name, [])
+
+        if self._pending_delete:
+            removidos = [r for r in store if all(_casa(r, c, v) for c, v in self._filters)]
+            store[:] = [r for r in store if r not in removidos]
+            self._pending_delete = False
+            return MagicMock(data=removidos)
+
+        if isinstance(self._pending_insert, list):
+            store.extend(self._pending_insert)
+            result = [dict(r) for r in self._pending_insert]
+            self._pending_insert = None
+            return MagicMock(data=result)
 
         if self._pending_insert is not None:
             # Simula restrição de unicidade de code em work_orders
@@ -744,3 +762,84 @@ async def test_returned_report_can_be_resubmitted(http_client, client, inspector
     item = r.json()["items"][0]
     assert item["ok"] is True, item
     assert [x for x in client["reports"] if x["id"] == "laudo-devolvido"][0]["status"] == "submitted"
+
+
+# ---------------------------------------------------------------------------
+# Portaria 62: procedimento e aparelhos do laudo, só os da própria empresa
+# ---------------------------------------------------------------------------
+@pytest.mark.asyncio
+async def test_report_procedure_and_instruments(http_client, client, inspector_token):
+    client["work_orders"].append({
+        "id": "work-order-uuid-62", "tenant_id": "tenant-uuid-5678", "client_id": "client-uuid-62", "code": "OS-62",
+    })
+    client["procedures"] = [
+        {"id": "proc-pt", "tenant_id": "tenant-uuid-5678", "method": "PT"},
+        {"id": "proc-mt", "tenant_id": "tenant-uuid-5678", "method": "MT"},
+        {"id": "proc-outra", "tenant_id": "outra-empresa", "method": "PT"},
+    ]
+    client["instruments"] = [
+        {"id": "ap-1", "tenant_id": "tenant-uuid-5678"},
+        {"id": "ap-2", "tenant_id": "tenant-uuid-5678"},
+        {"id": "ap-outra", "tenant_id": "outra-empresa"},
+    ]
+    client["report_instruments"] = []
+
+    def laudo(client_id, revisao, procedimento, aparelhos):
+        return {
+            "client_id": client_id, "client_revision": revisao, "method": "PT",
+            "work_order_id": "work-order-uuid-62", "equipment_tag": "TAG-62",
+            "inspection_date": "2026-12-08", "technical_data": {}, "administrative_data": {},
+            "procedure_id": procedimento, "instrument_ids": aparelhos,
+        }
+
+    async with http_client as c:
+        async def enviar(items):
+            r = await c.post("/api/sync/reports", headers={"Authorization": f"Bearer {inspector_token}"}, json={"items": items})
+            assert r.status_code == 200
+            assert all(i["ok"] for i in r.json()["items"]), r.json()
+
+        await enviar([
+            laudo("laudo-62", 1, "proc-pt", ["ap-1", "ap-outra", "ap-1"]),
+            laudo("laudo-62-metodo", 1, "proc-mt", []),
+            laudo("laudo-62-outra", 1, "proc-outra", None),
+        ])
+        gravados = {row["id"]: row.get("procedure_id") for row in client["reports"]}
+        assert gravados == {"laudo-62": "proc-pt", "laudo-62-metodo": None, "laudo-62-outra": None}
+        assert [(r["report_id"], r["instrument_id"]) for r in client["report_instruments"]] == [("laudo-62", "ap-1")]
+
+        # Troca de aparelho: sai o antigo, entra o novo; sem a lista, nada muda
+        await enviar([laudo("laudo-62", 2, "proc-pt", ["ap-2"])])
+        assert [r["instrument_id"] for r in client["report_instruments"]] == ["ap-2"]
+        sem_lista = laudo("laudo-62", 3, "proc-pt", None)
+        del sem_lista["instrument_ids"]
+        await enviar([sem_lista])
+        assert [r["instrument_id"] for r in client["report_instruments"]] == ["ap-2"]
+
+
+@pytest.mark.asyncio
+async def test_submit_blocked_by_vision_exam(http_client, mock_supabase, inspector_token):
+    mock_supabase.data_store["work_orders"].append({
+        "id": "work-order-uuid-vista", "tenant_id": "tenant-uuid-5678", "client_id": "c", "code": "OS-V",
+    })
+    original_table = mock_supabase.table
+
+    def failing_table(name):
+        t = original_table(name)
+        if name == "reports":
+            def failing_insert(data):
+                raise Exception("VISION_EXAM_INVALID: exame vencido")
+            t.insert = failing_insert
+        return t
+
+    mock_supabase.table = failing_table
+    items = [{
+        "client_id": "laudo-vista", "client_revision": 1, "method": "PT",
+        "work_order_id": "work-order-uuid-vista", "equipment_tag": "TAG-V",
+        "inspection_date": "2026-12-08", "technical_data": {}, "administrative_data": {}, "submit": True,
+    }]
+    async with http_client as c:
+        r = await c.post("/api/sync/reports", headers={"Authorization": f"Bearer {inspector_token}"}, json={"items": items})
+    item = r.json()["items"][0]
+    assert item["ok"] is False
+    assert item["error_code"] == "VISION_EXAM_INVALID"
+    assert "exame de vista" in item["message"]

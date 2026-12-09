@@ -1,4 +1,4 @@
--- Axos Relatórios | instalação completa do banco (migrações 0001 a 0014)
+-- Axos Relatórios | instalação completa do banco (migrações 0001 a 0017)
 -- Rode uma vez, no SQL Editor do projeto wyotpprmtehttiluktxp, com o projeto vazio.
 -- Roda como um bloco só: se der erro, nada fica pela metade.
 
@@ -2906,6 +2906,969 @@ begin
   insert into public.audit_log (tenant_id, actor_id, actor_role, action, entity, entity_id, details)
   values (new.tenant_id, auth.uid(), private.my_role()::text, v_action, 'reports', new.id, v_details);
   return null;
+end $$;
+
+
+-- ===== 0015_aparelhos_procedimentos_certificados.sql =====
+-- =====================================================================
+-- Axos Relatórios | migração 0015: Fase 2a da Portaria Inmetro 62/2026
+--
+-- Cadastros que o cliente cobra na auditoria:
+--   - aparelhos com patrimônio, situação e histórico de calibrações;
+--   - procedimentos com revisão;
+--   - certificados ISO 9712 que não são alterados (renovação é registro novo);
+--   - exame de vista anual do inspetor (exigência da ISO 9712).
+-- Nada disso é apagado depois de registrado, salvo o que nunca foi usado.
+-- A ligação com o laudo e as regras de envio ficam na Fase 2b.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 1. Aparelhos
+-- ---------------------------------------------------------------------
+alter table public.instruments
+  add column if not exists patrimonio   text,
+  add column if not exists manufacturer text,
+  add column if not exists model        text,
+  add column if not exists methods      public.end_method[] not null default '{}',
+  add column if not exists situacao     text not null default 'em_uso';
+
+-- A calibração vigente passa a vir do histórico (instrument_calibrations)
+alter table public.instruments alter column calibration_valid_until drop not null;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'instruments_situacao_check') then
+    alter table public.instruments add constraint instruments_situacao_check
+      check (situacao in ('em_uso', 'em_calibracao', 'nao_confiavel', 'fora_de_uso'));
+  end if;
+end $$;
+
+create unique index if not exists instruments_patrimonio_unico
+  on public.instruments (tenant_id, lower(btrim(patrimonio)))
+  where patrimonio is not null and btrim(patrimonio) <> '';
+
+comment on column public.instruments.calibration_valid_until is
+  'Validade da calibração mais recente; mantida pelo banco a partir de instrument_calibrations';
+
+-- Histórico de calibrações: só inserção
+create table if not exists public.instrument_calibrations (
+  id                 uuid primary key default gen_random_uuid(),
+  tenant_id          uuid not null references public.tenants (id) on delete restrict,
+  instrument_id      uuid not null,
+  laboratorio        text not null check (btrim(laboratorio) <> ''),
+  certificate_number text not null check (btrim(certificate_number) <> ''),
+  calibrated_on      date not null,
+  valid_until        date not null,
+  file_path          text,
+  file_sha256        text check (file_sha256 is null or file_sha256 ~ '^[0-9a-f]{64}$'),
+  created_by         uuid,
+  created_at         timestamptz not null default now(),
+  check (valid_until >= calibrated_on),
+  foreign key (instrument_id, tenant_id) references public.instruments (id, tenant_id)
+);
+create index if not exists instrument_calibrations_instrument_idx
+  on public.instrument_calibrations (instrument_id, calibrated_on desc);
+create index if not exists instrument_calibrations_tenant_idx on public.instrument_calibrations (tenant_id);
+
+-- Quem cadastra é sempre o usuário da sessão; o arquivo fica na pasta da empresa
+create or replace function private.calibration_before_insert()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.created_by := auth.uid();
+  new.created_at := now();
+  new.laboratorio := btrim(new.laboratorio);
+  new.certificate_number := btrim(new.certificate_number);
+  if new.file_path is not null
+     and new.file_path not like new.tenant_id::text || '/calibracoes/%' then
+    raise exception 'FILE_PATH_INVALID';
+  end if;
+  return new;
+end $$;
+
+-- A calibração mais recente vira a vigente do aparelho
+create or replace function private.calibration_after_insert()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform set_config('axos.calibracao_interna', 'on', true);
+  update public.instruments i
+     set calibration_valid_until = c.valid_until,
+         calibration_certificate = c.certificate_number
+    from (select ic.valid_until, ic.certificate_number
+            from public.instrument_calibrations ic
+           where ic.instrument_id = new.instrument_id
+           order by ic.calibrated_on desc, ic.created_at desc
+           limit 1) c
+   where i.id = new.instrument_id;
+  perform set_config('axos.calibracao_interna', 'off', true);
+  return null;
+end $$;
+
+create or replace function private.registro_imutavel()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  raise exception 'RECORD_IMMUTABLE'
+    using hint = 'Registro de evidência: não pode ser alterado nem apagado. Cadastre um novo.';
+end $$;
+
+drop trigger if exists instrument_calibrations_before_insert on public.instrument_calibrations;
+create trigger instrument_calibrations_before_insert before insert on public.instrument_calibrations
+  for each row execute function private.calibration_before_insert();
+drop trigger if exists instrument_calibrations_after_insert on public.instrument_calibrations;
+create trigger instrument_calibrations_after_insert after insert on public.instrument_calibrations
+  for each row execute function private.calibration_after_insert();
+drop trigger if exists instrument_calibrations_imutavel on public.instrument_calibrations;
+create trigger instrument_calibrations_imutavel before update or delete on public.instrument_calibrations
+  for each row execute function private.registro_imutavel();
+drop trigger if exists instrument_calibrations_audit on public.instrument_calibrations;
+create trigger instrument_calibrations_audit after insert on public.instrument_calibrations
+  for each row execute function private.audit_row();
+
+-- A calibração vigente do aparelho só muda pelo histórico
+create or replace function private.instruments_calibracao_controlada()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if coalesce(current_setting('axos.calibracao_interna', true), 'off') = 'on' then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    new.calibration_valid_until := null;
+    new.calibration_certificate := null;
+  elsif new.calibration_valid_until is distinct from old.calibration_valid_until
+     or new.calibration_certificate is distinct from old.calibration_certificate then
+    raise exception 'CALIBRATION_FROM_HISTORY'
+      using hint = 'Cadastre uma nova calibração; a vigente é a mais recente.';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists instruments_calibracao_controlada on public.instruments;
+create trigger instruments_calibracao_controlada before insert or update on public.instruments
+  for each row execute function private.instruments_calibracao_controlada();
+
+-- ---------------------------------------------------------------------
+-- 2. Procedimentos (cada revisão é um registro; a anterior fica inativa)
+-- ---------------------------------------------------------------------
+create table if not exists public.procedures (
+  id          uuid primary key default gen_random_uuid(),
+  tenant_id   uuid not null references public.tenants (id) on delete restrict,
+  code        text not null check (btrim(code) <> ''),
+  title       text not null check (btrim(title) <> ''),
+  method      public.end_method not null,
+  revision    text not null check (btrim(revision) <> ''),
+  file_path   text,
+  file_sha256 text check (file_sha256 is null or file_sha256 ~ '^[0-9a-f]{64}$'),
+  active      boolean not null default true,
+  previous_id uuid,
+  created_by  uuid,
+  created_at  timestamptz not null default now(),
+  unique (id, tenant_id),
+  foreign key (previous_id, tenant_id) references public.procedures (id, tenant_id)
+);
+create unique index if not exists procedures_codigo_revisao_unico
+  on public.procedures (tenant_id, lower(btrim(code)), lower(btrim(revision)));
+create index if not exists procedures_tenant_idx on public.procedures (tenant_id, method) where active;
+create index if not exists procedures_previous_idx on public.procedures (previous_id);
+
+create or replace function private.procedures_before_write()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then
+    new.created_by := auth.uid();
+    new.created_at := now();
+    new.active := true;
+    new.code := btrim(new.code);
+    new.title := btrim(new.title);
+    new.revision := btrim(new.revision);
+    if new.file_path is not null
+       and new.file_path not like new.tenant_id::text || '/procedimentos/%' then
+      raise exception 'FILE_PATH_INVALID';
+    end if;
+    if new.previous_id is not null and not exists (
+      select 1 from public.procedures p
+       where p.id = new.previous_id and lower(p.code) = lower(new.code) and p.method = new.method
+    ) then
+      raise exception 'PROCEDURE_PREVIOUS_INVALID'
+        using hint = 'A revisão nova precisa ter o mesmo código e o mesmo método da anterior.';
+    end if;
+    return new;
+  end if;
+  -- Depois de cadastrado, só se ativa ou desativa
+  if (to_jsonb(new) - 'active') is distinct from (to_jsonb(old) - 'active') then
+    raise exception 'RECORD_IMMUTABLE'
+      using hint = 'Procedimento cadastrado não muda. Para corrigir, cadastre uma nova revisão.';
+  end if;
+  return new;
+end $$;
+
+create or replace function private.procedures_after_insert()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.previous_id is not null then
+    update public.procedures set active = false where id = new.previous_id and active;
+  end if;
+  return null;
+end $$;
+
+drop trigger if exists procedures_before_write on public.procedures;
+create trigger procedures_before_write before insert or update on public.procedures
+  for each row execute function private.procedures_before_write();
+drop trigger if exists procedures_after_insert on public.procedures;
+create trigger procedures_after_insert after insert on public.procedures
+  for each row execute function private.procedures_after_insert();
+drop trigger if exists procedures_audit on public.procedures;
+create trigger procedures_audit after insert or update or delete on public.procedures
+  for each row execute function private.audit_row();
+
+-- ---------------------------------------------------------------------
+-- 3. Certificados ISO 9712: não mudam; renovação é registro novo
+-- ---------------------------------------------------------------------
+alter table public.qualifications add column if not exists renews_id uuid;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'qualifications_renews_fk') then
+    alter table public.qualifications add constraint qualifications_renews_fk
+      foreign key (renews_id, tenant_id) references public.qualifications (id, tenant_id);
+  end if;
+end $$;
+create index if not exists qualifications_renews_idx on public.qualifications (renews_id);
+
+create or replace function private.qualifications_before_insert()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.cert_number := btrim(new.cert_number);
+  new.issuer := btrim(new.issuer);
+  if new.renews_id is not null and not exists (
+    select 1 from public.qualifications q
+     where q.id = new.renews_id and q.user_id = new.user_id and q.method = new.method
+  ) then
+    raise exception 'QUALIFICATION_RENEWAL_INVALID'
+      using hint = 'A renovação precisa ser da mesma pessoa e do mesmo método.';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists qualifications_before_insert on public.qualifications;
+create trigger qualifications_before_insert before insert on public.qualifications
+  for each row execute function private.qualifications_before_insert();
+drop trigger if exists qualifications_imutavel on public.qualifications;
+create trigger qualifications_imutavel before update on public.qualifications
+  for each row execute function private.registro_imutavel();
+drop policy if exists qualifications_update on public.qualifications;
+
+-- ---------------------------------------------------------------------
+-- 4. Exame de vista anual do inspetor
+-- LGPD: dado de saúde. Guarda só a data, a validade e quem atestou;
+-- sem resultado e sem arquivo. Quem não está apto não tem exame registrado.
+-- ---------------------------------------------------------------------
+create table if not exists public.vision_exams (
+  id          uuid primary key default gen_random_uuid(),
+  tenant_id   uuid not null references public.tenants (id) on delete restrict,
+  user_id     uuid not null,
+  exam_date   date not null,
+  valid_until date generated always as ((exam_date + interval '1 year' - interval '1 day')::date) stored,
+  attested_by text not null check (btrim(attested_by) <> ''),
+  created_by  uuid,
+  created_at  timestamptz not null default now(),
+  foreign key (user_id, tenant_id) references public.profiles (id, tenant_id)
+);
+create index if not exists vision_exams_user_idx on public.vision_exams (user_id, exam_date desc);
+create index if not exists vision_exams_tenant_idx on public.vision_exams (tenant_id);
+comment on table public.vision_exams is
+  'LGPD: dado de saúde do inspetor (exame de vista anual exigido pela ISO 9712); só data, validade e quem atestou';
+
+create or replace function private.vision_exams_before_insert()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.created_by := auth.uid();
+  new.created_at := now();
+  new.attested_by := btrim(new.attested_by);
+  if new.exam_date > current_date then
+    raise exception 'VISION_EXAM_FUTURE' using hint = 'A data do exame não pode ser futura.';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists vision_exams_before_insert on public.vision_exams;
+create trigger vision_exams_before_insert before insert on public.vision_exams
+  for each row execute function private.vision_exams_before_insert();
+drop trigger if exists vision_exams_imutavel on public.vision_exams;
+create trigger vision_exams_imutavel before update or delete on public.vision_exams
+  for each row execute function private.registro_imutavel();
+drop trigger if exists vision_exams_audit on public.vision_exams;
+create trigger vision_exams_audit after insert on public.vision_exams
+  for each row execute function private.audit_row();
+
+-- ---------------------------------------------------------------------
+-- 5. Permissões
+-- Cadastrar: administrador e supervisor. Ver: toda a empresa, menos
+-- exame de vista (a própria pessoa, administrador e supervisor).
+-- ---------------------------------------------------------------------
+alter table public.instrument_calibrations enable row level security;
+alter table public.procedures             enable row level security;
+alter table public.vision_exams           enable row level security;
+
+drop policy if exists instrument_calibrations_select on public.instrument_calibrations;
+create policy instrument_calibrations_select on public.instrument_calibrations for select to authenticated
+  using (tenant_id = (select private.my_tenant_id()));
+drop policy if exists instrument_calibrations_insert on public.instrument_calibrations;
+create policy instrument_calibrations_insert on public.instrument_calibrations for insert to authenticated
+  with check (tenant_id = (select private.my_tenant_id()) and (select private.is_reviewer()));
+
+drop policy if exists procedures_select on public.procedures;
+create policy procedures_select on public.procedures for select to authenticated
+  using (tenant_id = (select private.my_tenant_id()));
+drop policy if exists procedures_insert on public.procedures;
+create policy procedures_insert on public.procedures for insert to authenticated
+  with check (tenant_id = (select private.my_tenant_id()) and (select private.is_reviewer()));
+drop policy if exists procedures_update on public.procedures;
+create policy procedures_update on public.procedures for update to authenticated
+  using (tenant_id = (select private.my_tenant_id()) and (select private.is_reviewer()))
+  with check (tenant_id = (select private.my_tenant_id()));
+drop policy if exists procedures_delete on public.procedures;
+create policy procedures_delete on public.procedures for delete to authenticated
+  using (tenant_id = (select private.my_tenant_id()) and (select private.is_reviewer()));
+
+drop policy if exists vision_exams_select on public.vision_exams;
+create policy vision_exams_select on public.vision_exams for select to authenticated
+  using (tenant_id = (select private.my_tenant_id())
+         and (user_id = (select auth.uid()) or (select private.is_reviewer())));
+drop policy if exists vision_exams_insert on public.vision_exams;
+create policy vision_exams_insert on public.vision_exams for insert to authenticated
+  with check (tenant_id = (select private.my_tenant_id()) and (select private.is_reviewer()));
+
+revoke all on public.instrument_calibrations, public.procedures, public.vision_exams from anon;
+revoke update, delete, truncate on public.instrument_calibrations, public.vision_exams from authenticated;
+revoke truncate on public.procedures from authenticated;
+
+-- ---------------------------------------------------------------------
+-- 6. Arquivos (certificado de calibração e procedimento)
+-- Caminho {tenant_id}/calibracoes/... ou {tenant_id}/procedimentos/...
+-- Nunca sobrescrito nem apagado.
+-- ---------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('documentos-empresa', 'documentos-empresa', false, 15728640,
+        array['application/pdf', 'image/jpeg', 'image/png'])
+on conflict (id) do nothing;
+
+drop policy if exists documentos_empresa_select on storage.objects;
+create policy documentos_empresa_select on storage.objects for select to authenticated
+  using (
+    bucket_id = 'documentos-empresa'
+    and (storage.foldername(name))[1] = ((select private.my_tenant_id())::text)
+  );
+drop policy if exists documentos_empresa_insert on storage.objects;
+create policy documentos_empresa_insert on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'documentos-empresa'
+    and (storage.foldername(name))[1] = ((select private.my_tenant_id())::text)
+    and (storage.foldername(name))[2] in ('calibracoes', 'procedimentos')
+    and (select private.is_reviewer())
+  );
+
+
+-- ===== 0016_aparelho_procedimento_no_laudo.sql =====
+-- =====================================================================
+-- Axos Relatórios | migração 0016: Fase 2b da Portaria Inmetro 62/2026
+--
+-- Liga aparelho e procedimento ao laudo e confere tudo no envio:
+--   - procedimento obrigatório em todos os métodos, do mesmo método do laudo;
+--   - aparelho obrigatório, menos em VT, PT, LT e LT_VACUO;
+--   - cada aparelho com calibração válida na data do ensaio e não marcado
+--     como não confiável;
+--   - exame de vista do inspetor válido na data do ensaio.
+-- Na emissão, o retrato do laudo guarda patrimônio, fabricante, modelo,
+-- laboratório e data da calibração usada, e o procedimento com a revisão.
+-- Roda depois da 0015.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 1. Procedimento do laudo
+-- ---------------------------------------------------------------------
+alter table public.reports add column if not exists procedure_id uuid;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'reports_procedure_fk') then
+    alter table public.reports add constraint reports_procedure_fk
+      foreign key (procedure_id, tenant_id) references public.procedures (id, tenant_id);
+  end if;
+end $$;
+create index if not exists reports_procedure_idx on public.reports (procedure_id);
+create index if not exists report_instruments_instrument_idx on public.report_instruments (instrument_id);
+
+-- ---------------------------------------------------------------------
+-- 2. Hash do laudo: inclui o procedimento quando houver.
+--    Sem procedimento o resultado é igual ao da 0014.
+-- ---------------------------------------------------------------------
+create or replace function private.report_hash(r public.reports)
+returns text language sql stable security definer set search_path = '' as $$
+  select encode(
+    extensions.digest(
+      convert_to(
+        (jsonb_build_object(
+          'document_id',      r.document_id,
+          'revision',         r.revision,
+          'template_id',      r.template_id,
+          'equipment_tag',    r.equipment_tag,
+          'inspection_date',  r.inspection_date,
+          'inspection_site',  r.inspection_site,
+          'qualification_id', r.qualification_id,
+          'technical',        r.technical_data,
+          'croqui',           r.croqui,
+          'administrative',   r.administrative_data,
+          'client_snapshot',  r.client_snapshot,
+          'header_snapshot',  r.header_snapshot,
+          'attachments', (
+            select coalesce(jsonb_agg(a.sha256 order by a.sha256), '[]'::jsonb)
+              from public.report_attachments a where a.report_id = r.id)
+        ) || jsonb_strip_nulls(jsonb_build_object(
+          'revision_type',    r.revision_type,
+          'revision_reason',  r.revision_reason,
+          'revision_changes', r.revision_changes,
+          'procedure_id',     r.procedure_id
+        )))::text,
+        'UTF8'),
+      'sha256'),
+    'hex')
+$$;
+
+-- ---------------------------------------------------------------------
+-- 3. Regras da Portaria 62 no laudo. Roda depois de reports_bu
+--    (gatilhos da mesma tabela rodam em ordem alfabética), que já
+--    conferiu quem pode mudar o quê e montou o retrato da emissão.
+-- ---------------------------------------------------------------------
+create or replace function private.reports_portaria62()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid    uuid := auth.uid();
+  v_method public.end_method;
+begin
+  -- Emitido, substituído e cancelado já foram tratados por reports_bu
+  if old.status in ('issued', 'superseded', 'cancelled') then
+    return new;
+  end if;
+
+  -- Procedimento é dado técnico: só o inspetor, em rascunho ou devolvido
+  if new.procedure_id is distinct from old.procedure_id
+     and not (v_uid is not null and old.inspector_id = v_uid and old.status in ('draft', 'returned')) then
+    raise exception 'TECHNICAL_FIELDS_LOCKED'
+      using hint = 'Só o inspetor responsável altera dados técnicos, em rascunho ou devolvido.';
+  end if;
+
+  select t.method into v_method from public.report_templates t where t.id = new.template_id;
+
+  -- Envio para revisão
+  if old.status in ('draft', 'returned') and new.status = 'submitted' then
+    if new.procedure_id is null or not exists (
+      select 1 from public.procedures p
+       where p.id = new.procedure_id and p.method = v_method
+    ) then
+      raise exception 'PROCEDURE_REQUIRED'
+        using hint = 'Escolha o procedimento do ensaio, do mesmo método do laudo.';
+    end if;
+
+    if v_method not in ('VT', 'PT', 'LT', 'LT_VACUO') and not exists (
+      select 1 from public.report_instruments ri where ri.report_id = new.id
+    ) then
+      raise exception 'INSTRUMENT_REQUIRED'
+        using hint = 'Escolha o aparelho usado no ensaio.';
+    end if;
+
+    if exists (
+      select 1
+        from public.report_instruments ri
+        join public.instruments i on i.id = ri.instrument_id
+       where ri.report_id = new.id
+         and cardinality(i.methods) > 0
+         and not (v_method = any (i.methods))
+    ) then
+      raise exception 'INSTRUMENT_WRONG_METHOD'
+        using hint = 'Há aparelho que não é usado neste método.';
+    end if;
+
+    if exists (
+      select 1
+        from public.report_instruments ri
+        join public.instruments i on i.id = ri.instrument_id
+       where ri.report_id = new.id and i.situacao = 'nao_confiavel'
+    ) then
+      raise exception 'INSTRUMENT_NOT_RELIABLE'
+        using hint = 'Há aparelho marcado como não confiável. Troque o aparelho.';
+    end if;
+
+    if exists (
+      select 1
+        from public.report_instruments ri
+       where ri.report_id = new.id
+         and not exists (
+           select 1 from public.instrument_calibrations c
+            where c.instrument_id = ri.instrument_id
+              and c.calibrated_on <= new.inspection_date
+              and c.valid_until   >= new.inspection_date)
+    ) then
+      raise exception 'INSTRUMENT_CALIBRATION_EXPIRED'
+        using hint = 'Há aparelho sem calibração válida na data do ensaio.';
+    end if;
+
+    if not exists (
+      select 1 from public.vision_exams v
+       where v.user_id = new.inspector_id
+         and v.exam_date   <= new.inspection_date
+         and v.valid_until >= new.inspection_date
+    ) then
+      raise exception 'VISION_EXAM_INVALID'
+        using hint = 'O exame de vista do inspetor não vale na data do ensaio.';
+    end if;
+
+  -- Emissão: o retrato guarda o aparelho, a calibração usada e o procedimento
+  elsif old.status = 'approved' and new.status = 'issued' then
+    new.client_snapshot := new.client_snapshot || jsonb_build_object(
+      'instruments', (
+        select coalesce(jsonb_agg(jsonb_build_object(
+                 'name', i.name, 'kind', i.kind, 'patrimonio', i.patrimonio,
+                 'manufacturer', i.manufacturer, 'model', i.model,
+                 'serial_number', i.serial_number,
+                 'calibration_certificate', c.certificate_number,
+                 'calibration_valid_until', c.valid_until,
+                 'laboratorio', c.laboratorio,
+                 'calibrated_on', c.calibrated_on) order by i.name),
+               '[]'::jsonb)
+          from public.report_instruments ri
+          join public.instruments i on i.id = ri.instrument_id
+          left join lateral (
+            select ic.certificate_number, ic.valid_until, ic.laboratorio, ic.calibrated_on
+              from public.instrument_calibrations ic
+             where ic.instrument_id = i.id
+               and ic.calibrated_on <= new.inspection_date
+               and ic.valid_until   >= new.inspection_date
+             order by ic.calibrated_on desc, ic.created_at desc
+             limit 1) c on true
+         where ri.report_id = new.id),
+      'procedure', (
+        select jsonb_build_object('code', p.code, 'title', p.title, 'revision', p.revision)
+          from public.procedures p where p.id = new.procedure_id)
+    );
+    new.data_hash := private.report_hash(new);
+  end if;
+
+  return new;
+end $$;
+
+drop trigger if exists reports_bu_portaria62 on public.reports;
+create trigger reports_bu_portaria62 before update on public.reports
+  for each row execute function private.reports_portaria62();
+
+-- ---------------------------------------------------------------------
+-- 4. Nova revisão: igual à 0014, levando também o procedimento
+-- ---------------------------------------------------------------------
+create or replace function public.create_report_revision(p_report_id uuid, p_type text, p_reason text)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid  uuid := auth.uid();
+  v_src  public.reports%rowtype;
+  v_insp uuid;
+  v_new  uuid := gen_random_uuid();
+begin
+  if v_uid is null then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  select * into v_src from public.reports where id = p_report_id;
+  if not found or v_src.tenant_id is distinct from private.my_tenant_id() then
+    raise exception 'REPORT_NOT_FOUND';
+  end if;
+  if v_src.status <> 'issued' then
+    raise exception 'ONLY_ISSUED_CAN_BE_REVISED';
+  end if;
+  if not (private.is_reviewer() or v_src.inspector_id = v_uid) then
+    raise exception 'ONLY_REVIEWER_OR_INSPECTOR_CAN_REVISE'
+      using hint = 'Só administrador, supervisor ou o inspetor do laudo pedem revisão.';
+  end if;
+  if exists (
+    select 1 from public.reports r
+     where r.document_id = v_src.document_id
+       and r.status in ('draft', 'submitted', 'returned', 'approved')
+  ) then
+    raise exception 'REVISION_ALREADY_OPEN'
+      using hint = 'Já existe uma revisão em andamento deste laudo.';
+  end if;
+
+  -- O inspetor original corrige o próprio laudo. Se ele saiu da empresa,
+  -- a revisão fica com quem pediu, desde que essa pessoa faça inspeção.
+  select p.id into v_insp from public.profiles p
+   where p.id = v_src.inspector_id and p.tenant_id = v_src.tenant_id and p.active
+     and (p.role = 'inspector' or p.can_inspect);
+  if v_insp is null then
+    if private.can_inspect() then
+      v_insp := v_uid;
+    else
+      raise exception 'ORIGINAL_INSPECTOR_UNAVAILABLE'
+        using hint = 'O inspetor do laudo não está mais ativo. Peça a revisão com um usuário que faça inspeção.';
+    end if;
+  end if;
+
+  insert into public.reports
+    (id, tenant_id, work_order_id, template_id, document_id, revision, inspector_id,
+     equipment_tag, inspection_date, inspection_site, qualification_id, procedure_id,
+     technical_data, croqui, administrative_data, revision_type, revision_reason)
+  values
+    (v_new, v_src.tenant_id, v_src.work_order_id, v_src.template_id, v_src.document_id,
+     v_src.revision + 1, v_insp,
+     v_src.equipment_tag, v_src.inspection_date, v_src.inspection_site, v_src.qualification_id,
+     v_src.procedure_id,
+     v_src.technical_data, v_src.croqui, v_src.administrative_data, p_type, p_reason);
+
+  insert into public.report_instruments (report_id, instrument_id, tenant_id)
+    select v_new, ri.instrument_id, ri.tenant_id
+      from public.report_instruments ri where ri.report_id = p_report_id;
+
+  insert into public.report_attachments (tenant_id, report_id, kind, storage_path, sha256, caption, taken_at, created_by)
+    select a.tenant_id, v_new, a.kind, a.storage_path, a.sha256, a.caption, a.taken_at, a.created_by
+      from public.report_attachments a where a.report_id = p_report_id;
+
+  return v_new;
+end $$;
+
+revoke all on function public.create_report_revision(uuid, text, text) from public, anon;
+grant execute on function public.create_report_revision(uuid, text, text) to authenticated;
+
+
+-- ===== 0017_analise_de_impacto.sql =====
+-- =====================================================================
+-- Axos Relatórios | migração 0017: Fase 2c da Portaria Inmetro 62/2026
+--
+-- Aparelho não confiável e análise de impacto:
+--   - marcar o aparelho como não confiável é abrir uma análise, com motivo
+--     e período (padrão: da última calibração até hoje, ajustável);
+--   - para cada laudo emitido com o aparelho no período, o administrador ou
+--     supervisor registra "sem impacto" (com justificativa) ou "revisar",
+--     que abre a revisão do tipo aparelho_nao_confiavel;
+--   - o aparelho só sai de "não confiável" depois de todos os laudos decididos;
+--   - laudo ainda não emitido com aparelho não confiável não é emitido.
+-- Análise e decisões só aceitam inserção. Roda depois da 0016.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 1. Análise de impacto (uma por marcação do aparelho) e decisão por laudo
+-- ---------------------------------------------------------------------
+create table if not exists public.instrument_impact_analyses (
+  id            uuid primary key default gen_random_uuid(),
+  tenant_id     uuid not null references public.tenants (id) on delete restrict,
+  instrument_id uuid not null,
+  reason        text not null check (length(btrim(reason)) >= 10),
+  period_start  date not null,
+  period_end    date not null,
+  created_by    uuid,
+  created_at    timestamptz not null default now(),
+  check (period_end >= period_start),
+  unique (id, tenant_id),
+  foreign key (instrument_id, tenant_id) references public.instruments (id, tenant_id)
+);
+create index if not exists impact_analyses_instrument_idx on public.instrument_impact_analyses (instrument_id, created_at desc);
+create index if not exists impact_analyses_tenant_idx on public.instrument_impact_analyses (tenant_id);
+
+create table if not exists public.instrument_impact_decisions (
+  id            uuid primary key default gen_random_uuid(),
+  tenant_id     uuid not null,
+  analysis_id   uuid not null,
+  report_id     uuid not null,
+  decision      text not null check (decision in ('sem_impacto', 'revisar')),
+  justification text not null check (length(btrim(justification)) >= 10),
+  revision_id   uuid,
+  decided_by    uuid,
+  decided_at    timestamptz not null default now(),
+  unique (analysis_id, report_id),
+  foreign key (analysis_id, tenant_id) references public.instrument_impact_analyses (id, tenant_id),
+  foreign key (report_id, tenant_id) references public.reports (id, tenant_id),
+  foreign key (revision_id, tenant_id) references public.reports (id, tenant_id)
+);
+create index if not exists impact_decisions_report_idx on public.instrument_impact_decisions (report_id);
+create index if not exists impact_decisions_revision_idx on public.instrument_impact_decisions (revision_id);
+create index if not exists impact_decisions_tenant_idx on public.instrument_impact_decisions (tenant_id);
+
+-- Laudos emitidos com o aparelho dentro do período, com a decisão (se houver).
+-- Roda com as permissões de quem chama: só administrador e supervisor veem a análise.
+create or replace function public.laudos_da_analise(p_analysis uuid)
+returns table (report_id uuid, report_number text, revision int, equipment_tag text,
+               inspection_date date, decision text, justification text, revision_id uuid,
+               decided_at timestamptz)
+language sql stable set search_path = '' as $$
+  select r.id, r.report_number, r.revision, r.equipment_tag, r.inspection_date,
+         d.decision, d.justification, d.revision_id, d.decided_at
+    from public.instrument_impact_analyses a
+    join public.report_instruments ri on ri.instrument_id = a.instrument_id
+    join public.reports r on r.id = ri.report_id
+    left join public.instrument_impact_decisions d on d.analysis_id = a.id and d.report_id = r.id
+   where a.id = p_analysis
+     and r.inspection_date between a.period_start and a.period_end
+     and (r.status = 'issued' or d.id is not null)
+   order by r.inspection_date, r.report_number
+$$;
+revoke all on function public.laudos_da_analise(uuid) from public, anon;
+grant execute on function public.laudos_da_analise(uuid) to authenticated;
+
+-- Há laudo emitido ainda sem decisão em alguma análise do aparelho?
+create or replace function private.aparelho_com_pendencia(p_instrument uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+      from public.instrument_impact_analyses a
+      join public.report_instruments ri on ri.instrument_id = a.instrument_id
+      join public.reports r on r.id = ri.report_id
+     where a.instrument_id = p_instrument
+       and r.status = 'issued'
+       and r.inspection_date between a.period_start and a.period_end
+       and not exists (select 1 from public.instrument_impact_decisions d
+                        where d.analysis_id = a.id and d.report_id = r.id))
+$$;
+
+-- ---------------------------------------------------------------------
+-- 2. Abrir a análise marca o aparelho como não confiável
+-- ---------------------------------------------------------------------
+create or replace function private.impact_analysis_before_insert()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.created_by := auth.uid();
+  new.created_at := now();
+  new.reason := btrim(new.reason);
+  if new.period_end > current_date then
+    raise exception 'IMPACT_PERIOD_INVALID' using hint = 'O período não pode terminar depois de hoje.';
+  end if;
+  if exists (select 1 from public.instruments i where i.id = new.instrument_id and i.situacao = 'nao_confiavel') then
+    raise exception 'IMPACT_ANALYSIS_OPEN' using hint = 'Este aparelho já está marcado como não confiável.';
+  end if;
+  return new;
+end $$;
+
+create or replace function private.impact_analysis_after_insert()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform set_config('axos.analise_impacto', 'on', true);
+  update public.instruments set situacao = 'nao_confiavel' where id = new.instrument_id;
+  perform set_config('axos.analise_impacto', 'off', true);
+  return null;
+end $$;
+
+drop trigger if exists impact_analyses_before_insert on public.instrument_impact_analyses;
+create trigger impact_analyses_before_insert before insert on public.instrument_impact_analyses
+  for each row execute function private.impact_analysis_before_insert();
+drop trigger if exists impact_analyses_after_insert on public.instrument_impact_analyses;
+create trigger impact_analyses_after_insert after insert on public.instrument_impact_analyses
+  for each row execute function private.impact_analysis_after_insert();
+drop trigger if exists impact_analyses_imutavel on public.instrument_impact_analyses;
+create trigger impact_analyses_imutavel before update or delete on public.instrument_impact_analyses
+  for each row execute function private.registro_imutavel();
+drop trigger if exists impact_analyses_audit on public.instrument_impact_analyses;
+create trigger impact_analyses_audit after insert on public.instrument_impact_analyses
+  for each row execute function private.audit_row();
+
+-- "Não confiável" só pela análise; só sai dela sem laudo pendente
+create or replace function private.instruments_situacao_controlada()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if new.situacao is not distinct from old.situacao
+     or coalesce(current_setting('axos.analise_impacto', true), 'off') = 'on' then
+    return new;
+  end if;
+  if new.situacao = 'nao_confiavel' then
+    raise exception 'IMPACT_ANALYSIS_REQUIRED'
+      using hint = 'Para marcar como não confiável, abra a análise de impacto do aparelho.';
+  end if;
+  if old.situacao = 'nao_confiavel' and private.aparelho_com_pendencia(new.id) then
+    raise exception 'IMPACT_ANALYSIS_PENDING'
+      using hint = 'Registre a decisão de todos os laudos da análise de impacto antes de mudar a situação do aparelho.';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists instruments_situacao_controlada on public.instruments;
+create trigger instruments_situacao_controlada before update on public.instruments
+  for each row execute function private.instruments_situacao_controlada();
+
+-- ---------------------------------------------------------------------
+-- 3. Decisão por laudo; "revisar" abre a revisão aparelho_nao_confiavel
+-- ---------------------------------------------------------------------
+create or replace function private.impact_decision_before_insert()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.decided_by := auth.uid();
+  new.decided_at := now();
+  new.justification := btrim(new.justification);
+  new.revision_id := null;
+  if not exists (
+    select 1 from public.laudos_da_analise(new.analysis_id) l
+     where l.report_id = new.report_id and l.decision is null
+  ) then
+    raise exception 'IMPACT_REPORT_INVALID'
+      using hint = 'O laudo não é um laudo emitido com este aparelho dentro do período da análise.';
+  end if;
+  if new.decision = 'revisar' then
+    new.revision_id := public.create_report_revision(new.report_id, 'aparelho_nao_confiavel', new.justification);
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists impact_decisions_before_insert on public.instrument_impact_decisions;
+create trigger impact_decisions_before_insert before insert on public.instrument_impact_decisions
+  for each row execute function private.impact_decision_before_insert();
+drop trigger if exists impact_decisions_imutavel on public.instrument_impact_decisions;
+create trigger impact_decisions_imutavel before update or delete on public.instrument_impact_decisions
+  for each row execute function private.registro_imutavel();
+drop trigger if exists impact_decisions_audit on public.instrument_impact_decisions;
+create trigger impact_decisions_audit after insert on public.instrument_impact_decisions
+  for each row execute function private.audit_row();
+
+-- ---------------------------------------------------------------------
+-- 4. Permissões: só administrador e supervisor veem e registram
+-- ---------------------------------------------------------------------
+alter table public.instrument_impact_analyses enable row level security;
+alter table public.instrument_impact_decisions enable row level security;
+
+drop policy if exists impact_analyses_select on public.instrument_impact_analyses;
+create policy impact_analyses_select on public.instrument_impact_analyses for select to authenticated
+  using (tenant_id = (select private.my_tenant_id()) and (select private.is_reviewer()));
+drop policy if exists impact_analyses_insert on public.instrument_impact_analyses;
+create policy impact_analyses_insert on public.instrument_impact_analyses for insert to authenticated
+  with check (tenant_id = (select private.my_tenant_id()) and (select private.is_reviewer()));
+
+drop policy if exists impact_decisions_select on public.instrument_impact_decisions;
+create policy impact_decisions_select on public.instrument_impact_decisions for select to authenticated
+  using (tenant_id = (select private.my_tenant_id()) and (select private.is_reviewer()));
+drop policy if exists impact_decisions_insert on public.instrument_impact_decisions;
+create policy impact_decisions_insert on public.instrument_impact_decisions for insert to authenticated
+  with check (tenant_id = (select private.my_tenant_id()) and (select private.is_reviewer()));
+
+revoke all on public.instrument_impact_analyses, public.instrument_impact_decisions from anon;
+revoke update, delete, truncate on public.instrument_impact_analyses, public.instrument_impact_decisions from authenticated;
+
+-- ---------------------------------------------------------------------
+-- 5. Regras do laudo: igual à 0016, mais o bloqueio na emissão
+-- ---------------------------------------------------------------------
+create or replace function private.reports_portaria62()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid    uuid := auth.uid();
+  v_method public.end_method;
+begin
+  -- Emitido, substituído e cancelado já foram tratados por reports_bu
+  if old.status in ('issued', 'superseded', 'cancelled') then
+    return new;
+  end if;
+
+  -- Procedimento é dado técnico: só o inspetor, em rascunho ou devolvido
+  if new.procedure_id is distinct from old.procedure_id
+     and not (v_uid is not null and old.inspector_id = v_uid and old.status in ('draft', 'returned')) then
+    raise exception 'TECHNICAL_FIELDS_LOCKED'
+      using hint = 'Só o inspetor responsável altera dados técnicos, em rascunho ou devolvido.';
+  end if;
+
+  select t.method into v_method from public.report_templates t where t.id = new.template_id;
+
+  -- Envio para revisão
+  if old.status in ('draft', 'returned') and new.status = 'submitted' then
+    if new.procedure_id is null or not exists (
+      select 1 from public.procedures p
+       where p.id = new.procedure_id and p.method = v_method
+    ) then
+      raise exception 'PROCEDURE_REQUIRED'
+        using hint = 'Escolha o procedimento do ensaio, do mesmo método do laudo.';
+    end if;
+
+    if v_method not in ('VT', 'PT', 'LT', 'LT_VACUO') and not exists (
+      select 1 from public.report_instruments ri where ri.report_id = new.id
+    ) then
+      raise exception 'INSTRUMENT_REQUIRED'
+        using hint = 'Escolha o aparelho usado no ensaio.';
+    end if;
+
+    if exists (
+      select 1
+        from public.report_instruments ri
+        join public.instruments i on i.id = ri.instrument_id
+       where ri.report_id = new.id
+         and cardinality(i.methods) > 0
+         and not (v_method = any (i.methods))
+    ) then
+      raise exception 'INSTRUMENT_WRONG_METHOD'
+        using hint = 'Há aparelho que não é usado neste método.';
+    end if;
+
+    if exists (
+      select 1
+        from public.report_instruments ri
+        join public.instruments i on i.id = ri.instrument_id
+       where ri.report_id = new.id and i.situacao = 'nao_confiavel'
+    ) then
+      raise exception 'INSTRUMENT_NOT_RELIABLE'
+        using hint = 'Há aparelho marcado como não confiável. Troque o aparelho.';
+    end if;
+
+    if exists (
+      select 1
+        from public.report_instruments ri
+       where ri.report_id = new.id
+         and not exists (
+           select 1 from public.instrument_calibrations c
+            where c.instrument_id = ri.instrument_id
+              and c.calibrated_on <= new.inspection_date
+              and c.valid_until   >= new.inspection_date)
+    ) then
+      raise exception 'INSTRUMENT_CALIBRATION_EXPIRED'
+        using hint = 'Há aparelho sem calibração válida na data do ensaio.';
+    end if;
+
+    if not exists (
+      select 1 from public.vision_exams v
+       where v.user_id = new.inspector_id
+         and v.exam_date   <= new.inspection_date
+         and v.valid_until >= new.inspection_date
+    ) then
+      raise exception 'VISION_EXAM_INVALID'
+        using hint = 'O exame de vista do inspetor não vale na data do ensaio.';
+    end if;
+
+  -- Emissão: o retrato guarda o aparelho, a calibração usada e o procedimento
+  elsif old.status = 'approved' and new.status = 'issued' then
+    -- Aparelho marcado como não confiável depois do envio: não emite (0017)
+    if exists (
+      select 1
+        from public.report_instruments ri
+        join public.instruments i on i.id = ri.instrument_id
+       where ri.report_id = new.id and i.situacao = 'nao_confiavel'
+    ) then
+      raise exception 'INSTRUMENT_NOT_RELIABLE'
+        using hint = 'Há aparelho marcado como não confiável. Devolva o laudo ao inspetor para trocar o aparelho.';
+    end if;
+    new.client_snapshot := new.client_snapshot || jsonb_build_object(
+      'instruments', (
+        select coalesce(jsonb_agg(jsonb_build_object(
+                 'name', i.name, 'kind', i.kind, 'patrimonio', i.patrimonio,
+                 'manufacturer', i.manufacturer, 'model', i.model,
+                 'serial_number', i.serial_number,
+                 'calibration_certificate', c.certificate_number,
+                 'calibration_valid_until', c.valid_until,
+                 'laboratorio', c.laboratorio,
+                 'calibrated_on', c.calibrated_on) order by i.name),
+               '[]'::jsonb)
+          from public.report_instruments ri
+          join public.instruments i on i.id = ri.instrument_id
+          left join lateral (
+            select ic.certificate_number, ic.valid_until, ic.laboratorio, ic.calibrated_on
+              from public.instrument_calibrations ic
+             where ic.instrument_id = i.id
+               and ic.calibrated_on <= new.inspection_date
+               and ic.valid_until   >= new.inspection_date
+             order by ic.calibrated_on desc, ic.created_at desc
+             limit 1) c on true
+         where ri.report_id = new.id),
+      'procedure', (
+        select jsonb_build_object('code', p.code, 'title', p.title, 'revision', p.revision)
+          from public.procedures p where p.id = new.procedure_id)
+    );
+    new.data_hash := private.report_hash(new);
+  end if;
+
+  return new;
 end $$;
 
 

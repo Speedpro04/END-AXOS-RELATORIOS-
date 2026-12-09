@@ -86,9 +86,19 @@ begin
          (q_expired_a, t_a, u_inspector1_a, 'UT', 2, 'SNQC-00000', 'SNQC', current_date - 10);
 
   -- Instrumentos Tenant A
-  insert into public.instruments (id, tenant_id, name, serial_number, calibration_valid_until)
-  values (inst_valid_a, t_a, 'Aparelho US Epoch 650', 'SN-9988', current_date + 180),
-         (inst_expired_a, t_a, 'Aparelho US Krautkramer', 'SN-1122', current_date - 30);
+  -- (desde a 0015 a calibração vigente vem do histórico de calibrações)
+  insert into public.instruments (id, tenant_id, name, serial_number)
+  values (inst_valid_a, t_a, 'Aparelho US Epoch 650', 'SN-9988'),
+         (inst_expired_a, t_a, 'Aparelho US Krautkramer', 'SN-1122');
+  insert into public.instrument_calibrations (tenant_id, instrument_id, laboratorio, certificate_number, calibrated_on, valid_until)
+  values (t_a, inst_valid_a, 'Laboratório A', 'CAL-1', current_date - 185, current_date + 180),
+         (t_a, inst_expired_a, 'Laboratório A', 'CAL-2', current_date - 395, current_date - 30);
+
+  -- Procedimento de UT da empresa A e exame de vista do inspetor 1 (exigidos no envio desde a 0016)
+  insert into public.procedures (id, tenant_id, code, title, method, revision)
+  values ('7e7e7e7e-0000-0000-0000-000000000001'::uuid, t_a, 'PR-US-01', 'Ultrassom em soldas', 'UT', '0');
+  insert into public.vision_exams (tenant_id, user_id, exam_date, attested_by)
+  values (t_a, u_inspector1_a, current_date - 30, 'Clínica A');
 
   raise notice '>>> SEED CONCLUÍDO COM SUCESSO';
 end $$;
@@ -138,7 +148,7 @@ begin
   perform set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-000000000003","role":"authenticated"}', true);
 
   insert into public.reports (
-    id, tenant_id, work_order_id, template_id, inspector_id, status, equipment_tag, inspection_date
+    id, tenant_id, work_order_id, template_id, inspector_id, status, equipment_tag, inspection_date, procedure_id
   ) values (
     rep_id,
     '11111111-1111-1111-1111-111111111111'::uuid,
@@ -147,8 +157,11 @@ begin
     'aaaaaaaa-0000-0000-0000-000000000003'::uuid,
     'draft',
     'V-101',
-    current_date
+    current_date,
+    '7e7e7e7e-0000-0000-0000-000000000001'::uuid
   );
+  insert into public.report_instruments (report_id, instrument_id, tenant_id)
+  values (rep_id, '66666666-0000-0000-0000-000000000001'::uuid, '11111111-1111-1111-1111-111111111111'::uuid);
 
   -- Inspetor 2 A tenta editar o laudo do Inspetor 1 A
   perform set_config('role', 'authenticated', true);
@@ -311,7 +324,7 @@ begin
 
   -- Criar laudo de teste
   insert into public.reports (
-    id, tenant_id, work_order_id, template_id, inspector_id, status, equipment_tag, inspection_date
+    id, tenant_id, work_order_id, template_id, inspector_id, status, equipment_tag, inspection_date, procedure_id
   ) values (
     rep_bad,
     '11111111-1111-1111-1111-111111111111'::uuid,
@@ -320,7 +333,8 @@ begin
     'aaaaaaaa-0000-0000-0000-000000000003'::uuid,
     'draft',
     'TQ-202',
-    current_date
+    current_date,
+    '7e7e7e7e-0000-0000-0000-000000000001'::uuid
   );
 
   -- 6.1 Tentar submeter com qualificação VENCIDA
@@ -1242,14 +1256,24 @@ begin
   insert into public.work_orders (id, tenant_id, client_id, code, created_by) values (wo, t_c, cli, 'OS-C-001', u_adm);
   insert into public.qualifications (id, tenant_id, user_id, method, level, cert_number, issuer, valid_until)
   values (qual, t_c, u_ins1, 'UT', 2, 'SNQC-C-1', 'SNQC', current_date + 365);
+  insert into public.procedures (id, tenant_id, code, title, method, revision)
+  values ('cccccccc-5555-0000-0000-000000000001'::uuid, t_c, 'PR-C-01', 'Ultrassom C', 'UT', 'A');
+  insert into public.instruments (id, tenant_id, name, serial_number)
+  values ('cccccccc-6666-0000-0000-000000000001'::uuid, t_c, 'Aparelho C', 'SN-C1');
+  insert into public.instrument_calibrations (tenant_id, instrument_id, laboratorio, certificate_number, calibrated_on, valid_until)
+  values (t_c, 'cccccccc-6666-0000-0000-000000000001'::uuid, 'Laboratório C', 'CAL-C1', current_date - 10, current_date + 355);
+  insert into public.vision_exams (tenant_id, user_id, exam_date, attested_by)
+  values (t_c, u_ins1, current_date - 10, 'Clínica C');
 
   -- Laudo emitido com hora do aparelho
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', j_ins1, true);
   insert into public.reports (id, tenant_id, work_order_id, template_id, inspector_id, equipment_tag, inspection_date,
-                              qualification_id, technical_data, device_saved_at, device_clock_offset_s)
+                              qualification_id, technical_data, device_saved_at, device_clock_offset_s, procedure_id)
   values (rep, t_c, wo, '77777777-0000-0000-0000-000000000001'::uuid, u_ins1, 'V-C1', current_date,
-          qual, '{"espessura": 10}'::jsonb, now(), 420);
+          qual, '{"espessura": 10}'::jsonb, now(), 420, 'cccccccc-5555-0000-0000-000000000001'::uuid);
+  insert into public.report_instruments (report_id, instrument_id, tenant_id)
+  values (rep, 'cccccccc-6666-0000-0000-000000000001'::uuid, t_c);
   update public.reports set status = 'submitted' where id = rep;
   perform set_config('request.jwt.claims', j_sup, true);
   update public.reports set status = 'approved' where id = rep;
@@ -1446,4 +1470,696 @@ begin
 
   perform set_config('role', 'none', true);
   raise notice '[PASS] TESTE 17: revisão com motivo, mudanças gravadas, cancelamento e hora do aparelho';
+end $$;
+
+-- =====================================================================
+-- TESTE 18: aparelhos com histórico de calibrações, procedimentos com
+-- revisão, certificados que não mudam e exame de vista (migração 0015)
+-- =====================================================================
+do $$
+declare
+  t_d    uuid := '18181818-1818-1818-1818-181818181818'::uuid;
+  u_adm  uuid := 'd18d18d1-0000-0000-0000-000000000001'::uuid;
+  u_sup  uuid := 'd18d18d1-0000-0000-0000-000000000002'::uuid;
+  u_ins1 uuid := 'd18d18d1-0000-0000-0000-000000000003'::uuid;
+  u_ins2 uuid := 'd18d18d1-0000-0000-0000-000000000004'::uuid;
+  inst   uuid := 'd18d18d1-6666-0000-0000-000000000001'::uuid;
+  proc1  uuid := 'd18d18d1-7777-0000-0000-000000000001'::uuid;
+  proc2  uuid := 'd18d18d1-7777-0000-0000-000000000002'::uuid;
+  qual1  uuid := 'd18d18d1-3333-0000-0000-000000000001'::uuid;
+  qual2  uuid := 'd18d18d1-3333-0000-0000-000000000002'::uuid;
+  j_sup  text := '{"sub":"d18d18d1-0000-0000-0000-000000000002","role":"authenticated"}';
+  j_ins1 text := '{"sub":"d18d18d1-0000-0000-0000-000000000003","role":"authenticated"}';
+  j_ins2 text := '{"sub":"d18d18d1-0000-0000-0000-000000000004","role":"authenticated"}';
+  j_outra text := '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","role":"authenticated"}';
+  v_inst public.instruments%rowtype;
+  v_err  text;
+  v_n    int;
+  v_d    date;
+  v_b    boolean;
+begin
+  perform set_config('role', 'none', true);
+  insert into public.tenants (id, legal_name, cnpj, plan, require_second_reviewer)
+  values (t_d, 'Empresa D Inspeções', '18.181.818/0001-18', 'pro', true);
+  insert into auth.users (id, email) values
+    (u_adm, 'adm@d.com'), (u_sup, 'sup@d.com'), (u_ins1, 'ins1@d.com'), (u_ins2, 'ins2@d.com');
+  insert into public.profiles (id, tenant_id, role, can_inspect, full_name, active) values
+    (u_adm, t_d, 'admin', true, 'Admin D', true),
+    (u_sup, t_d, 'supervisor', false, 'Supervisor D', true),
+    (u_ins1, t_d, 'inspector', true, 'Inspetor 1 D', true),
+    (u_ins2, t_d, 'inspector', true, 'Inspetor 2 D', true);
+
+  perform set_config('role', 'authenticated', true);
+
+  -- 18.1 Aparelho novo não recebe calibração direto
+  perform set_config('request.jwt.claims', j_sup, true);
+  insert into public.instruments (id, tenant_id, name, patrimonio, manufacturer, model, serial_number, methods, calibration_valid_until)
+  values (inst, t_d, 'Aparelho de ultrassom', 'PAT-001', 'Olympus', 'Epoch 650', 'SN-D1', '{UT}', current_date + 999);
+  select * into v_inst from public.instruments where id = inst;
+  if v_inst.calibration_valid_until is not null or v_inst.situacao <> 'em_uso' then
+    raise exception 'FALHA 18.1: calibração direta aceita (%) ou situação %', v_inst.calibration_valid_until, v_inst.situacao;
+  end if;
+
+  -- 18.2 Patrimônio repetido na mesma empresa é recusado
+  begin
+    insert into public.instruments (tenant_id, name, patrimonio) values (t_d, 'Outro', ' pat-001 ');
+    raise exception 'FALHA 18.2: patrimônio repetido aceito';
+  exception when unique_violation then null;
+  end;
+
+  -- 18.3 A calibração mais recente vira a vigente; uma antiga cadastrada depois não a substitui
+  insert into public.instrument_calibrations (tenant_id, instrument_id, laboratorio, certificate_number, calibrated_on, valid_until)
+  values (t_d, inst, 'Lab Metrologia', 'CAL-NOVA', current_date - 10, current_date + 355);
+  insert into public.instrument_calibrations (tenant_id, instrument_id, laboratorio, certificate_number, calibrated_on, valid_until)
+  values (t_d, inst, 'Lab Metrologia', 'CAL-ANTIGA', current_date - 400, current_date - 35);
+  select * into v_inst from public.instruments where id = inst;
+  if v_inst.calibration_valid_until <> current_date + 355 or v_inst.calibration_certificate <> 'CAL-NOVA' then
+    raise exception 'FALHA 18.3: vigente errada (% %)', v_inst.calibration_valid_until, v_inst.calibration_certificate;
+  end if;
+  select count(*) into v_n from public.instrument_calibrations where instrument_id = inst and created_by = u_sup;
+  if v_n <> 2 then raise exception 'FALHA 18.3: autor das calibrações (%)', v_n; end if;
+
+  -- 18.4 Validade da calibração não muda direto no aparelho
+  begin
+    update public.instruments set calibration_valid_until = current_date + 999 where id = inst;
+    raise exception 'FALHA 18.4: validade alterada direto';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%CALIBRATION_FROM_HISTORY%' then raise exception 'Erro inesperado em 18.4: %', v_err; end if;
+  end;
+  update public.instruments set situacao = 'em_calibracao' where id = inst;
+
+  -- 18.5 Calibração não é alterada nem apagada (pelo app nem pelo dono do banco)
+  begin
+    update public.instrument_calibrations set valid_until = current_date + 999 where instrument_id = inst;
+    raise exception 'FALHA 18.5: calibração alterada pelo app';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('role', 'none', true);
+end $$;
+
+do $$
+declare
+  t_d    uuid := '18181818-1818-1818-1818-181818181818'::uuid;
+  u_sup  uuid := 'd18d18d1-0000-0000-0000-000000000002'::uuid;
+  u_ins1 uuid := 'd18d18d1-0000-0000-0000-000000000003'::uuid;
+  inst   uuid := 'd18d18d1-6666-0000-0000-000000000001'::uuid;
+  proc1  uuid := 'd18d18d1-7777-0000-0000-000000000001'::uuid;
+  proc2  uuid := 'd18d18d1-7777-0000-0000-000000000002'::uuid;
+  qual1  uuid := 'd18d18d1-3333-0000-0000-000000000001'::uuid;
+  qual2  uuid := 'd18d18d1-3333-0000-0000-000000000002'::uuid;
+  j_sup  text := '{"sub":"d18d18d1-0000-0000-0000-000000000002","role":"authenticated"}';
+  j_ins1 text := '{"sub":"d18d18d1-0000-0000-0000-000000000003","role":"authenticated"}';
+  j_ins2 text := '{"sub":"d18d18d1-0000-0000-0000-000000000004","role":"authenticated"}';
+  j_outra text := '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","role":"authenticated"}';
+  v_err  text;
+  v_n    int;
+  v_d    date;
+  v_b    boolean;
+begin
+  -- 18.5 (continuação) Dono do banco também não altera nem apaga calibração
+  perform set_config('role', 'none', true);
+  select situacao = 'em_calibracao' into v_b from public.instruments where id = inst;
+  if not coalesce(v_b, false) then raise exception 'FALHA 18.4: situação não foi alterada'; end if;
+  begin
+    delete from public.instrument_calibrations where instrument_id = inst;
+    raise exception 'FALHA 18.5: calibração apagada';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%RECORD_IMMUTABLE%' then raise exception 'Erro inesperado em 18.5: %', v_err; end if;
+  end;
+  select count(*) into v_n from public.audit_log where entity = 'instrument_calibrations' and tenant_id = t_d;
+  if v_n <> 2 then raise exception 'FALHA 18.5: trilha de auditoria das calibrações (%)', v_n; end if;
+
+  perform set_config('role', 'authenticated', true);
+
+  -- 18.6 Inspetor não cadastra aparelho nem calibração
+  perform set_config('request.jwt.claims', j_ins1, true);
+  begin
+    insert into public.instrument_calibrations (tenant_id, instrument_id, laboratorio, certificate_number, calibrated_on, valid_until)
+    values (t_d, inst, 'Lab', 'CAL-X', current_date, current_date + 10);
+    raise exception 'FALHA 18.6: inspetor cadastrou calibração';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%row-level security%' then raise exception 'Erro inesperado em 18.6: %', v_err; end if;
+  end;
+  select count(*) into v_n from public.instruments where id = inst;
+  if v_n <> 1 then raise exception 'FALHA 18.6: inspetor não vê o aparelho da empresa'; end if;
+
+  -- 18.7 Arquivo fora da pasta da empresa é recusado
+  perform set_config('request.jwt.claims', j_sup, true);
+  begin
+    insert into public.instrument_calibrations (tenant_id, instrument_id, laboratorio, certificate_number, calibrated_on, valid_until, file_path)
+    values (t_d, inst, 'Lab', 'CAL-Y', current_date, current_date + 10, '11111111-1111-1111-1111-111111111111/calibracoes/x.pdf');
+    raise exception 'FALHA 18.7: arquivo de outra empresa aceito';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%FILE_PATH_INVALID%' then raise exception 'Erro inesperado em 18.7: %', v_err; end if;
+  end;
+
+  -- 18.8 Procedimento: revisão nova desativa a anterior; cadastrado não muda
+  insert into public.procedures (id, tenant_id, code, title, method, revision)
+  values (proc1, t_d, 'PR-US-01', 'Ultrassom em soldas', 'UT', '0');
+  insert into public.procedures (id, tenant_id, code, title, method, revision, previous_id)
+  values (proc2, t_d, 'PR-US-01', 'Ultrassom em soldas', 'UT', '1', proc1);
+  select active into v_b from public.procedures where id = proc1;
+  if v_b then raise exception 'FALHA 18.8: revisão anterior continua ativa'; end if;
+  begin
+    update public.procedures set title = 'Outro título' where id = proc2;
+    raise exception 'FALHA 18.8: título alterado';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%RECORD_IMMUTABLE%' then raise exception 'Erro inesperado em 18.8: %', v_err; end if;
+  end;
+  update public.procedures set active = false where id = proc2;
+  update public.procedures set active = true where id = proc2;
+
+  -- 18.9 Mesmo código e revisão é recusado; revisão de outro código também
+  begin
+    insert into public.procedures (tenant_id, code, title, method, revision) values (t_d, 'pr-us-01', 'X', 'UT', '1');
+    raise exception 'FALHA 18.9: código e revisão repetidos aceitos';
+  exception when unique_violation then null;
+  end;
+  begin
+    insert into public.procedures (tenant_id, code, title, method, revision, previous_id)
+    values (t_d, 'PR-LP-01', 'Líquido penetrante', 'PT', '1', proc2);
+    raise exception 'FALHA 18.9: revisão de outro código aceita';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%PROCEDURE_PREVIOUS_INVALID%' then raise exception 'Erro inesperado em 18.9: %', v_err; end if;
+  end;
+
+  -- 18.10 Certificado não muda; renovação só da mesma pessoa e método
+  insert into public.qualifications (id, tenant_id, user_id, method, level, cert_number, issuer, valid_until)
+  values (qual1, t_d, u_ins1, 'UT', 2, 'SNQC-D-1', 'SNQC/Abendi', current_date + 10);
+  update public.qualifications set valid_until = current_date + 999 where id = qual1;
+  get diagnostics v_n = row_count;
+  if v_n <> 0 then raise exception 'FALHA 18.10: certificado alterado pelo app'; end if;
+  perform set_config('role', 'none', true);
+  begin
+    update public.qualifications set valid_until = current_date + 999 where id = qual1;
+    raise exception 'FALHA 18.10: certificado alterado';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%RECORD_IMMUTABLE%' then raise exception 'Erro inesperado em 18.10: %', v_err; end if;
+  end;
+  perform set_config('role', 'authenticated', true);
+  begin
+    insert into public.qualifications (tenant_id, user_id, method, level, cert_number, issuer, valid_until, renews_id)
+    values (t_d, u_ins1, 'MT', 2, 'SNQC-D-2', 'SNQC/Abendi', current_date + 900, qual1);
+    raise exception 'FALHA 18.10: renovação de outro método aceita';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%QUALIFICATION_RENEWAL_INVALID%' then raise exception 'Erro inesperado em 18.10: %', v_err; end if;
+  end;
+  insert into public.qualifications (id, tenant_id, user_id, method, level, cert_number, issuer, valid_until, renews_id)
+  values (qual2, t_d, u_ins1, 'UT', 2, 'SNQC-D-1R', 'SNQC/Abendi', current_date + 1800, qual1);
+  select count(*) into v_n from public.qualifications where id in (qual1, qual2);
+  if v_n <> 2 then raise exception 'FALHA 18.10: renovação apagou o anterior'; end if;
+
+  -- 18.11 Exame de vista: validade de um ano, sem data futura, só o supervisor cadastra
+  insert into public.vision_exams (tenant_id, user_id, exam_date, attested_by)
+  values (t_d, u_ins1, date '2026-03-10', ' Clínica Visão ');
+  select valid_until into v_d from public.vision_exams where user_id = u_ins1;
+  if v_d <> date '2027-03-09' then raise exception 'FALHA 18.11: validade do exame %', v_d; end if;
+  begin
+    insert into public.vision_exams (tenant_id, user_id, exam_date, attested_by)
+    values (t_d, u_ins1, current_date + 1, 'Clínica');
+    raise exception 'FALHA 18.11: exame com data futura aceito';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%VISION_EXAM_FUTURE%' then raise exception 'Erro inesperado em 18.11: %', v_err; end if;
+  end;
+  perform set_config('request.jwt.claims', j_ins1, true);
+  begin
+    insert into public.vision_exams (tenant_id, user_id, exam_date, attested_by) values (t_d, u_ins1, current_date, 'Eu mesmo');
+    raise exception 'FALHA 18.11: inspetor cadastrou o próprio exame';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%row-level security%' then raise exception 'Erro inesperado em 18.11: %', v_err; end if;
+  end;
+
+  -- 18.12 Exame de vista: a pessoa vê o seu, o colega não vê
+  select count(*) into v_n from public.vision_exams;
+  if v_n <> 1 then raise exception 'FALHA 18.12: inspetor não vê o próprio exame (%)', v_n; end if;
+  perform set_config('request.jwt.claims', j_ins2, true);
+  select count(*) into v_n from public.vision_exams;
+  if v_n <> 0 then raise exception 'FALHA 18.12: colega vê exame de outro inspetor'; end if;
+
+  -- 18.13 Outra empresa não vê aparelhos, calibrações, procedimentos nem exames
+  perform set_config('request.jwt.claims', j_outra, true);
+  select (select count(*) from public.instruments where tenant_id = t_d)
+       + (select count(*) from public.instrument_calibrations where tenant_id = t_d)
+       + (select count(*) from public.procedures where tenant_id = t_d)
+       + (select count(*) from public.vision_exams where tenant_id = t_d) into v_n;
+  if v_n <> 0 then raise exception 'FALHA 18.13: outra empresa viu % registros', v_n; end if;
+
+  -- 18.14 Exame de vista não é apagado
+  perform set_config('role', 'none', true);
+  begin
+    delete from public.vision_exams where user_id = u_ins1;
+    raise exception 'FALHA 18.14: exame apagado';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%RECORD_IMMUTABLE%' then raise exception 'Erro inesperado em 18.14: %', v_err; end if;
+  end;
+
+  raise notice '[PASS] TESTE 18: aparelhos, calibrações, procedimentos, certificados e exame de vista';
+end $$;
+
+-- =====================================================================
+-- TESTE 19: aparelho, procedimento e exame de vista no envio do laudo
+-- e retrato completo na emissão (migração 0016)
+-- =====================================================================
+do $$
+declare
+  t_e    uuid := '19191919-1919-1919-1919-191919191919'::uuid;
+  u_sup  uuid := 'd19d19d1-0000-0000-0000-000000000002'::uuid;
+  u_ins  uuid := 'd19d19d1-0000-0000-0000-000000000003'::uuid;
+  cli    uuid := 'd19d19d1-1111-0000-0000-000000000001'::uuid;
+  wo     uuid := 'd19d19d1-2222-0000-0000-000000000001'::uuid;
+  q_ut   uuid := 'd19d19d1-3333-0000-0000-000000000001'::uuid;
+  q_vt   uuid := 'd19d19d1-3333-0000-0000-000000000002'::uuid;
+  rep    uuid := 'd19d19d1-4444-0000-0000-000000000001'::uuid;
+  rep_vt uuid := 'd19d19d1-4444-0000-0000-000000000002'::uuid;
+  p_ut   uuid := 'd19d19d1-5555-0000-0000-000000000001'::uuid;
+  p_vt   uuid := 'd19d19d1-5555-0000-0000-000000000002'::uuid;
+  i_ok   uuid := 'd19d19d1-6666-0000-0000-000000000001'::uuid;
+  i_mt   uuid := 'd19d19d1-6666-0000-0000-000000000002'::uuid;
+  i_ruim uuid := 'd19d19d1-6666-0000-0000-000000000003'::uuid;
+  i_nova uuid := 'd19d19d1-6666-0000-0000-000000000004'::uuid;
+  tpl_ut uuid := '77777777-0000-0000-0000-000000000001'::uuid;
+  tpl_vt uuid := '77777777-0000-0000-0000-000000000019'::uuid;
+  j_sup  text := '{"sub":"d19d19d1-0000-0000-0000-000000000002","role":"authenticated"}';
+  j_ins  text := '{"sub":"d19d19d1-0000-0000-0000-000000000003","role":"authenticated"}';
+  v_row  public.reports%rowtype;
+  v_err  text;
+  v_inst jsonb;
+  v_rev  uuid;
+begin
+  perform set_config('role', 'none', true);
+  insert into public.tenants (id, legal_name, cnpj, plan, require_second_reviewer)
+  values (t_e, 'Empresa E Inspeções', '19.191.919/0001-19', 'pro', true);
+  insert into auth.users (id, email) values (u_sup, 'sup@e.com'), (u_ins, 'ins@e.com');
+  insert into public.profiles (id, tenant_id, role, can_inspect, full_name, active) values
+    (u_sup, t_e, 'supervisor', false, 'Supervisor E', true),
+    (u_ins, t_e, 'inspector', true, 'Inspetor E', true);
+  insert into public.clients (id, tenant_id, legal_name, created_by) values (cli, t_e, 'Cliente E', u_sup);
+  insert into public.work_orders (id, tenant_id, client_id, code, created_by) values (wo, t_e, cli, 'OS-E-001', u_sup);
+  insert into public.report_templates (id, tenant_id, method, name, version, definition, published)
+  values (tpl_vt, null, 'VT', 'Template Visual Teste 19', 1, '{"fields":[]}'::jsonb, true);
+  insert into public.qualifications (id, tenant_id, user_id, method, level, cert_number, issuer, valid_until) values
+    (q_ut, t_e, u_ins, 'UT', 2, 'E-UT-1', 'SNQC', current_date + 365),
+    (q_vt, t_e, u_ins, 'VT', 2, 'E-VT-1', 'SNQC', current_date + 365);
+  insert into public.procedures (id, tenant_id, code, title, method, revision) values
+    (p_ut, t_e, 'PR-E-UT', 'Ultrassom E', 'UT', '2'),
+    (p_vt, t_e, 'PR-E-VT', 'Visual E', 'VT', '0');
+  insert into public.instruments (id, tenant_id, name, patrimonio, manufacturer, model, serial_number, methods) values
+    (i_ok,   t_e, 'Ultrassom E',   'PAT-E1', 'Olympus', 'Epoch 650', 'SN-E1', '{UT}'),
+    (i_mt,   t_e, 'Yoke E',        'PAT-E2', 'Magnaflux', 'Y7', 'SN-E2', '{MT}'),
+    (i_ruim, t_e, 'Ultrassom E2',  'PAT-E3', 'Olympus', 'Epoch 600', 'SN-E3', '{UT}'),
+    (i_nova, t_e, 'Ultrassom E3',  'PAT-E4', 'Olympus', 'Epoch 1000', 'SN-E4', '{}');
+  insert into public.instrument_calibrations (tenant_id, instrument_id, laboratorio, certificate_number, calibrated_on, valid_until) values
+    (t_e, i_ok,   'Lab Antigo', 'CAL-E1-OLD', current_date - 500, current_date - 136),
+    (t_e, i_ok,   'Lab E',      'CAL-E1',     current_date - 135, current_date + 230),
+    (t_e, i_mt,   'Lab E',      'CAL-E2',     current_date - 10,  current_date + 355),
+    (t_e, i_ruim, 'Lab E',      'CAL-E3',     current_date - 10,  current_date + 355),
+    -- calibrada depois do ensaio: não vale para ele
+    (t_e, i_nova, 'Lab E',      'CAL-E4',     current_date + 0,   current_date + 365);
+  -- desde a 0017 só a análise de impacto marca; aqui o teste simula a marcação
+  perform set_config('axos.analise_impacto', 'on', true);
+  update public.instruments set situacao = 'nao_confiavel' where id = i_ruim;
+  perform set_config('axos.analise_impacto', 'off', true);
+
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', j_ins, true);
+  insert into public.reports (id, tenant_id, work_order_id, template_id, inspector_id, equipment_tag, inspection_date, qualification_id)
+  values (rep, t_e, wo, tpl_ut, u_ins, 'V-E1', current_date - 1, q_ut);
+
+  -- 19.1 Sem procedimento
+  begin
+    update public.reports set status = 'submitted' where id = rep;
+    raise exception 'FALHA 19.1: enviado sem procedimento';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%PROCEDURE_REQUIRED%' then raise exception 'Erro inesperado em 19.1: %', v_err; end if;
+  end;
+
+  -- 19.2 Procedimento de outro método
+  update public.reports set procedure_id = p_vt where id = rep;
+  begin
+    update public.reports set status = 'submitted' where id = rep;
+    raise exception 'FALHA 19.2: enviado com procedimento de outro método';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%PROCEDURE_REQUIRED%' then raise exception 'Erro inesperado em 19.2: %', v_err; end if;
+  end;
+
+  -- 19.3 Ultrassom sem aparelho
+  update public.reports set procedure_id = p_ut where id = rep;
+  begin
+    update public.reports set status = 'submitted' where id = rep;
+    raise exception 'FALHA 19.3: ultrassom enviado sem aparelho';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%INSTRUMENT_REQUIRED%' then raise exception 'Erro inesperado em 19.3: %', v_err; end if;
+  end;
+
+  -- 19.4 Aparelho de outro método
+  insert into public.report_instruments (report_id, instrument_id, tenant_id) values (rep, i_mt, t_e);
+  begin
+    update public.reports set status = 'submitted' where id = rep;
+    raise exception 'FALHA 19.4: enviado com aparelho de outro método';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%INSTRUMENT_WRONG_METHOD%' then raise exception 'Erro inesperado em 19.4: %', v_err; end if;
+  end;
+  delete from public.report_instruments where report_id = rep;
+
+  -- 19.5 Aparelho marcado como não confiável
+  insert into public.report_instruments (report_id, instrument_id, tenant_id) values (rep, i_ruim, t_e);
+  begin
+    update public.reports set status = 'submitted' where id = rep;
+    raise exception 'FALHA 19.5: enviado com aparelho não confiável';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%INSTRUMENT_NOT_RELIABLE%' then raise exception 'Erro inesperado em 19.5: %', v_err; end if;
+  end;
+  delete from public.report_instruments where report_id = rep;
+
+  -- 19.6 Aparelho calibrado só depois do ensaio
+  insert into public.report_instruments (report_id, instrument_id, tenant_id) values (rep, i_nova, t_e);
+  begin
+    update public.reports set status = 'submitted' where id = rep;
+    raise exception 'FALHA 19.6: enviado com calibração posterior ao ensaio';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%INSTRUMENT_CALIBRATION_EXPIRED%' then raise exception 'Erro inesperado em 19.6: %', v_err; end if;
+  end;
+  delete from public.report_instruments where report_id = rep;
+  insert into public.report_instruments (report_id, instrument_id, tenant_id) values (rep, i_ok, t_e);
+
+  -- 19.7 Sem exame de vista
+  begin
+    update public.reports set status = 'submitted' where id = rep;
+    raise exception 'FALHA 19.7: enviado sem exame de vista';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%VISION_EXAM_INVALID%' then raise exception 'Erro inesperado em 19.7: %', v_err; end if;
+  end;
+
+  -- 19.8 Exame de vista vencido na data do ensaio
+  perform set_config('request.jwt.claims', j_sup, true);
+  insert into public.vision_exams (tenant_id, user_id, exam_date, attested_by)
+  values (t_e, u_ins, current_date - 400, 'Clínica E');
+  perform set_config('request.jwt.claims', j_ins, true);
+  begin
+    update public.reports set status = 'submitted' where id = rep;
+    raise exception 'FALHA 19.8: enviado com exame de vista vencido';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%VISION_EXAM_INVALID%' then raise exception 'Erro inesperado em 19.8: %', v_err; end if;
+  end;
+
+  -- 19.9 Supervisor não troca o procedimento do laudo
+  perform set_config('request.jwt.claims', j_sup, true);
+  insert into public.vision_exams (tenant_id, user_id, exam_date, attested_by)
+  values (t_e, u_ins, current_date - 20, 'Clínica E');
+  begin
+    update public.reports set procedure_id = null where id = rep;
+    raise exception 'FALHA 19.9: supervisor trocou o procedimento';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%TECHNICAL_FIELDS_LOCKED%' then raise exception 'Erro inesperado em 19.9: %', v_err; end if;
+  end;
+
+  -- 19.10 Procedimento de outra empresa não entra no laudo
+  perform set_config('request.jwt.claims', j_ins, true);
+  begin
+    update public.reports set procedure_id = '7e7e7e7e-0000-0000-0000-000000000001'::uuid where id = rep;
+    raise exception 'FALHA 19.10: procedimento de outra empresa aceito';
+  exception when foreign_key_violation then null;
+  end;
+
+  -- 19.11 Tudo certo: envia, aprova e emite; o retrato guarda aparelho, calibração usada e procedimento
+  update public.reports set status = 'submitted' where id = rep;
+  perform set_config('request.jwt.claims', j_sup, true);
+  update public.reports set status = 'approved' where id = rep;
+  update public.reports set status = 'issued' where id = rep;
+  select * into v_row from public.reports where id = rep;
+  v_inst := v_row.client_snapshot -> 'instruments' -> 0;
+  if v_row.status <> 'issued'
+     or v_row.client_snapshot #>> '{procedure,code}' is distinct from 'PR-E-UT'
+     or v_row.client_snapshot #>> '{procedure,revision}' is distinct from '2'
+     or v_inst ->> 'patrimonio' is distinct from 'PAT-E1'
+     or v_inst ->> 'manufacturer' is distinct from 'Olympus'
+     or v_inst ->> 'model' is distinct from 'Epoch 650'
+     or v_inst ->> 'laboratorio' is distinct from 'Lab E'
+     or v_inst ->> 'calibration_certificate' is distinct from 'CAL-E1'
+     or (v_inst ->> 'calibrated_on')::date is distinct from current_date - 135
+     or v_row.client_snapshot -> 'issuer' is null then
+    raise exception 'FALHA 19.11: retrato da emissão incompleto: %', v_row.client_snapshot;
+  end if;
+  if v_row.data_hash is distinct from private.report_hash(v_row) then
+    raise exception 'FALHA 19.11: hash não confere com o retrato final';
+  end if;
+  if v_row.client_snapshot::text like '%Clínica%' then
+    raise exception 'FALHA 19.11: dado de saúde foi para o retrato do laudo';
+  end if;
+
+  -- 19.12 A revisão leva o procedimento e o aparelho
+  v_rev := public.create_report_revision(rep, 'erro_formal', 'Correção do nome do equipamento');
+  select * into v_row from public.reports where id = v_rev;
+  if v_row.procedure_id is distinct from p_ut
+     or not exists (select 1 from public.report_instruments where report_id = v_row.id and instrument_id = i_ok) then
+    raise exception 'FALHA 19.12: revisão sem procedimento ou aparelho';
+  end if;
+
+  -- 19.13 Visual não exige aparelho
+  perform set_config('request.jwt.claims', j_ins, true);
+  insert into public.reports (id, tenant_id, work_order_id, template_id, inspector_id, equipment_tag, inspection_date,
+                              qualification_id, procedure_id)
+  values (rep_vt, t_e, wo, tpl_vt, u_ins, 'V-E2', current_date, q_vt, p_vt);
+  update public.reports set status = 'submitted' where id = rep_vt;
+
+  raise notice '[PASS] TESTE 19: aparelho, procedimento e exame de vista no envio e retrato na emissão';
+end $$;
+
+-- =====================================================================
+-- TESTE 20: aparelho não confiável e análise de impacto (migração 0017)
+-- =====================================================================
+do $$
+declare
+  t_f    uuid := '20202020-2020-2020-2020-202020202020'::uuid;
+  u_sup  uuid := 'd20d20d1-0000-0000-0000-000000000002'::uuid;
+  u_ins  uuid := 'd20d20d1-0000-0000-0000-000000000003'::uuid;
+  cli    uuid := 'd20d20d1-1111-0000-0000-000000000001'::uuid;
+  wo     uuid := 'd20d20d1-2222-0000-0000-000000000001'::uuid;
+  qual   uuid := 'd20d20d1-3333-0000-0000-000000000001'::uuid;
+  proc   uuid := 'd20d20d1-5555-0000-0000-000000000001'::uuid;
+  inst   uuid := 'd20d20d1-6666-0000-0000-000000000001'::uuid;
+  r1     uuid := 'd20d20d1-4444-0000-0000-000000000001'::uuid;
+  r2     uuid := 'd20d20d1-4444-0000-0000-000000000002'::uuid;
+  r3     uuid := 'd20d20d1-4444-0000-0000-000000000003'::uuid;
+  r4     uuid := 'd20d20d1-4444-0000-0000-000000000004'::uuid;
+  tpl    uuid := '77777777-0000-0000-0000-000000000001'::uuid;
+  j_sup  text := '{"sub":"d20d20d1-0000-0000-0000-000000000002","role":"authenticated"}';
+  j_ins  text := '{"sub":"d20d20d1-0000-0000-0000-000000000003","role":"authenticated"}';
+  j_outra text := '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","role":"authenticated"}';
+  v_an   uuid;
+  v_err  text;
+  v_n    int;
+  v_sit  text;
+  v_dec  public.instrument_impact_decisions%rowtype;
+  v_rev  public.reports%rowtype;
+  v_rep  uuid;
+  v_dias int;
+begin
+  perform set_config('role', 'none', true);
+  insert into public.tenants (id, legal_name, cnpj, plan, require_second_reviewer)
+  values (t_f, 'Empresa F Inspeções', '20.202.020/0001-20', 'pro', true);
+  insert into auth.users (id, email) values (u_sup, 'sup@f.com'), (u_ins, 'ins@f.com');
+  insert into public.profiles (id, tenant_id, role, can_inspect, full_name, active) values
+    (u_sup, t_f, 'supervisor', false, 'Supervisor F', true),
+    (u_ins, t_f, 'inspector', true, 'Inspetor F', true);
+  insert into public.clients (id, tenant_id, legal_name, created_by) values (cli, t_f, 'Cliente F', u_sup);
+  insert into public.work_orders (id, tenant_id, client_id, code, created_by) values (wo, t_f, cli, 'OS-F-001', u_sup);
+  insert into public.qualifications (id, tenant_id, user_id, method, level, cert_number, issuer, valid_until)
+  values (qual, t_f, u_ins, 'UT', 2, 'F-UT-1', 'SNQC', current_date + 365);
+  insert into public.procedures (id, tenant_id, code, title, method, revision)
+  values (proc, t_f, 'PR-F-UT', 'Ultrassom F', 'UT', '1');
+  insert into public.instruments (id, tenant_id, name, patrimonio, serial_number, methods)
+  values (inst, t_f, 'Ultrassom F', 'PAT-F1', 'SN-F1', '{UT}');
+  insert into public.instrument_calibrations (tenant_id, instrument_id, laboratorio, certificate_number, calibrated_on, valid_until) values
+    (t_f, inst, 'Lab F', 'CAL-F0', current_date - 500, current_date - 201),
+    (t_f, inst, 'Lab F', 'CAL-F1', current_date - 200, current_date + 165);
+  insert into public.vision_exams (tenant_id, user_id, exam_date, attested_by) values
+    (t_f, u_ins, current_date - 320, 'Clínica F'),
+    (t_f, u_ins, current_date - 150, 'Clínica F');
+
+  -- Três laudos emitidos (dois depois da última calibração, um antes) e um só enviado
+  perform set_config('role', 'authenticated', true);
+  for v_rep, v_dias in select * from unnest(array[r1, r2, r3, r4], array[100, 50, 300, 10]) loop
+    perform set_config('request.jwt.claims', j_ins, true);
+    insert into public.reports (id, tenant_id, work_order_id, template_id, inspector_id, equipment_tag, inspection_date,
+                                qualification_id, procedure_id)
+    values (v_rep, t_f, wo, tpl, u_ins, 'V-F', current_date - v_dias, qual, proc);
+    insert into public.report_instruments (report_id, instrument_id, tenant_id) values (v_rep, inst, t_f);
+    update public.reports set status = 'submitted' where id = v_rep;
+    if v_rep <> r4 then
+      perform set_config('request.jwt.claims', j_sup, true);
+      update public.reports set status = 'approved' where id = v_rep;
+      update public.reports set status = 'issued' where id = v_rep;
+    end if;
+  end loop;
+
+  -- 20.1 Inspetor não abre análise nem a vê
+  perform set_config('request.jwt.claims', j_ins, true);
+  begin
+    insert into public.instrument_impact_analyses (tenant_id, instrument_id, reason, period_start, period_end)
+    values (t_f, inst, 'Queda do aparelho na obra', current_date - 200, current_date);
+    raise exception 'FALHA 20.1: inspetor abriu análise';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- 20.2 Supervisor não marca "não confiável" direto
+  perform set_config('request.jwt.claims', j_sup, true);
+  begin
+    update public.instruments set situacao = 'nao_confiavel' where id = inst;
+    raise exception 'FALHA 20.2: marcou não confiável sem análise';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%IMPACT_ANALYSIS_REQUIRED%' then raise exception 'Erro inesperado em 20.2: %', v_err; end if;
+  end;
+
+  -- 20.3 Período terminando no futuro é recusado
+  begin
+    insert into public.instrument_impact_analyses (tenant_id, instrument_id, reason, period_start, period_end)
+    values (t_f, inst, 'Queda do aparelho na obra', current_date - 200, current_date + 1);
+    raise exception 'FALHA 20.3: período no futuro aceito';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%IMPACT_PERIOD_INVALID%' then raise exception 'Erro inesperado em 20.3: %', v_err; end if;
+  end;
+
+  -- 20.4 Abrir a análise marca o aparelho
+  insert into public.instrument_impact_analyses (tenant_id, instrument_id, reason, period_start, period_end)
+  values (t_f, inst, '  Queda do aparelho na obra  ', current_date - 200, current_date)
+  returning id into v_an;
+  select situacao into v_sit from public.instruments where id = inst;
+  if v_sit <> 'nao_confiavel' then raise exception 'FALHA 20.4: aparelho ficou %', v_sit; end if;
+  if (select created_by from public.instrument_impact_analyses where id = v_an) is distinct from u_sup
+     or (select reason from public.instrument_impact_analyses where id = v_an) <> 'Queda do aparelho na obra' then
+    raise exception 'FALHA 20.4: análise gravada com autor ou motivo errado';
+  end if;
+
+  -- 20.5 Segunda análise com o aparelho já marcado é recusada
+  begin
+    insert into public.instrument_impact_analyses (tenant_id, instrument_id, reason, period_start, period_end)
+    values (t_f, inst, 'Outra marcação qualquer', current_date - 10, current_date);
+    raise exception 'FALHA 20.5: segunda análise aceita';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%IMPACT_ANALYSIS_OPEN%' then raise exception 'Erro inesperado em 20.5: %', v_err; end if;
+  end;
+
+  -- 20.6 Entram só os laudos emitidos dentro do período
+  select count(*) into v_n from public.laudos_da_analise(v_an);
+  if v_n <> 2 or not exists (select 1 from public.laudos_da_analise(v_an) where report_id = r1)
+     or not exists (select 1 from public.laudos_da_analise(v_an) where report_id = r2) then
+    raise exception 'FALHA 20.6: laudos da análise errados (%)', v_n;
+  end if;
+
+  -- 20.7 Laudo enviado antes da marcação não é emitido
+  update public.reports set status = 'approved' where id = r4;
+  begin
+    update public.reports set status = 'issued' where id = r4;
+    raise exception 'FALHA 20.7: emitido com aparelho não confiável';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%INSTRUMENT_NOT_RELIABLE%' then raise exception 'Erro inesperado em 20.7: %', v_err; end if;
+  end;
+
+  -- 20.8 Com laudo pendente o aparelho não sai de "não confiável"
+  begin
+    update public.instruments set situacao = 'em_calibracao' where id = inst;
+    raise exception 'FALHA 20.8: saiu de não confiável com laudo pendente';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%IMPACT_ANALYSIS_PENDING%' then raise exception 'Erro inesperado em 20.8: %', v_err; end if;
+  end;
+
+  -- 20.9 Laudo fora do período não recebe decisão
+  begin
+    insert into public.instrument_impact_decisions (tenant_id, analysis_id, report_id, decision, justification)
+    values (t_f, v_an, r3, 'sem_impacto', 'Ensaio anterior à calibração vigente');
+    raise exception 'FALHA 20.9: decisão para laudo fora do período';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%IMPACT_REPORT_INVALID%' then raise exception 'Erro inesperado em 20.9: %', v_err; end if;
+  end;
+
+  -- 20.10 Justificativa curta é recusada
+  begin
+    insert into public.instrument_impact_decisions (tenant_id, analysis_id, report_id, decision, justification)
+    values (t_f, v_an, r1, 'sem_impacto', 'curta');
+    raise exception 'FALHA 20.10: justificativa curta aceita';
+  exception when check_violation then null;
+  end;
+
+  -- 20.11 "Sem impacto" grava; decidir de novo o mesmo laudo é recusado
+  insert into public.instrument_impact_decisions (tenant_id, analysis_id, report_id, decision, justification)
+  values (t_f, v_an, r1, 'sem_impacto', 'Espessura conferida com outro aparelho calibrado');
+  begin
+    insert into public.instrument_impact_decisions (tenant_id, analysis_id, report_id, decision, justification)
+    values (t_f, v_an, r1, 'revisar', 'Mudei de ideia sobre este laudo');
+    raise exception 'FALHA 20.11: segunda decisão aceita';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%IMPACT_REPORT_INVALID%' then raise exception 'Erro inesperado em 20.11: %', v_err; end if;
+  end;
+
+  -- 20.12 "Revisar" abre a revisão do tipo aparelho não confiável, com o inspetor original
+  insert into public.instrument_impact_decisions (tenant_id, analysis_id, report_id, decision, justification)
+  values (t_f, v_an, r2, 'revisar', 'Refazer o ensaio com aparelho calibrado');
+  select * into v_dec from public.instrument_impact_decisions where analysis_id = v_an and report_id = r2;
+  select * into v_rev from public.reports where id = v_dec.revision_id;
+  if v_rev.id is null or v_rev.revision_type <> 'aparelho_nao_confiavel' or v_rev.revision <> 1
+     or v_rev.revision_reason <> 'Refazer o ensaio com aparelho calibrado' or v_rev.inspector_id <> u_ins
+     or v_rev.status <> 'draft' or v_dec.decided_by <> u_sup then
+    raise exception 'FALHA 20.12: revisão aberta errada (%)', to_jsonb(v_rev);
+  end if;
+
+  -- 20.13 Decisão não muda nem é apagada
+  perform set_config('role', 'none', true);
+  begin
+    update public.instrument_impact_decisions set justification = 'Outra justificativa longa' where id = v_dec.id;
+    raise exception 'FALHA 20.13: decisão alterada';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%RECORD_IMMUTABLE%' then raise exception 'Erro inesperado em 20.13: %', v_err; end if;
+  end;
+  begin
+    delete from public.instrument_impact_analyses where id = v_an;
+    raise exception 'FALHA 20.13: análise apagada';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%RECORD_IMMUTABLE%' then raise exception 'Erro inesperado em 20.13: %', v_err; end if;
+  end;
+
+  -- 20.14 Tudo decidido: o aparelho pode sair de "não confiável"
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', j_sup, true);
+  update public.instruments set situacao = 'em_calibracao' where id = inst;
+  select situacao into v_sit from public.instruments where id = inst;
+  if v_sit <> 'em_calibracao' then raise exception 'FALHA 20.14: situação ficou %', v_sit; end if;
+
+  -- 20.15 Outra empresa não vê análise nem decisões
+  perform set_config('request.jwt.claims', j_outra, true);
+  select count(*) into v_n from public.instrument_impact_analyses where tenant_id = t_f;
+  select v_n + count(*) into v_n from public.instrument_impact_decisions where tenant_id = t_f;
+  select v_n + count(*) into v_n from public.laudos_da_analise(v_an);
+  if v_n <> 0 then raise exception 'FALHA 20.15: outra empresa viu a análise (%)', v_n; end if;
+
+  raise notice '[PASS] TESTE 20: aparelho não confiável e análise de impacto';
 end $$;

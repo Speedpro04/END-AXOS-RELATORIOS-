@@ -799,3 +799,49 @@ Diagnóstico aprovado pelo dono do produto. O banco já garante: emitido travado
   - visitante sem permissão na função;
   - 0 laudos no banco.
   - Falta o Deploy da API e do site e o teste no ar.
+
+## Portaria Inmetro 62/2026: Fase 2a, cadastros de aparelhos, procedimentos e inspetores (08/12/2026)
+
+- Decisões do dono do produto para a Fase 2 (seção e de `docs/conformidade/portaria-62-plano.md`):
+  1. vencido na data do ensaio bloqueia sempre;
+  2. aparelho obrigatório em todos os métodos, menos Visual, Líquido Penetrante e Estanqueidade; procedimento obrigatório em todos;
+  3. aviso de vencimento só na tela por agora;
+  4. análise de impacto da última calibração até a marcação, ajustável;
+  5. exame de vista anual do inspetor (ISO 9712), guardando só data, validade e quem atestou.
+- A ISO 9712 é a norma do certificado do inspetor; no Brasil quem certifica é o SNQC/Abendi. A tela diz "Certificado ISO 9712" com o organismo; o PDF diz "Certificado ISO 9712 nº ...".
+- Banco, `0015_aparelhos_procedimentos_certificados.sql`:
+  - `instruments` ganha patrimônio (único por empresa), fabricante, modelo, métodos e situação (em uso, em calibração, não confiável, fora de uso); a calibração vigente só muda pelo histórico (`CALIBRATION_FROM_HISTORY`);
+  - `instrument_calibrations`: laboratório, certificado, data, validade e arquivo; só inserção; a mais recente vira a vigente do aparelho;
+  - `procedures`: código, título, método, revisão e arquivo; revisão nova (`previous_id`) desativa a anterior; depois de cadastrado só muda "ativo";
+  - `qualifications`: não muda mais (`RECORD_IMMUTABLE`); renovação é registro novo com `renews_id`, da mesma pessoa e método;
+  - `vision_exams`: validade de 1 ano calculada pelo banco, sem data futura, só inserção; a pessoa vê o seu, administrador e supervisor veem todos;
+  - bucket privado `documentos-empresa` (pastas `calibracoes` e `procedimentos`, só administrador e supervisor enviam, sem apagar);
+  - os testes antigos passaram a criar a calibração pelo histórico.
+- Site: telas Aparelhos e Procedimentos (administrador e supervisor); Equipe com certificados ISO 9712, renovação e exame de vista.
+- Testes: banco com o teste 18 (14 verificações, uma expectativa errada de propósito foi detectada); a instalação completa e a 0015 rodam duas vezes sem erro; 78 testes do servidor; tipos sem erro; telas testadas no computador, no tablet e no celular com banco simulado numa página temporária, já apagada.
+- A 0015 foi colada no banco do ar em 08/12/2026 e conferida pelo conector (tabelas, gatilhos, regras e bucket).
+- Falta na Fase 2: 2c (painel de vencimentos e análise de impacto do aparelho não confiável).
+
+## Portaria Inmetro 62/2026: Fase 2b, aparelho e procedimento no laudo (08/12/2026)
+
+- Banco, `0016_aparelho_procedimento_no_laudo.sql`:
+  - `reports.procedure_id` (do mesmo tenant); o hash do laudo inclui o procedimento só quando há (laudos antigos não mudam de hash);
+  - gatilho `reports_bu_portaria62`, que roda depois de `reports_bu` (ordem alfabética): no envio exige `PROCEDURE_REQUIRED`, `INSTRUMENT_REQUIRED` (menos VT, PT, LT e LT_VACUO), `INSTRUMENT_WRONG_METHOD`, `INSTRUMENT_NOT_RELIABLE`, `INSTRUMENT_CALIBRATION_EXPIRED` (calibração do histórico com `calibrated_on <= data <= valid_until`) e `VISION_EXAM_INVALID`; procedimento só muda pelo inspetor em rascunho ou devolvido;
+  - na emissão o retrato (`client_snapshot`) ganha aparelhos com patrimônio, fabricante, modelo, laboratório e a calibração da data do ensaio, e `procedure` (código, título, revisão); o hash é recalculado;
+  - `create_report_revision` leva também o procedimento.
+- API: a sincronização aceita `procedure_id` e `instrument_ids` (só os da empresa; o procedimento do mesmo método); quem não manda os campos (app antigo) não mexe neles; recusas novas em português. PDF: procedimento do retrato e tabela "Aparelhos" com patrimônio e laboratório.
+- Site: no laudo (UT, PAUT e padrão) escolha do procedimento e dos aparelhos do método, com aviso de calibração, não confiável e exame de vista; preenche sozinho procedimento, revisão, fabricante, modelo e série; funciona sem internet com cópia no aparelho (Dexie versão 4: procedures, calibrations, visionExams). Tela Aparelhos mostra os laudos feitos com cada aparelho.
+- Testes: banco com o teste 19 (13 verificações, 3 regras quebradas de propósito foram detectadas) e testes antigos ajustados; instalação completa e 0016 rodam duas vezes; 81 testes do servidor; tipos sem erro; telas testadas no computador, no tablet e no celular, com e sem internet, com banco simulado numa página temporária, já apagada.
+- A 0016 foi colada no banco do ar em 08/12/2026 e conferida pelo conector. Desde então o site antigo do ar não consegue enviar laudo para revisão (0 laudos no banco; produto ainda não divulgado). No mesmo dia o arquivo da 0016 no computador apareceu sobrescrito com o texto "SQL deu" e foi recuperado pela cópia idêntica em `instalacao_completa.sql`.
+
+## Portaria Inmetro 62/2026: Fase 2c, vencimentos e aparelho não confiável (08/12/2026)
+
+- Banco, `0017_analise_de_impacto.sql`:
+  - `instrument_impact_analyses` (aparelho, motivo, período) e `instrument_impact_decisions` (laudo, "sem_impacto" ou "revisar", justificativa, revisão aberta), só inserção, só administrador e supervisor;
+  - abrir a análise marca o aparelho como não confiável; marcar direto é recusado (`IMPACT_ANALYSIS_REQUIRED`); só sai de não confiável sem laudo pendente (`IMPACT_ANALYSIS_PENDING`);
+  - `laudos_da_analise(id)`: laudos emitidos com o aparelho no período, com a decisão; decisão fora disso ou repetida dá `IMPACT_REPORT_INVALID`; "revisar" chama `create_report_revision(laudo, 'aparelho_nao_confiavel', justificativa)`;
+  - `reports_portaria62` redefinida: laudo com aparelho não confiável não é emitido (`INSTRUMENT_NOT_RELIABLE`).
+- Site: em Aparelhos, botão "Marcar como não confiável" e a análise com decisão por laudo; tela Vencimentos (administrador e supervisor) com vencidos ou sem registro, até 30 e 31 a 60 dias, considerando só o certificado mais novo de cada pessoa e método. A contagem de dias passou a comparar datas (antes errava um dia à tarde).
+- Testes: banco com o teste 20 (15 verificações, 3 regras quebradas de propósito foram detectadas); instalação completa e 0017 rodam duas vezes; 81 testes do servidor; tipos sem erro; telas testadas no computador, no tablet e no celular com banco simulado numa página temporária, já apagada.
+- A 0017 foi colada no banco do ar em 09/12/2026 e conferida pelo conector (2 tabelas, 6 funções, 8 gatilhos, 4 regras de acesso, sem alteração nem leitura anônima). Antes disso o arquivo da 0017 no computador apareceu sobrescrito com a 0016 e foi recuperado da `instalacao_completa.sql`.
+- Não testado: no ar. Falta o Deploy da API e do site (2a, 2b e 2c juntas).

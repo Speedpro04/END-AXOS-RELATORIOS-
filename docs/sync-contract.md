@@ -154,7 +154,12 @@ Cada item deve conter `client_id` (UUID gerado pelo cliente) e `client_revision`
 | WORK_ORDER_NOT_FOUND | OS não encontrada | Não |
 | TEMPLATE_NOT_FOUND | Nenhum template publicado para o método | Não |
 | QUALIFICATION_EXPIRED | Qualificação ausente/outro método/vencida | Não |
-| INSTRUMENT_EXPIRED | Instrumento com calibração vencida | Não |
+| INSTRUMENT_EXPIRED | Aparelho sem calibração válida na data do ensaio | Não |
+| PROCEDURE_REQUIRED | Sem procedimento do mesmo método | Não |
+| INSTRUMENT_REQUIRED | Sem aparelho (métodos que exigem) | Não |
+| INSTRUMENT_WRONG_METHOD | Aparelho de outro método | Não |
+| INSTRUMENT_NOT_RELIABLE | Aparelho marcado como não confiável | Não |
+| VISION_EXAM_INVALID | Exame de vista do inspetor não vale na data do ensaio | Não |
 | LOCKED | Laudo não está em draft/returned (não pode alterar) | Não |
 | MISSING_REQUIRED | Campo obrigatório faltando | Não |
 

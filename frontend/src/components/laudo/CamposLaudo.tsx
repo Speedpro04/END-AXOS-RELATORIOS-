@@ -2,10 +2,19 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import { ArrowLeft, ImagePlus, PenLine, Plus, Trash2 } from 'lucide-react'
 import { DesenhoCroqui } from './DesenhoCroqui'
 import { METHOD_LABELS, type ENDMethod, type InspectionReport } from '../../types/inspection'
-import type { FotoLaudo, IdentificacaoEnsaio } from '../../types/laudoEnsaio'
+import type { AparelhoEnsaio, FotoLaudo, IdentificacaoEnsaio } from '../../types/laudoEnsaio'
 import { hashDaFoto, imagemUsadaEmOutroLaudo, lerAnexo, removerAnexo, salvarAnexo } from '../../services/anexos'
 import { descreverQualificacao, minhasQualificacoes, qualificacaoValida, type Qualificacao } from '../../services/qualificacoes'
 import { useAuth } from '../../contexts/AuthContext'
+import {
+  METODOS_SEM_APARELHO,
+  NOME_SITUACAO,
+  cadastrosParaLaudo,
+  calibracaoNaData,
+  dataDoDia,
+  exameNaData,
+  type CadastrosDoLaudo,
+} from '../../services/cadastrosTecnicos'
 
 // ── Campos ──
 
@@ -75,6 +84,17 @@ export const AreaTexto: React.FC<{ rotulo: string; valor: string; aoMudar: (valo
   )
 }
 
+export const CampoArquivo: React.FC<{ rotulo: string; aceita: string; arquivo: File | null; aoMudar: (f: File | null) => void }> = ({ rotulo, aceita, arquivo, aoMudar }) => {
+  const id = useId()
+  return (
+    <div className="lf-campo">
+      <label htmlFor={id}>{rotulo}</label>
+      <input id={id} type="file" accept={aceita} onChange={(e) => aoMudar(e.target.files?.[0] ?? null)} />
+      {arquivo && <span className="lf-descricao">{arquivo.name}</span>}
+    </div>
+  )
+}
+
 export const Secao: React.FC<{ titulo: string; descricao?: string; children: React.ReactNode }> = ({ titulo, descricao, children }) => (
   <section className="lf-secao">
     <h2>{titulo}</h2>
@@ -131,6 +151,8 @@ export interface BaseLaudo {
   inspetor: string
   snqc: string
   qualificacaoId: string | null
+  procedimentoId: string | null
+  aparelhoIds: string[]
   veredito: 'rascunho' | 'aprovado' | 'reprovado'
   parecer: string
   observacoes: string
@@ -153,6 +175,8 @@ export function baseInicial(metodo: ENDMethod, inicial: InspectionReport | null 
     inspetor: inicial?.inspectorName ?? nomeUsuario ?? '',
     snqc: inicial?.inspectorSNQC ?? '',
     qualificacaoId: inicial?.qualificationId ?? null,
+    procedimentoId: inicial?.procedureId ?? null,
+    aparelhoIds: inicial?.instrumentIds ?? [],
     veredito: status === 'aprovado' || status === 'reprovado' ? status : 'rascunho',
     parecer: inicial?.summary ?? '',
     observacoes: (inicial?.technicalData?.observacoes as string) ?? '',
@@ -188,14 +212,117 @@ export const CabecalhoLaudo: React.FC<{ metodo?: ENDMethod; titulo: string; aoVo
   </>
 )
 
+// ── Procedimento, aparelho e exame de vista cadastrados (Portaria 62) ──
+
+/** Cadastros da empresa para o laudo; sem internet, a cópia guardada no aparelho. */
+export function useCadastrosDoLaudo(): CadastrosDoLaudo | null {
+  const { user, profile } = useAuth()
+  const [cadastros, setCadastros] = useState<CadastrosDoLaudo | null>(null)
+  useEffect(() => {
+    if (!user?.id || !profile?.tenant_id) return
+    let ativo = true
+    void cadastrosParaLaudo(profile.tenant_id, user.id).then((c) => { if (ativo) setCadastros(c) })
+    return () => { ativo = false }
+  }, [user?.id, profile?.tenant_id])
+  return cadastros
+}
+
+const EscolhaProcedimento: React.FC<{
+  metodo: ENDMethod
+  cadastros: CadastrosDoLaudo
+  base: BaseLaudo
+  aoMudarBase: (parcial: Partial<BaseLaudo>) => void
+  aoMudarIdent: (parcial: Partial<IdentificacaoEnsaio>) => void
+}> = ({ metodo, cadastros, base, aoMudarBase, aoMudarIdent }) => {
+  const opcoes = cadastros.procedimentos.filter((p) => p.method === metodo && (p.active || p.id === base.procedimentoId))
+  if (opcoes.length === 0) {
+    return <p className="lf-descricao" style={{ gridColumn: '1 / -1' }}>Não há procedimento de {METHOD_LABELS[metodo].label} cadastrado. Peça ao administrador para cadastrar em Procedimentos; sem ele o laudo não pode ser enviado para revisão.</p>
+  }
+  const escolhido = opcoes.find((p) => p.id === base.procedimentoId)
+  return (
+    <div className="lf-coluna" style={{ gap: '6px', gridColumn: '1 / -1' }}>
+      <Selecao
+        rotulo="Procedimento usado neste laudo (obrigatório)"
+        valor={base.procedimentoId ?? ''}
+        vazio="Escolha o procedimento"
+        opcoes={opcoes.map((p) => ({ valor: p.id, rotulo: `${p.code} rev. ${p.revision}: ${p.title}${p.active ? '' : ' (substituído)'}` }))}
+        aoMudar={(id) => {
+          const p = opcoes.find((x) => x.id === id)
+          aoMudarBase({ procedimentoId: id || null })
+          if (p) aoMudarIdent({ procedimento: p.code, revisaoProcedimento: p.revision })
+        }}
+      />
+      {escolhido && !escolhido.active && <p className="lf-alerta" role="alert">Este procedimento já tem revisão mais nova. Confira se o ensaio foi feito por esta revisão.</p>}
+    </div>
+  )
+}
+
+export const EscolhaAparelhos: React.FC<{
+  metodo: ENDMethod
+  cadastros: CadastrosDoLaudo | null
+  base: BaseLaudo
+  aoMudarBase: (parcial: Partial<BaseLaudo>) => void
+  aoPreencher: (dados: AparelhoEnsaio) => void
+}> = ({ metodo, cadastros, base, aoMudarBase, aoPreencher }) => {
+  if (!cadastros) return null
+  const dispensa = METODOS_SEM_APARELHO.includes(metodo)
+  const lista = cadastros.aparelhos.filter((a) =>
+    base.aparelhoIds.includes(a.id) || ((a.methods.length === 0 || a.methods.includes(metodo)) && a.situacao !== 'fora_de_uso'))
+  const alternar = (id: string) => {
+    const marcado = base.aparelhoIds.includes(id)
+    const aparelhoIds = marcado ? base.aparelhoIds.filter((x) => x !== id) : [...base.aparelhoIds, id]
+    aoMudarBase({ aparelhoIds })
+    const a = cadastros.aparelhos.find((x) => x.id === id)
+    if (!marcado && base.aparelhoIds.length === 0 && a) {
+      aoPreencher({ aparelhoFabricante: a.manufacturer ?? '', aparelhoModelo: a.model ?? '', aparelhoSerie: a.serial_number ?? '' })
+    }
+  }
+  return (
+    <div className="lf-coluna" style={{ gap: '8px', marginBottom: '12px' }}>
+      <p className="lf-descricao">
+        {dispensa ? 'Aparelho cadastrado usado no ensaio (opcional neste método).' : 'Marque o aparelho cadastrado usado no ensaio (obrigatório para enviar à revisão).'}
+      </p>
+      {lista.length === 0 && (
+        <p className="lf-descricao">Não há aparelho de {METHOD_LABELS[metodo].label} cadastrado. Peça ao administrador para cadastrar em Aparelhos.</p>
+      )}
+      {lista.map((a) => {
+        const marcado = base.aparelhoIds.includes(a.id)
+        const calibracao = calibracaoNaData(cadastros.calibracoes, a.id, base.data)
+        const ruim = a.situacao === 'nao_confiavel'
+        const detalhes = [a.patrimonio && `Patrimônio ${a.patrimonio}`, a.serial_number && `Série ${a.serial_number}`].filter(Boolean).join(' · ')
+        return (
+          <div key={a.id} className="lf-linha" style={{ padding: '8px 12px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', minHeight: '32px' }}>
+              <input type="checkbox" aria-label={`${a.name}${a.patrimonio ? `, patrimônio ${a.patrimonio}` : ''}`} checked={marcado} disabled={ruim && !marcado} onChange={() => alternar(a.id)} style={{ width: '18px', height: '18px', flexShrink: 0 }} />
+              <span>
+                <strong>{a.name}</strong>
+                {detalhes && <span className="lf-descricao" style={{ display: 'block' }}>{detalhes}</span>}
+                <span className="lf-descricao" style={{ display: 'block' }}>
+                  {calibracao ? `Calibração ${calibracao.certificate_number} vale até ${dataDoDia(calibracao.valid_until)}` : 'Sem calibração válida na data do ensaio'}
+                  {a.situacao !== 'em_uso' ? ` · ${NOME_SITUACAO[a.situacao]}` : ''}
+                </span>
+              </span>
+            </label>
+            {marcado && ruim && <p className="lf-alerta" role="alert">Aparelho marcado como não confiável. Troque o aparelho: o laudo não pode ser enviado com ele.</p>}
+            {marcado && !calibracao && <p className="lf-alerta" role="alert">Este aparelho não tem calibração válida na data do ensaio. O laudo não pode ser enviado com ele.</p>}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export const BlocoIdentificacao: React.FC<{
   base: BaseLaudo
   aoMudarBase: (parcial: Partial<BaseLaudo>) => void
   ident: IdentificacaoEnsaio
   aoMudarIdent: (parcial: Partial<IdentificacaoEnsaio>) => void
-}> = ({ base, aoMudarBase, ident, aoMudarIdent }) => (
+  metodo?: ENDMethod
+  cadastros?: CadastrosDoLaudo | null
+}> = ({ base, aoMudarBase, ident, aoMudarIdent, metodo, cadastros }) => (
   <Secao titulo="Identificação">
     <div className="lf-grade">
+      {metodo && cadastros && <EscolhaProcedimento metodo={metodo} cadastros={cadastros} base={base} aoMudarBase={aoMudarBase} aoMudarIdent={aoMudarIdent} />}
       <Campo rotulo="Cliente" valor={ident.cliente} aoMudar={(v) => aoMudarIdent({ cliente: v })} />
       <Campo rotulo="Obra ou fabricante" valor={ident.obra} aoMudar={(v) => aoMudarIdent({ obra: v })} />
       <Campo rotulo="Equipamento ou tubulação" obrigatorio placeholder="Ex: V-2104" valor={base.equipmentTag} aoMudar={(v) => aoMudarBase({ equipmentTag: v })} />
@@ -213,7 +340,7 @@ export const BlocoIdentificacao: React.FC<{
   </Secao>
 )
 
-export const BlocoResponsavel: React.FC<{ base: BaseLaudo; aoMudar: (parcial: Partial<BaseLaudo>) => void; exemploSnqc: string; metodo: ENDMethod }> = ({ base, aoMudar, exemploSnqc, metodo }) => {
+export const BlocoResponsavel: React.FC<{ base: BaseLaudo; aoMudar: (parcial: Partial<BaseLaudo>) => void; exemploSnqc: string; metodo: ENDMethod; cadastros?: CadastrosDoLaudo | null }> = ({ base, aoMudar, exemploSnqc, metodo, cadastros }) => {
   const { user } = useAuth()
   const [qualificacoes, setQualificacoes] = useState<Qualificacao[] | null>(null)
 
@@ -226,6 +353,7 @@ export const BlocoResponsavel: React.FC<{ base: BaseLaudo; aoMudar: (parcial: Pa
 
   const escolhida = qualificacoes?.find((q) => q.id === base.qualificacaoId)
   const vencida = escolhida && !qualificacaoValida(escolhida, base.data)
+  const semExame = cadastros && !exameNaData(cadastros.examesDeVista, base.data)
 
   return (
     <Secao titulo="Responsável técnico">
@@ -233,9 +361,9 @@ export const BlocoResponsavel: React.FC<{ base: BaseLaudo; aoMudar: (parcial: Pa
         <Campo rotulo="Inspetor" obrigatorio valor={base.inspetor} aoMudar={(v) => aoMudar({ inspetor: v })} />
         {qualificacoes && qualificacoes.length > 0 && (
           <Selecao
-            rotulo="Qualificação usada neste laudo"
+            rotulo="Certificado usado neste laudo"
             valor={base.qualificacaoId ?? ''}
-            vazio="Escolha a qualificação"
+            vazio="Escolha o certificado"
             opcoes={qualificacoes.map((q) => ({
               valor: q.id,
               rotulo: `${descreverQualificacao(q)}, válida até ${q.valid_until.split('-').reverse().join('/')}${qualificacaoValida(q, base.data) ? '' : ' (vencida)'}`,
@@ -246,11 +374,12 @@ export const BlocoResponsavel: React.FC<{ base: BaseLaudo; aoMudar: (parcial: Pa
             }}
           />
         )}
-        {vencida && <p className="lf-alerta" role="alert">Esta qualificação está vencida na data do ensaio. O laudo não poderá ser enviado para revisão com ela.</p>}
+        {vencida && <p className="lf-alerta" role="alert">Este certificado está vencido na data do ensaio. O laudo não poderá ser enviado para revisão com ele.</p>}
         {qualificacoes && qualificacoes.length === 0 && (
-          <p className="lf-descricao">Você não tem qualificação de {METHOD_LABELS[metodo].label} cadastrada. Peça ao administrador para cadastrar em Equipe; sem ela o laudo não pode ser enviado para revisão.</p>
+          <p className="lf-descricao">Você não tem certificado ISO 9712 de {METHOD_LABELS[metodo].label} cadastrado. Peça ao administrador para cadastrar em Equipe; sem ele o laudo não pode ser enviado para revisão.</p>
         )}
-        <Campo rotulo="Registro SNQC" obrigatorio placeholder={exemploSnqc} valor={base.snqc} aoMudar={(v) => aoMudar({ snqc: v })} />
+        <Campo rotulo="Certificado ISO 9712" obrigatorio placeholder={exemploSnqc} valor={base.snqc} aoMudar={(v) => aoMudar({ snqc: v })} />
+        {semExame && <p className="lf-alerta" role="alert">Seu exame de vista não está registrado ou não vale na data do ensaio. Peça ao administrador para registrar em Equipe; sem ele o laudo não pode ser enviado para revisão.</p>}
       </div>
     </Secao>
   )

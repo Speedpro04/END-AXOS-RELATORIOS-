@@ -1,8 +1,8 @@
-# Portaria Inmetro 62/2026: análise do sistema e plano da Fase 1
+# Portaria Inmetro 62/2026: análise do sistema e planos das fases
 
 Criado em 08/12/2026. Atende ao "Passo 0" do pedido em `C:\DIARIO-OFICIAL-DE-NORMAS-PARA-2027\pedido-para-o-executor-do-sistema.txt`.
 
-**Situação em 08/12/2026:** Fase 1 programada e testada no computador (banco de teste, testes do servidor e telas com servidor simulado). As 4 decisões foram aprovadas pelo dono do produto como propostas. As migrações 0013 e 0014 foram aplicadas no banco do ar pelo dono do produto em 08/12/2026 e conferidas. Falta o Deploy da API e do site e o teste no ar com conta real.
+**Situação em 08/12/2026:** Fase 1 no ar (commit 8ee312e, Deploy da API e do site feito em 08/12/2026); falta testar revisão e cancelamento com um laudo emitido de verdade. Fase 2 aprovada (seção e). Parte 2a (cadastros) programada e testada; a migração 0015 já está no banco do ar (sem o Deploy do site e da API). Parte 2b (ligação com o laudo) programada e testada; a migração 0016 já está no banco do ar. Parte 2c (vencimentos e aparelho não confiável) programada e testada no computador; a migração 0017 já está no banco do ar (09/12/2026). Falta o Deploy da API e do site das partes 2a, 2b e 2c.
 
 Lembrete: a portaria vale para o cliente (SPIE), não para a empresa de END. Nenhum texto do sistema pode dizer "conforme Portaria 62" ou "certificado pela Portaria 62". O Axos guarda e comprova; quem responde pelo laudo é o emissor e o PLH.
 
@@ -140,3 +140,89 @@ Teste no computador, no tablet e no celular, depois no ar.
 | 3. QR Code | Pequeno: 1 sessão | quase tudo pronto; falta o teste no ar |
 | 4. Pacotes e exportação | Grande: 3 a 4 sessões | depende da decisão sobre o PLH |
 | 5. Carimbo de tempo e ICP-Brasil | Depende do fornecedor | tem custo; só com aprovação |
+
+---
+
+## e) Plano da Fase 2: inspetores, aparelhos e procedimentos
+
+Escrito em 08/12/2026, depois da Fase 1 no ar. O dono do produto decidiu fazer todas as fases antes dos testes com as 3 empresas.
+
+### O que já existe
+
+- **Certificados dos inspetores:** tabela `qualifications` (método, nível, número, organismo, validade) e tela Equipe. O banco já recusa enviar o laudo para revisão com certificado de outro método ou vencido na data do ensaio. Problemas: a tela chama tudo de "SNQC"; renovar é apagar e cadastrar de novo, e assim o histórico se perde.
+- **Aparelhos:** tabela `instruments` (nome, tipo, número de série, certificado e validade da calibração) e ligação `report_instruments`, mas sem tela, sem cópia no aparelho para uso sem internet, e a sincronização não envia o aparelho. Hoje o inspetor digita fabricante, modelo e número de série em texto livre em cada laudo.
+- **Procedimento:** só texto livre (`procedimento` e `revisaoProcedimento`).
+- **Aviso de vencimento:** a tela Equipe mostra "Vencida". A API não envia e-mail (o envio de e-mail dela ainda é um esboço); hoje só o Supabase envia convite e senha.
+- O banco do ar não tem nenhum laudo, então nenhum dado antigo precisa ser convertido.
+
+### O que o usuário vai ver
+
+1. **Aparelhos** (nova tela, administrador e supervisor): patrimônio, fabricante, modelo, número de série, métodos, situação (em uso, em calibração, não confiável, fora de uso) e as calibrações (laboratório, número do certificado, data da calibração, validade e o PDF do certificado, opcional). Cada calibração nova entra no histórico; nenhuma é apagada.
+2. **Procedimentos** (nova tela): código, título, método, revisão e o PDF (opcional). Uma revisão nova do procedimento não apaga a anterior; os laudos antigos continuam ligados à revisão que usaram.
+3. **Certificados ISO 9712** (tela Equipe): "SNQC" vira o nome do organismo (SNQC/Abendi, outro). Renovar cria um registro novo e guarda o anterior.
+4. **No laudo:** o inspetor escolhe o aparelho e o procedimento de uma lista (que funciona sem internet). Fabricante, modelo, série e revisão do procedimento são preenchidos sozinhos e aparecem no PDF como hoje.
+5. **Ao enviar para revisão e ao emitir:** certificado ou calibração vencida na data do ensaio impede o envio, com a explicação na tela (ver decisão 1).
+6. **Aparelho não confiável:** ao marcar, o sistema lista os laudos feitos com ele no período (da última calibração até hoje, ajustável) e abre uma análise de impacto. Para cada laudo, o supervisor registra "sem impacto" (com justificativa) ou "revisar", que abre uma revisão do tipo "Aparelho não confiável", criada na Fase 1.
+7. **Na ficha do aparelho:** todos os laudos feitos com ele.
+8. **Aviso de vencimento:** painel com certificados e calibrações que vencem em 60 e 30 dias (ver decisão 3).
+
+### O que muda no banco (migração nova, testada antes no PGlite)
+
+- `instruments`: patrimônio, fabricante, modelo, métodos e situação. Nova tabela `instrument_calibrations` (só aceita inserção). A validade atual do aparelho passa a vir da calibração mais recente.
+- Nova tabela `procedures` (código, título, método, revisão, PDF), revisões sem apagar.
+- `qualifications`: certificado usado em laudo não pode ser alterado nem apagado; renovação é um registro novo ligado ao anterior.
+- `reports`: ligação com o procedimento (`procedure_id`). Os aparelhos continuam em `report_instruments`.
+- Envio e emissão: as regras de certificado e calibração continuam no banco, e entram as regras de aparelho e procedimento obrigatórios (ver decisão 2).
+- Nova tabela de análise de impacto (aparelho, período, decisão por laudo, quem decidiu e quando). Só aceita inserção.
+- Tudo entra na trilha de auditoria, como hoje.
+
+### O que muda na API e nas telas
+
+- Sincronização: o laudo passa a levar os aparelhos e o procedimento escolhidos; o servidor confere que são da mesma empresa e grava a ligação.
+- Cópia sem internet: aparelhos e procedimentos ficam guardados no aparelho, como já acontece com os certificados.
+- PDF: aparelho com patrimônio, série e calibração vigente na data do ensaio; procedimento com código e revisão. Tudo congelado na emissão (`client_snapshot`).
+- Telas novas: Aparelhos, Procedimentos, Análise de impacto e o painel de vencimentos.
+
+### Permissões
+
+- Cadastrar e alterar aparelhos, calibrações, procedimentos e certificados: administrador e supervisor.
+- Inspetor: vê aparelhos e procedimentos da empresa e os próprios certificados; escolhe no laudo.
+- Análise de impacto: administrador e supervisor.
+- Certificados continuam dado pessoal (LGPD): o inspetor vê só os seus.
+
+### O que pode quebrar (e como evitar)
+
+- **Campo sem internet:** se a lista de aparelhos não estiver guardada no aparelho, o inspetor fica sem escolher. A lista é baixada ao entrar, como os certificados, e o teste sem internet entra no "pronto quando".
+- **Empresa sem aparelho cadastrado:** o laudo não sai. Por isso a tela de aparelhos vem antes, e a mensagem diz o que cadastrar.
+- **Telas dos 16 métodos:** a escolha do aparelho e do procedimento é feita em um componente só, usado por todas.
+
+### Decisões que preciso de você antes de programar
+
+1. **Vencido na data do ensaio:** bloquear sempre (como hoje faz com o certificado) ou cada empresa escolhe entre bloquear e só avisar? Recomendo bloquear sempre: laudo com certificado ou calibração vencida não se sustenta na auditoria do cliente, e a escolha abriria uma brecha.
+2. **Aparelho obrigatório:** proposta: obrigatório em todos os métodos, menos Visual, Líquido Penetrante e Estanqueidade (bolha e caixa de vácuo), que usam kit e consumível registrados como hoje. Procedimento obrigatório em todos.
+3. **Aviso de vencimento:** só na tela agora, ou na tela e por e-mail ao administrador? O e-mail exige ligar o envio de e-mail na API, com a senha da caixa de suporte cadastrada no EasyPanel por você.
+4. **Análise de impacto:** período padrão da última calibração até o dia em que o aparelho foi marcado, com o supervisor podendo ajustar. Decisão por laudo: "sem impacto" (com justificativa) ou "revisar".
+
+### Decisões do dono do produto (08/12/2026)
+
+1. Vencido na data do ensaio: bloquear sempre.
+2. Aparelho obrigatório em todos os métodos, menos Visual, Líquido Penetrante e Estanqueidade; procedimento obrigatório em todos.
+3. Aviso de vencimento só na tela por agora; e-mail fica para depois.
+4. Análise de impacto: período padrão da última calibração até a marcação, ajustável; decisão por laudo "sem impacto" (com justificativa) ou "revisar".
+5. Incluir o exame de vista anual do inspetor (exigência da ISO 9712), com o mesmo bloqueio quando vencido. Por ser dado de saúde (LGPD), guarda só a data, a validade e quem atestou, sem resultado nem arquivo.
+
+### Entrega em 3 partes
+
+- **2a, cadastros:** Aparelhos com calibrações, Procedimentos, certificados ISO 9712 com renovação.
+- **2b, ligação com o laudo:** escolha no laudo (com e sem internet), regras de envio e emissão, PDF.
+  - Feito (migração 0016): no envio para revisão o banco exige procedimento do mesmo método, aparelho (menos VT, PT, LT e LT vácuo) de outro método não, não confiável não, com calibração válida na data do ensaio, e exame de vista válido nessa data. Na emissão, o retrato do laudo guarda patrimônio, fabricante, modelo, laboratório e certificado da calibração usada, e o procedimento com a revisão; o exame de vista não vai para o laudo. A nova revisão leva procedimento e aparelhos.
+- **2c, vencimento e não confiável:** painel de vencimentos (e e-mail, se aprovado) e análise de impacto.
+  - Feito (migração 0017): "Marcar como não confiável" abre a análise (motivo e período, padrão da última calibração até hoje); para cada laudo emitido com o aparelho no período, decisão "sem impacto" ou "revisar" com justificativa, e "revisar" abre a revisão do tipo "Aparelho não confiável"; o aparelho só sai de "não confiável" com todos os laudos decididos; laudo não emitido com esse aparelho não é emitido. Tela Vencimentos com certificados, calibrações e exames de vista vencidos ou que vencem em 30 e 60 dias. E-mail fica para depois.
+
+### Pronto quando
+
+- Escolho um aparelho e vejo todos os laudos feitos com ele.
+- Tento enviar um laudo com certificado ou calibração vencida e o sistema impede, explicando.
+- Marco um aparelho como não confiável e vejo a lista de laudos para analisar.
+- Faço um laudo sem internet escolhendo aparelho e procedimento, e ele sincroniza sem duplicar.
+- Testes do banco, da API e do site passando; telas testadas no computador, no tablet e no celular, depois no ar.

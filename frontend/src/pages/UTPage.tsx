@@ -16,6 +16,7 @@ import {
   BlocoFotos,
   BlocoIdentificacao,
   BlocoResponsavel,
+  EscolhaAparelhos,
   CabecalhoLaudo,
   Campo,
   Linhas,
@@ -23,6 +24,7 @@ import {
   Selecao,
   baseInicial,
   identificacaoInicial,
+  useCadastrosDoLaudo,
   useFotos,
 } from '../components/laudo/CamposLaudo'
 
@@ -74,6 +76,7 @@ export const UTPage: React.FC<LaudoPageProps> = ({ onBack, onSave, initialReport
     rnc: salvo?.rnc ?? '',
   })
   const fotos = useFotos(salvo?.fotos)
+  const cadastros = useCadastrosDoLaudo()
   const [salvando, setSalvando] = useState(false)
   const [bloqueado, setBloqueado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -107,6 +110,8 @@ export const UTPage: React.FC<LaudoPageProps> = ({ onBack, onSave, initialReport
         inspectorName: base.inspetor,
         inspectorSNQC: base.snqc,
         qualificationId: base.qualificacaoId,
+        procedureId: base.procedimentoId,
+        instrumentIds: base.aparelhoIds,
         normProcedure: base.norma,
         acceptanceCriteria: base.criterio,
         status: base.veredito,
@@ -134,7 +139,7 @@ export const UTPage: React.FC<LaudoPageProps> = ({ onBack, onSave, initialReport
       <form onSubmit={salvar}>
         <fieldset className="laudo-grid lf-fieldset" disabled={bloqueado}>
         <div className="lf-coluna-secoes">
-          <BlocoIdentificacao base={base} aoMudarBase={mudarBase} ident={ident} aoMudarIdent={(p) => setIdent((i) => ({ ...i, ...p }))} />
+          <BlocoIdentificacao base={base} aoMudarBase={mudarBase} ident={ident} aoMudarIdent={(p) => setIdent((i) => ({ ...i, ...p }))} metodo={METHOD} cadastros={cadastros} />
 
           <Secao titulo="Condições do ensaio">
             <div className="lf-grade">
@@ -160,6 +165,7 @@ export const UTPage: React.FC<LaudoPageProps> = ({ onBack, onSave, initialReport
           </Secao>
 
           <Secao titulo="Aparelho">
+            <EscolhaAparelhos metodo={METHOD} cadastros={cadastros} base={base} aoMudarBase={mudarBase} aoPreencher={(d) => setAparelho((a) => ({ ...a, ...d }))} />
             <div className="lf-grade">
               <Campo rotulo="Fabricante" valor={aparelho.aparelhoFabricante} aoMudar={(v) => setAparelho((a) => ({ ...a, aparelhoFabricante: v }))} />
               <Campo rotulo="Modelo" valor={aparelho.aparelhoModelo} aoMudar={(v) => setAparelho((a) => ({ ...a, aparelhoModelo: v }))} />
@@ -236,7 +242,7 @@ export const UTPage: React.FC<LaudoPageProps> = ({ onBack, onSave, initialReport
         </div>
 
         <div className="lf-coluna-secoes">
-          <BlocoResponsavel base={base} aoMudar={mudarBase} metodo={METHOD} exemploSnqc="Ex: SNQC 00000 US-N2" />
+          <BlocoResponsavel base={base} aoMudar={mudarBase} metodo={METHOD} exemploSnqc="Ex: ISO 9712 nº 00000 N2 (SNQC/Abendi)" cadastros={cadastros} />
           {siteId && (
             <Secao titulo="Medição da obra">
               <ObraEscopoVinculo

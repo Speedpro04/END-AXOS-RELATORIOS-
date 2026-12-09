@@ -20,6 +20,9 @@ import { LaudoPadraoPage } from './pages/LaudoPadraoPage'
 import { LoginPage } from './pages/LoginPage'
 import { ContratarPage, diasDeTeste, lembrarPlanoDaUrl } from './pages/ContratarPage'
 import { EquipePage } from './pages/EquipePage'
+import { AparelhosPage } from './pages/AparelhosPage'
+import { ProcedimentosPage } from './pages/ProcedimentosPage'
+import { VencimentosPage } from './pages/VencimentosPage'
 
 // UT e PAUT têm formulário próprio; os demais métodos usam o formulário padrão
 const METODOS_PADRAO: ENDMethod[] = (Object.keys(METHOD_LABELS) as ENDMethod[]).filter((m) => m !== 'UT' && m !== 'PAUT')
@@ -207,7 +210,7 @@ function AppContent() {
 
   // Teste encerrado: consulta continua liberada, laudo novo pede plano
   useEffect(() => {
-    if (testeEncerrado && !['HUB', 'OBRAS', 'OBRA_NOVO', 'OBRA_CONTEXTO', 'CONTRATAR', 'EQUIPE'].includes(currentPage)) setCurrentPage('CONTRATAR')
+    if (testeEncerrado && !['HUB', 'OBRAS', 'OBRA_NOVO', 'OBRA_CONTEXTO', 'CONTRATAR', 'EQUIPE', 'APARELHOS', 'PROCEDIMENTOS', 'VENCIMENTOS'].includes(currentPage)) setCurrentPage('CONTRATAR')
   }, [testeEncerrado, currentPage])
 
   const voltarDoFormulario = () => {
@@ -233,6 +236,8 @@ function AppContent() {
           inspectorName: reportData.inspectorName || '',
           inspectorSNQC: reportData.inspectorSNQC || '',
           qualificationId: reportData.qualificationId ?? null,
+          procedureId: reportData.procedureId ?? null,
+          instrumentIds: reportData.instrumentIds ?? [],
           normProcedure: reportData.normProcedure || '',
           acceptanceCriteria: reportData.acceptanceCriteria || '',
           date: reportData.date || agora.split('T')[0],
@@ -311,6 +316,11 @@ function AppContent() {
     // Módulo de Obras (Plano Empresas) - acessível apenas dentro de uma obra selecionada
     { id: 'OBRA_CONTEXTO', label: 'Obra Atual', tag: 'OBR' },
     ...(profile?.role === 'admin' ? [{ id: 'EQUIPE', label: 'Equipe', tag: 'EQP' }] : []),
+    ...(profile?.role === 'admin' || profile?.role === 'supervisor' ? [
+      { id: 'APARELHOS', label: 'Aparelhos', tag: 'APA' },
+      { id: 'PROCEDIMENTOS', label: 'Procedimentos', tag: 'PRO' },
+      { id: 'VENCIMENTOS', label: 'Vencimentos', tag: 'VEN' },
+    ] : []),
   ]
 
   const navRef = useRef<HTMLElement>(null)
@@ -498,6 +508,9 @@ function AppContent() {
 
       <main className="app-main" style={{ flex: 1, maxWidth: '1280px', width: '100%', margin: '0 auto', padding: '28px 32px', position: 'relative', zIndex: 1 }}>
         {currentPage === 'EQUIPE' && <EquipePage />}
+        {currentPage === 'APARELHOS' && <AparelhosPage />}
+        {currentPage === 'PROCEDIMENTOS' && <ProcedimentosPage />}
+        {currentPage === 'VENCIMENTOS' && <VencimentosPage />}
 
         {currentPage === 'CONTRATAR' && (
           <ContratarPage
