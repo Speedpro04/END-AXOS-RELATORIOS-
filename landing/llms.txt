@@ -1,17 +1,17 @@
 # Axos Relatórios
 
-> Software de laudos de ensaios não destrutivos (END) para empresas de inspeção no Brasil, com rastreabilidade do campo à emissão e acervo pronto para auditoria.
+> Software de laudos de ensaios não destrutivos (END) para empresas de inspeção no Brasil, com governança documental, rastreabilidade do campo à emissão e acervo pronto para auditoria. Feito para gerência, administração e supervisão de empresas de inspeção.
 
 ## O que é
 
 - Registro de ensaios em campo, com ou sem internet, com sincronização quando a conexão volta.
 - 16 métodos de END em um só sistema, como ensaio visual, líquidos penetrantes, partículas magnéticas, ultrassom, radiografia, Phased Array, ToFD e termografia.
-- Revisão e aprovação com histórico de devoluções; nos planos Equipe, quem inspecionou não aprova o próprio laudo.
-- Laudo emitido não muda: correção só por revisão numerada, com tipo, motivo e campos alterados registrados.
+- Revisão técnica com histórico de devoluções e segregação de funções: nos planos Equipe, quem inspecionou não aprova o próprio laudo.
+- Laudo emitido imutável: correção só por revisão controlada e numerada, com tipo, motivo e campos alterados registrados.
 - PDF oficial com a marca da empresa emissora e QR Code para o cliente conferir se o laudo é autêntico, vigente, substituído ou cancelado. Não é assinatura digital ICP-Brasil.
-- Certificado do inspetor, exame de vista ou calibração do aparelho vencidos na data do ensaio impedem o laudo de seguir.
-- Cada laudo guarda o aparelho, a calibração e a revisão do procedimento usados.
-- Selo de integridade em corrente para cada PDF emitido, com conferência diária.
+- Certificado ISO 9712 do inspetor, exame de acuidade visual ou calibração do instrumento vencidos na data do ensaio bloqueiam o laudo.
+- Cada laudo registra o instrumento, a calibração e a revisão do procedimento usados; instrumento não confiável abre a análise de impacto dos laudos emitidos.
+- Selo de integridade encadeado por SHA-256 em cada PDF emitido, com conferência diária.
 - Pacote de auditoria por laudo, pacote do fornecedor e exportação do acervo completo.
 - Medição de obra pela soma dos laudos emitidos (planos Equipe).
 - A conclusão técnica e a responsabilidade pelo laudo continuam sendo do profissional que assina. A plataforma não declara conformidade com normas: cada contrato e cada norma definem as próprias exigências.

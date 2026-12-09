@@ -59,7 +59,7 @@ function blocos(m) {
     { titulo: 'Tabela de indicações', itens: indicacoes, largo: indicacoes.length > 6 },
     { titulo: 'Identificação', itens: ['Cliente e obra ou fabricante', 'Equipamento ou tubulação e item ensaiado', 'Local e data do ensaio', 'Desenho de referência e material', 'Procedimento e revisão', 'Norma de referência e critério de aceitação', 'Plano de inspeção e teste'] },
     { titulo: 'Fotos e croqui', itens: ['Fotos e telas do aparelho, cada uma com legenda', 'Croqui ou esboço desenhado na própria tela', ...(m.codigo === 'UT' ? ['Croqui da junta com as indicações marcadas'] : [])] },
-    { titulo: 'Responsável técnico', itens: ['Inspetor', `Qualificação SNQC em ${m.sigla} usada no laudo, escolhida entre as do próprio inspetor`, 'Responsável técnico da empresa'] },
+    { titulo: 'Responsável técnico', itens: ['Inspetor', `Certificado ISO 9712 em ${m.sigla} usado no laudo, escolhido entre os do próprio inspetor`, 'Instrumentos usados, com a calibração vigente na data do ensaio', 'Responsável técnico da empresa'] },
     { titulo: 'Conclusão', itens: conclusao },
   ]
 }
@@ -208,7 +208,7 @@ function pagina({ titulo, descricao, canonico, trilha, conteudo, dados }) {
   <meta property="og:title" content="${esc(titulo.replace(/ \| Axos Relatórios$/, ''))}">
   <meta property="og:description" content="${esc(descricao)}">
   <meta property="og:url" content="${canonico}">
-  <meta property="og:image" content="${SITE}/assets/og-laudos-end.png">
+  <meta property="og:image" content="${SITE}/assets/og-laudos-end.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -296,9 +296,9 @@ const FLUXO = `    <section class="section" aria-labelledby="fluxo-titulo">
         </div>
         <ol class="fluxo">
           <li><h3>O inspetor registra em campo</h3><p>No notebook, no tablet ou no celular, com ou sem internet.</p></li>
-          <li><h3>Os dados sincronizam sozinhos</h3><p>Quando a conexão volta, o laudo e as fotos sobem para o servidor sem duplicar nada.</p></li>
-          <li><h3>O engenheiro revisa e aprova</h3><p>O responsável técnico aprova ou devolve com o motivo registrado.</p></li>
-          <li><h3>O laudo é emitido e verificável</h3><p>Número definitivo, cabeçalho congelado, PDF com a marca da sua empresa, selo de integridade e QR Code para o cliente conferir.</p></li>
+          <li><h3>Sincronização automática</h3><p>Quando a conexão volta, o laudo e as fotos sobem para o servidor sem duplicidade.</p></li>
+          <li><h3>Revisão técnica e aprovação</h3><p>O responsável técnico aprova ou devolve com o motivo registrado.</p></li>
+          <li><h3>Emissão controlada</h3><p>Numeração definitiva, cabeçalho congelado, PDF com a identidade da sua empresa, selo de integridade e QR Code para o cliente conferir.</p></li>
         </ol>
       </div>
     </section>`
@@ -408,12 +408,12 @@ ${METODOS.filter((m) => m.grupo === grupo).map((m) => '  ' + cartaoMetodo(m)).jo
       <div class="container">
         <div class="section-head">
           <h2 id="comum-titulo">O que todo laudo tem</h2>
-          <p>Além dos campos de cada método, todos os laudos seguem o mesmo padrão.</p>
+          <p>Além dos campos de cada método, todos os laudos seguem o mesmo padrão documental e de rastreabilidade.</p>
         </div>
         <div class="blocos">
           <div class="bloco"><h3>Identificação</h3><ul><li>Cliente, obra, equipamento e item ensaiado</li><li>Procedimento, norma de referência e critério de aceitação</li></ul></div>
           <div class="bloco"><h3>Fotos e croqui</h3><ul><li>Fotos e telas do aparelho, com legenda</li><li>Croqui ou esboço desenhado na própria tela</li></ul></div>
-          <div class="bloco"><h3>Responsável técnico</h3><ul><li>Inspetor e qualificação SNQC usada no laudo</li><li>Responsável técnico da empresa</li></ul></div>
+          <div class="bloco"><h3>Responsável técnico</h3><ul><li>Inspetor e certificado ISO 9712 usado no laudo</li><li>Instrumentos e calibração vigente na data do ensaio</li><li>Responsável técnico da empresa</li></ul></div>
           <div class="bloco"><h3>Em campo, sem internet</h3><ul><li>Preenchido no notebook, no tablet ou no celular</li><li>Dados e fotos sobem quando a conexão volta</li></ul></div>
         </div>
       </div>
@@ -421,7 +421,7 @@ ${METODOS.filter((m) => m.grupo === grupo).map((m) => '  ' + cartaoMetodo(m)).jo
 ${FLUXO}`
   return pagina({
     titulo: 'Laudos END por Método: os 16 Ensaios | Axos Relatórios',
-    descricao: 'Veja o que o laudo de cada um dos 16 métodos de END registra no Axos Relatórios: ensaio visual, líquidos penetrantes, ultrassom, radiografia, Phased Array e mais.',
+    descricao: 'O que o laudo de cada um dos 16 métodos de END registra, com rastreabilidade de instrumento, procedimento e certificado ISO 9712 do inspetor.',
     canonico: `${SITE}/laudos/`,
     trilha: [{ nome: 'Início', url: `${SITE}/` }, { nome: 'Métodos END', url: `${SITE}/laudos/` }],
     conteudo,

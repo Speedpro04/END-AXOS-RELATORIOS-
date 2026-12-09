@@ -4,27 +4,34 @@ Criado em 09/12/2026, a pedido do Marcos, a partir de um guia de espelhamento de
 
 ## 1. Para quem escrevemos
 
-Quem decide a assinatura é o dono ou diretor da empresa de END e o responsável técnico (engenheiro, Profissional Habilitado). Eles respondem pelo contrato, pela medição e pela auditoria do cliente. O inspetor usa o sistema, mas raramente decide a compra.
+Quem compra é a gerência, a administração e a supervisão da empresa de END, junto com o responsável técnico (engenheiro, Profissional Habilitado). Eles respondem pelo contrato, pela medição e pela auditoria do cliente. O inspetor usa o sistema, mas não decide a compra (decisão do Marcos em 09/12/2026).
 
-O texto fala a língua de quem administra (risco, prova, prazo, faturamento, auditoria) sem perder a língua técnica de END (TAG, espessura, procedimento, calibração, PH, NR-13). Quem lê é técnico e desconfia de jargão vazio.
+O texto mostra que estamos no mesmo nível administrativo e técnico de quem lê: fala a língua de quem administra (governança, risco contratual, evidência objetiva, prazo, medição, faturamento, auditoria) e a língua técnica de END e da qualidade (instrumento, calibração, procedimento, revisão controlada, segregação de funções, análise de impacto, não conformidade, ISO 9712, acuidade visual, TAG, NR-13). Quem lê é técnico e desconfia de jargão vazio.
 
 ## 2. Troca de vocabulário
 
 | Evitar como foco | Usar |
 |---|---|
 | gerar PDF | laudo emitido, verificável e que não muda |
-| preencher formulário, anotar | registrar o ensaio com autor, data, aparelho e procedimento |
+| preencher formulário, anotar | registrar o ensaio com autor, data, instrumento e procedimento |
 | organizar por obra | rastreabilidade de cada ensaio, do campo à emissão |
 | histórico | histórico auditável, que não aceita edição |
 | economizar tempo | previsibilidade de medição e faturamento |
 | controlar validades | barrar certificado e calibração vencidos na data do ensaio |
 | guardar arquivos | acervo pronto para auditoria, pacote de auditoria |
 | ferramenta, sistema de relatórios | plataforma de laudos END com rastreabilidade |
+| aparelho | instrumento |
+| revisão por outra pessoa | segregação de funções |
+| laudo não muda | laudo emitido imutável, revisão controlada |
+| exame de vista | exame de acuidade visual |
+| validades | certificação ISO 9712 e calibração vigentes na data do ensaio |
+| avanço da obra | avanço físico do contrato, previsto versus realizado |
+| problema de documentação | não conformidade documental, risco documental |
 
 ## 3. Proibido em qualquer texto
 
-- Declarar conformidade, certificação ou selo de norma: "total conformidade", "garanta conformidade", "conforme Portaria 62", "certificado ISO" (regra 8 do `AGENTS.md`).
-- Prometer resultado que depende do cliente: "zero erro", "auditoria aprovada", "faturamento sem atraso".
+- Declarar conformidade, certificação ou selo de norma: "total conformidade", "garanta conformidade", "conforme Portaria 62", "certificado ISO" falando da empresa ou do sistema (regra 8 do `AGENTS.md`). O "certificado ISO 9712" do inspetor pode ser citado.
+- Prometer resultado que depende do cliente ou que não se prova: "zero erro", "zero passivo documental", "segurança jurídica", "auditoria aprovada", "faturamento sem atraso".
 - Apresentar a verificação por QR Code como assinatura digital. Não é ICP-Brasil, e o texto diz isso quando fala de autenticidade.
 - Palavras genéricas que servem para qualquer software e tiram o foco de END: "inteligência gerencial", "dados de campo", "transformação digital".
 - Começar dizendo o que não somos ("não é apenas um gerador de PDF").
@@ -40,6 +47,8 @@ O texto fala a língua de quem administra (risco, prova, prazo, faturamento, aud
 
 ## 5. Frases de apoio aprovadas
 
+- Governança documental de laudos END para quem não pode correr risco contratual. (título da página desde 09/12/2026)
+- Governança e rastreabilidade técnica para empresas de inspeção END.
 - Laudos END rastreáveis do campo à emissão, para quem responde pelo contrato.
 - Cada laudo já nasce pronto para ser auditado.
 - Sua empresa comprova o que fez quando o cliente ou o auditor perguntar.
