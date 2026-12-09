@@ -422,7 +422,7 @@ Todas as operações neste repositório são regidas pela skill **andrej-karpath
 
 Criada em `landing/` (`index.html`, `assets/`, `robots.txt`, `sitemap.xml`). Prévia local pela configuração `landing` de `.claude/launch.json`, porta 5500. Conferida em 1280px e 375px.
 
-**Pendências:** 3 imagens definitivas; WhatsApp comercial, quando houver número (o contato comercial definido pelo dono do produto é `suporte@axosrelatorios.com`); endereço do app para o link "Entrar"; revisão jurídica e razão social em `landing/politica-de-privacidade.html` e `landing/termos-de-uso.html`; publicação no EasyPanel. Recursos ainda não construídos (aprovação, emissão e `/verificar`) aparecem na página como "Em desenvolvimento": ao entregar cada um, tire a marca.
+**Pendências:** 3 imagens definitivas; WhatsApp comercial, quando houver número (o contato comercial definido pelo dono do produto é `suporte@axosrelatorios.com`); endereço do app para o link "Entrar"; revisão jurídica e razão social em `landing/politica-de-privacidade.html` e `landing/termos-de-uso.html`; publicação no EasyPanel. Recursos ainda não construídos (aprovação, emissão e `/verificar`) aparecem na página como "Em desenvolvimento": ao entregar cada um, tire a marca. (Feito em 09/12/2026: nenhum recurso da página está mais marcado como "Em desenvolvimento".)
 
 ## 13. Deploy do Frontend (06/11/2026)
 
@@ -661,7 +661,7 @@ Diagnóstico aprovado pelo dono do produto. O banco já garante: emitido travado
 - Testado no navegador pelo servidor local da LP: computador, tablet e celular sem rolagem lateral, links e cliques, console sem erro. Dados estruturados conferidos por script: um H1 por página, perguntas iguais às visíveis, nenhum link quebrado. Não testado no ar, porque falta o Deploy do site.
 - Pendente:
   - revisão do texto técnico por profissional de END;
-  - depois do teste do PDF no ar, tirar os avisos "Em desenvolvimento" da LP e das páginas (no gerador, `FLUXO`);
+  - ~~tirar os avisos "Em desenvolvimento" da LP e das páginas~~ (feito em 09/12/2026, no gerador, `FLUXO`);
   - enviar o mapa do site no Google Search Console e no Bing Webmaster Tools.
 - Conferido no ar depois do Deploy (commit b5a6a95): as 17 páginas respondem 200 com o título certo; a LP liga a elas; `sitemap.xml` e `llms.txt` estão atualizados; celular e computador sem rolagem lateral nem erro no console.
 - Problemas achados nessa conferência, corrigidos em `frontend/nginx.conf` (falta Deploy e conferir no ar):
@@ -869,7 +869,7 @@ Diagnóstico aprovado pelo dono do produto. O banco já garante: emitido travado
 ## Portaria Inmetro 62/2026: Fases 3, 4 e 5 sem custo (09/12/2026)
 
 - Decisões do Marcos: a empresa de END registra a validação do PLH (com a evidência que o cliente mandou); corrente de selos agora, cofre externo fica para depois; da Fase 5, só o que não tem custo, com levantamento de preços.
-- Banco, `0019_selos_validacao_conferencia.sql` (ainda não aplicada no ar; 2ª linha "migração 0019"):
+- Banco, `0019_selos_validacao_conferencia.sql` (aplicada no ar em 09/12/2026, conferida pelo conector; pg_cron ligado com a tarefa diária):
   - `report_seals`: cada PDF oficial gravado ganha um selo por empresa, número seguido, com o código do selo anterior (SHA-256 de anterior, número, laudo, revisão, conteúdo, PDF e data UTC com microssegundos). Gatilho em `report_pdfs`; PDFs antigos entram na ordem em que foram gerados.
   - `private.problemas_da_corrente(empresa)`: selo faltando, corrente quebrada, selo alterado, conteúdo diferente do `data_hash` ou de `report_hash`, PDF diferente, PDF sem selo.
   - `selo_do_laudo(laudo)` (só a API): número e se confere, para a página do QR.
@@ -877,5 +877,13 @@ Diagnóstico aprovado pelo dono do produto. O banco já garante: emitido travado
   - `report_client_validations` (só inserção): nome do PLH, data (entre a emissão e hoje), evidência em `documentos-empresa/{empresa}/validacoes/`; registra supervisor ou administrador; laudo emitido ou substituído.
 - API, `app/routers/acervo.py` (prefixo `/api/acervo`): pacote de auditoria do laudo (ZIP com `indice.html` que abre tudo por link, `dados.json`), pacote do fornecedor (PDF + certificados de calibração; sem CPF, e-mail ou telefone), exportação do acervo (só administrador, 1 a cada 10 minutos, com `conferir_corrente.py` que confere a corrente sem internet) e conferência na hora (só administrador). Arquivo que não confere com o SHA-256 registrado não entra no pacote.
 - Site: botão "Pacote de auditoria" e quadro "Validação do cliente" no laudo emitido; aba "Acervo e auditoria" (gestão); página do QR mostra o selo e, se não confere, só o aviso vermelho.
-- Testes: banco com o teste 22 (13 verificações; 2 regras quebradas de propósito foram detectadas); 94 testes do servidor, inclusive o programa de conferência refazendo um selo calculado pelo banco do ar; telas testadas no computador, no tablet e no celular com banco simulado. Não testado no ar.
+- Testes: banco com o teste 22 (13 verificações; 2 regras quebradas de propósito foram detectadas); 94 testes do servidor, inclusive o programa de conferência refazendo um selo calculado pelo banco do ar; telas testadas no computador, no tablet e no celular com banco simulado. No ar em 09/12/2026 (commit 85374d7, Deploy do site e da API): rotas /api/acervo respondem e pedem login, o site tem a aba e os botões, e a conta do selo no banco do ar bate com o programa de conferência. Falta usar por dentro no ar: emitir um laudo, ver o selo no QR, baixar os pacotes e exportar (precisa da conta logada).
 - Fase 5 com custo (carimbo de tempo de ACT e assinatura ICP-Brasil): levantamento em `docs/conformidade/portaria-62-plano.md`, seção f. Nada contratado.
+
+## Vocabulário da página inicial (09/12/2026)
+
+- Pedido do Marcos: elevar o vocabulário da copy para falar com quem decide a compra (dono, diretor e responsável técnico), a partir de um guia de espelhamento de linguagem. Ele deixou o SEO a critério do executor.
+- Do guia ficou a ideia (rastreabilidade, histórico auditável, acervo pronto para auditoria, previsibilidade); ficaram de fora "total conformidade" e "garanta conformidade" (regra 8 do `AGENTS.md`), "inteligência gerencial" (genérico) e tirar "laudos END" do título (perderia a busca). Regras em `docs/comercial/vocabulario-e-copy.md`.
+- `landing/index.html`: título, descrição, Open Graph, dados estruturados (descrição e lista de recursos), abertura nova ("Laudos END rastreáveis do campo à emissão, para quem responde pelo contrato"), 9 quadros na Solução (entraram aparelhos e procedimentos, selo em corrente e pacote de auditoria), fluxo, medição, equipe, chamada final e rodapé. Saíram todas as marcas "Em desenvolvimento", porque os recursos estão no ar (o teste por dentro com conta real ainda falta). Duas perguntas novas: auditoria e Portaria Inmetro 62/2026 (sem prometer conformidade). As perguntas visíveis e as do FAQPage têm o mesmo texto.
+- Páginas dos métodos: fluxo sem "Em desenvolvimento" (`gerar-paginas-metodos.mjs`, 17 páginas geradas de novo). `llms.txt` com os recursos atuais; `sitemap.xml` com data de 09/12/2026.
+- Nos planos Equipe quem inspecionou não aprova o próprio laudo (`require_second_reviewer`); no Individual pode. A página diz isso.

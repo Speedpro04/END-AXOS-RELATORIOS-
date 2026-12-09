@@ -1,12 +1,20 @@
 # Axos Relatórios
 
-> Software de laudos de ensaios não destrutivos (END) para empresas de inspeção no Brasil. Em fase de lançamento: confirme na demonstração os recursos disponíveis.
+> Software de laudos de ensaios não destrutivos (END) para empresas de inspeção no Brasil, com rastreabilidade do campo à emissão e acervo pronto para auditoria.
 
 ## O que é
 
 - Registro de ensaios em campo, com ou sem internet, com sincronização quando a conexão volta.
 - 16 métodos de END em um só sistema, como ensaio visual, líquidos penetrantes, partículas magnéticas, ultrassom, radiografia, Phased Array, ToFD e termografia.
-- A conclusão técnica e a responsabilidade pelo laudo continuam sendo do profissional que assina.
+- Revisão e aprovação com histórico de devoluções; nos planos Equipe, quem inspecionou não aprova o próprio laudo.
+- Laudo emitido não muda: correção só por revisão numerada, com tipo, motivo e campos alterados registrados.
+- PDF oficial com a marca da empresa emissora e QR Code para o cliente conferir se o laudo é autêntico, vigente, substituído ou cancelado. Não é assinatura digital ICP-Brasil.
+- Certificado do inspetor, exame de vista ou calibração do aparelho vencidos na data do ensaio impedem o laudo de seguir.
+- Cada laudo guarda o aparelho, a calibração e a revisão do procedimento usados.
+- Selo de integridade em corrente para cada PDF emitido, com conferência diária.
+- Pacote de auditoria por laudo, pacote do fornecedor e exportação do acervo completo.
+- Medição de obra pela soma dos laudos emitidos (planos Equipe).
+- A conclusão técnica e a responsabilidade pelo laudo continuam sendo do profissional que assina. A plataforma não declara conformidade com normas: cada contrato e cada norma definem as próprias exigências.
 
 ## Valores mensais
 

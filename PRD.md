@@ -466,12 +466,13 @@ Vocabulário: empresa emissora = o tenant que usa o app e assina o laudo. Contra
 
 ## 19. Landing Page Comercial (05/11/2026)
 
-Site estático em `landing/`, separado do app, para buscadores lerem o conteúdo direto. Público: empresas de inspeção que atendem órgãos federais e estaduais. Estrutura de copy em SPIN Selling: situação, problema, implicação e necessidade de solução.
+Site estático em `landing/`, separado do app, para buscadores lerem o conteúdo direto. Público: empresas de inspeção que atendem órgãos federais e estaduais; quem decide é o dono ou diretor e o responsável técnico. Estrutura de copy em SPIN Selling: situação, problema, implicação e necessidade de solução.
 
 - Visual segue o sistema: tema escuro, Arial, raio 5px, tokens de `axos-relatorios`, largura 1140px, sem gradiente e sem emoji. A regra de marketing do `design/` (Cormorant e Montserrat) não se aplica por decisão do dono do produto.
 - SEO: um H1, H2 por seção, H3 nos itens, dados estruturados (Organization, SoftwareApplication, FAQPage), `robots.txt` e `sitemap.xml`.
 - Texto da página só promete o que está no PRD: sem depoimentos, clientes, números de mercado ou preços inventados.
 - `assets/imagem-1.svg`, `imagem-2.svg` e `imagem-3.svg` são espaços reservados para as 3 imagens definitivas (1200 x 900).
+- Vocabulário (09/12/2026): o texto fala com quem decide a compra (dono, diretor e responsável técnico da empresa de END), com palavras de rastreabilidade, histórico auditável e acervo pronto para auditoria, sem perder a língua técnica de END e sem declarar conformidade. Regras e troca de palavras em `docs/comercial/vocabulario-e-copy.md`.
 - Páginas por método (19/11/2026): `/laudos/` e uma página para cada um dos 16 métodos, para quem procura "laudo de líquido penetrante", "laudo de ultrassom" etc. e para as IAs. São geradas a partir dos campos do próprio formulário do app (`npm run gerar:paginas-metodos`), então só mostram o que o laudo registra. Estão no `sitemap.xml` e no `llms.txt`.
 
 ## Contratação e Pagamento (revisto em 09/11/2026)
