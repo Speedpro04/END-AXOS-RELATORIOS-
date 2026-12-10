@@ -23,6 +23,22 @@ export interface TenantInfo {
   plan: string
   trial_ends_at: string | null
   require_second_reviewer: boolean
+  // Dados da empresa que vão para o cabeçalho do laudo (Configurações)
+  email?: string | null
+  phone?: string | null
+  address_street?: string | null
+  address_number?: string | null
+  address_complement?: string | null
+  address_neighborhood?: string | null
+  address_city?: string | null
+  address_uf?: string | null
+  address_cep?: string | null
+  responsible_name?: string | null
+  responsible_register?: string | null
+  report_prefix?: string | null
+  logo_path?: string | null
+  logo_sha256?: string | null
+  ocultar_producao_colegas?: boolean | null
 }
 
 interface AuthContextType {
@@ -53,13 +69,8 @@ export const CHAVE_CONVITE = 'axos_convite'
 // Data da última atualização dos Termos e da Política
 export const VERSAO_DOCUMENTOS_LEGAIS = '2026-11-19'
 
-export const DEFAULT_OPERATIONAL_UNITS = [
-  'Unidade Operacional Principal',
-  'Refinaria Norte',
-  'Plataforma P-77',
-  'Terminal de Gás Sul',
-  'Petroquímica Leste',
-]
+// Sem unidade inventada: só aparecem as unidades das ordens de serviço da empresa
+export const DEFAULT_OPERATIONAL_UNITS: string[] = []
 
 // Com cópia no aparelho, quanto a abertura e a saída esperam pelo servidor quando há sinal
 const ESPERA_SERVIDOR_MS = 3_000
@@ -76,7 +87,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [tenant, setTenant] = useState<TenantInfo | null>(null)
   const [operationalUnits, setOperationalUnits] = useState<string[]>(DEFAULT_OPERATIONAL_UNITS)
-  const [selectedUnit, setSelectedUnit] = useState<string>(DEFAULT_OPERATIONAL_UNITS[0])
+  const [selectedUnit, setSelectedUnit] = useState<string>('')
   const [isLoading, setIsLoading] = useState<boolean>(true)
   // Só na abertura do app: separa "ainda verificando" de "não está logado"
   const [verificandoSessao, setVerificandoSessao] = useState<boolean>(true)
@@ -96,7 +107,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setTenant(copia.tenant)
     if (copia.unidades.length > 0) {
       setOperationalUnits(copia.unidades)
-      setSelectedUnit((prev) => (copia.unidades.includes(prev) ? prev : copia.unidades[0]))
+      setSelectedUnit((prev) => (copia.unidades.includes(prev) ? prev : copia.unidades[0] ?? ''))
     }
   }
 
@@ -178,7 +189,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // 2. Carrega dados do tenant
       const { data: tData, error: tError, status: tStatus } = await supabase
         .from('tenants')
-        .select('id, legal_name, trade_name, cnpj, plan, trial_ends_at, require_second_reviewer')
+        .select('id, legal_name, trade_name, cnpj, plan, trial_ends_at, require_second_reviewer, email, phone, address_street, address_number, address_complement, address_neighborhood, address_city, address_uf, address_cep, responsible_name, responsible_register, report_prefix, logo_path, logo_sha256, ocultar_producao_colegas')
         .eq('id', activeProfile.tenant_id)
         .maybeSingle()
 
@@ -216,11 +227,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       const uniqueSites = Array.from(sitesSet)
-      if (uniqueSites.length === 0) {
-        uniqueSites.push('Unidade Operacional Principal')
-      }
       setOperationalUnits(uniqueSites)
-      setSelectedUnit((prev) => (uniqueSites.includes(prev) ? prev : uniqueSites[0]))
+      setSelectedUnit((prev) => (uniqueSites.includes(prev) ? prev : uniqueSites[0] ?? ''))
       if (!woError && tData) await db.guardarCopiaDaConta(activeProfile, tData as TenantInfo, uniqueSites)
 
     } catch (err: unknown) {

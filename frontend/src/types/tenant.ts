@@ -29,17 +29,18 @@ export interface TenantProfile {
   ocultarProducaoColegas?: boolean
 }
 
+// Perfil vazio até chegar o da empresa: nada de dados de exemplo na tela
 export const DEFAULT_TENANT: TenantProfile = {
   id: 'tenant-uuid-5678',
-  name: 'QUALITEC INSPEÇÕES E ENGENHARIA DE INTEGRIDADE LTDA',
-  tradeName: 'QUALITEC END & INSPEÇÕES',
-  cnpj: '24.819.340/0001-82',
-  creaRegister: 'CREA-SP 2049182 / SNQC 4812',
-  operationalUnit: 'Polo Petroquímico / Unidade U-420',
-  contractRef: 'CT-PETRO-2026/0892',
+  name: '',
+  tradeName: '',
+  cnpj: '',
+  creaRegister: '',
+  operationalUnit: '',
+  contractRef: '',
   reportPrefix: 'END',
-  contactEmail: 'operacoes@qualitec-end.com.br',
-  contactPhone: '(11) 3490-8800',
+  contactEmail: '',
+  contactPhone: '',
   logoUrl: '',
   logoPath: '',
   logoSha256: '',

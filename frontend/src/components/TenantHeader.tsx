@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import type { TenantProfile } from '../types/tenant'
 import { useTheme } from '../contexts/ThemeContext'
+import { supabase } from '../lib/supabase'
 
 interface TenantHeaderProps {
   tenant: TenantProfile
@@ -24,6 +25,8 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
   const { theme, toggleTheme } = useTheme()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [formData, setFormData] = useState<TenantProfile>(tenant)
+  const [salvando, setSalvando] = useState(false)
+  const [erroSalvar, setErroSalvar] = useState<string | null>(null)
   const [currentTime, setCurrentTime] = useState(new Date())
 
   useEffect(() => {
@@ -141,18 +144,55 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
     const digits = cnpj.replace(/\D/g, '')
     if (digits.length !== 14) return false
     if (/^(\d)\1{13}$/.test(digits)) return false
-    const calc = (numbers: string, pos: number): number => {
-      let sum = 0
-      for (let i = pos, j = 0; i >= 2; i--, j++) sum += parseInt(numbers.charAt(j), 10) * i
+    // Regra da Receita: pesos 5 a 2 e 9 a 2 (1º dígito), 6 a 2 e 9 a 2 (2º dígito)
+    const calc = (numbers: string, pesos: number[]): number => {
+      const sum = pesos.reduce((total, peso, j) => total + parseInt(numbers.charAt(j), 10) * peso, 0)
       const rest = sum % 11
       return rest < 2 ? 0 : 11 - rest
     }
-    const first = calc(digits, 12)
-    const second = calc(digits, 13)
+    const first = calc(digits, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
+    const second = calc(digits, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
     return parseInt(digits.charAt(12), 10) === first && parseInt(digits.charAt(13), 10) === second
   }
 
-  const handleSave = (e: React.FormEvent) => {
+  // Grava no servidor: é daqui que a emissão congela o cabeçalho do laudo (logo, endereço, responsável)
+  const gravarNoServidor = async (dados: TenantProfile) => {
+    let logoPath = dados.logoUrl ? (dados.logoPath || null) : null
+    let logoSha256 = dados.logoUrl ? (dados.logoSha256 || null) : null
+    if (dados.logoUrl?.startsWith('data:') && dados.logoSha256 && dados.logoUrl !== tenant.logoUrl) {
+      const arquivo = await (await fetch(dados.logoUrl)).blob()
+      logoPath = `${dados.id}/logo-${dados.logoSha256}.png`
+      logoSha256 = dados.logoSha256
+      // O nome leva o SHA-256: se o arquivo já existe, é a mesma imagem
+      const { error } = await supabase.storage.from('tenant-assets').upload(logoPath, arquivo, { contentType: 'image/png' })
+      if (error && !/exist|duplicate/i.test(error.message)) throw new Error('Não foi possível enviar a logo.')
+    }
+    const vazio = (v?: string) => (v && v.trim() ? v.trim() : null)
+    const { error } = await supabase.from('tenants').update({
+      legal_name: dados.name.trim() || tenant.name,
+      trade_name: vazio(dados.tradeName),
+      cnpj: vazio(dados.cnpj?.replace(/\D/g, '')),
+      email: vazio(dados.contactEmail),
+      phone: vazio(dados.contactPhone),
+      address_street: vazio(dados.addressStreet),
+      address_number: vazio(dados.addressNumber),
+      address_complement: vazio(dados.addressComplement),
+      address_neighborhood: vazio(dados.addressNeighborhood),
+      address_city: vazio(dados.addressCity),
+      address_uf: vazio(dados.addressUf),
+      address_cep: vazio(dados.addressCep),
+      responsible_name: vazio(dados.responsibleName),
+      responsible_register: vazio(dados.responsibleRegister),
+      report_prefix: vazio(dados.reportPrefix) ?? 'END',
+      ocultar_producao_colegas: dados.ocultarProducaoColegas ?? false,
+      logo_path: logoPath,
+      logo_sha256: logoSha256,
+    }).eq('id', dados.id)
+    if (error) throw new Error('Não foi possível salvar os dados da empresa. Só o administrador pode alterar.')
+    return { ...dados, logoPath: logoPath ?? '', logoSha256: logoSha256 ?? '' }
+  }
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
 
     // Validação de CNPJ
@@ -176,8 +216,16 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
       return
     }
 
-    onUpdateTenant(formData)
-    setIsModalOpen(false)
+    setSalvando(true)
+    setErroSalvar(null)
+    try {
+      onUpdateTenant(await gravarNoServidor(formData))
+      setIsModalOpen(false)
+    } catch (err) {
+      setErroSalvar(err instanceof Error ? err.message : 'Não foi possível salvar.')
+    } finally {
+      setSalvando(false)
+    }
   }
 
   const logoScale = tenant.logoScale || 100
@@ -286,11 +334,10 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                 {tenant.tradeName}
               </h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>{tenant.operationalUnit}</span>
-                <span style={{ color: 'var(--border)' }}>·</span>
-                <span style={{ fontFamily: "'DM Mono', monospace", fontSize: '13px', color: 'var(--text-faint)' }}>{tenant.cnpj}</span>
-                <span style={{ color: 'var(--border)' }}>·</span>
-                <span style={{ fontFamily: "'DM Mono', monospace", fontSize: '13px', color: 'var(--text-faint)' }}>{tenant.contractRef}</span>
+                {[
+                  tenant.operationalUnit && <span key="unidade" style={{ fontSize: '14px', color: 'var(--text-muted)' }}>{tenant.operationalUnit}</span>,
+                  tenant.cnpj && <span key="cnpj" style={{ fontFamily: "'DM Mono', monospace", fontSize: '13px', color: 'var(--text-faint)' }}>{maskCnpj(tenant.cnpj)}</span>,
+                ].filter(Boolean).flatMap((item, i) => (i === 0 ? [item] : [<span key={`sep-${i}`} style={{ color: 'var(--border)' }}>·</span>, item]))}
               </div>
             </div>
           </div>
@@ -356,7 +403,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
 
             <button
               type="button"
-              onClick={() => { setFormData({ ...tenant, logoScale: tenant.logoScale ?? 100 }); setIsModalOpen(true) }}
+              onClick={() => { setFormData({ ...tenant, logoScale: tenant.logoScale ?? 100 }); setErroSalvar(null); setIsModalOpen(true) }}
               style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '8px 16px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border)', borderRadius: '5px', fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', fontWeight: 500, color: 'var(--text-secondary)', cursor: 'pointer', transition: 'all 0.15s', whiteSpace: 'nowrap' }}
               onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--border-strong)'; e.currentTarget.style.color = 'var(--text-primary)' }}
               onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-secondary)' }}
@@ -644,8 +691,6 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                   { label: 'Nome Fantasia', key: 'tradeName', fullWidth: false, mono: false },
                   { label: 'CNPJ', key: 'cnpj', fullWidth: false, mono: true },
                   { label: 'Razão Social', key: 'name', fullWidth: true, mono: false },
-                  { label: 'Registro CREA/CRQ', key: 'creaRegister', fullWidth: false, mono: false },
-                  { label: 'Unidade Operacional', key: 'operationalUnit', fullWidth: false, mono: false },
                   { label: 'Telefone de Contato', key: 'contactPhone', fullWidth: false, mono: true },
                   { label: 'E-mail Comercial', key: 'contactEmail', fullWidth: false, mono: false },
                   { label: 'Logradouro', key: 'addressStreet', fullWidth: false, mono: false },
@@ -708,6 +753,8 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                 </div>
               )}
 
+              {erroSalvar && <p role="alert" style={{ color: 'var(--danger, #dc2626)', fontSize: '14px', margin: 0 }}>{erroSalvar}</p>}
+
               {/* Ações */}
               <div style={{ borderTop: '1px solid var(--border)', paddingTop: '16px', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                 <button
@@ -720,8 +767,9 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                 <button
                   type="submit"
                   className="btn-primary-action"
+                  disabled={salvando}
                 >
-                  Salvar Alterações
+                  {salvando ? 'Salvando...' : 'Salvar Alterações'}
                 </button>
               </div>
             </form>

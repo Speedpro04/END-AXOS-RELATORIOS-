@@ -16,6 +16,8 @@ import hashlib
 import io
 import json
 import logging
+import re
+from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 from typing import Any, Callable
@@ -62,12 +64,30 @@ def _data(iso: str | None) -> str:
     return "/".join(reversed(partes)) if len(partes) == 3 else data
 
 
+# Brasília não tem horário de verão desde 2019: UTC-3 o ano todo
+BRASILIA = timezone(timedelta(hours=-3))
+
+# Ordem de serviço criada sozinha pelo app (OS-<obra>-<inspetor>): é controle interno, não vai para o laudo
+_OS_AUTOMATICA = re.compile(r"^OS-[0-9A-F]{8}-[0-9A-F]{8}$")
+
+
+def _ordem_de_servico(codigo: Any) -> str | None:
+    return None if codigo and _OS_AUTOMATICA.match(str(codigo)) else codigo
+
+
 def _data_hora(iso: str | None) -> str:
     if not iso:
         return ""
     texto = str(iso)
-    hora = texto[11:16] if len(texto) >= 16 else ""
-    return f"{_data(texto)} {hora} (UTC)".strip()
+    try:
+        momento = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+    except ValueError:
+        hora = texto[11:16] if len(texto) >= 16 else ""
+        return f"{_data(texto)} {hora} (UTC)".strip()
+    if momento.tzinfo is None:
+        momento = momento.replace(tzinfo=timezone.utc)
+    local = momento.astimezone(BRASILIA)
+    return f"{local:%d/%m/%Y %H:%M} (horário de Brasília)"
 
 
 def _grade(pares: list[tuple[str, Any]]) -> str:
@@ -287,7 +307,7 @@ def montar_html(contexto: dict[str, Any]) -> str:
     identificacao = "<h2>Identificação</h2>" + _grade([
         ("Cliente", (cli.get("client") or {}).get("legal_name") or cab.get("client_name") or t.get("cliente")),
         ("Obra", cab.get("site_name") or t.get("obra")), ("Contrato", cab.get("contract_ref")),
-        ("Ordem de serviço", cab.get("work_order_code")), ("Equipamento ou tubulação", r.get("equipment_tag")),
+        ("Ordem de serviço", _ordem_de_servico(cab.get("work_order_code"))), ("Equipamento ou tubulação", r.get("equipment_tag")),
         ("Item ensaiado", t.get("itemEnsaiado")), ("Local do ensaio", laudo.get("unitArea") or cab.get("site_address")),
         ("Desenho de referência", t.get("desenho")), ("Material", t.get("material")),
         ("Data do ensaio", _data(r.get("inspection_date"))),

@@ -7,6 +7,7 @@ import { buildReportCode } from './utils/buildReportCode'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ObraProvider, useObra } from './contexts/ObraContext'
 import { db } from './services/dbDexie'
+import { supabase } from './lib/supabase'
 import { removerAnexo } from './services/anexos'
 import { enqueueSync, ensureObraWorkOrder, syncManager } from './services/sync'
 import type { FotoLaudo } from './types/laudoEnsaio'
@@ -36,6 +37,9 @@ import { NovaObraPage } from './pages/NovaObraPage'
 import { ObraContextoPage } from './pages/ObraContextoPage'
 
 // Relatório inicial padrão (apenas se não houver nada no Dexie)
+// Tamanho da logo no topo: preferência deste aparelho
+const CHAVE_ESCALA_LOGO = 'axos_escala_logo'
+
 const DEFAULT_REPORT: Omit<LocalReport, 'id' | 'tenantId' | 'method' | 'data' | 'updatedAt'> = {
   verdict: null,
   localStatus: 'rascunho',
@@ -51,23 +55,56 @@ function AppContent() {
   const { user, profile, tenant: authTenant, selectedUnit, isLoading, verificandoSessao, signOut, emRecuperacao } = useAuth()
   const { obraAtual: obraSelecionada, selecionarObra } = useObra()
 
-  const [tenant, setTenant] = useState<TenantProfile>(() => {
-    const saved = localStorage.getItem('axos_tenant_profile')
-    return saved ? JSON.parse(saved) : DEFAULT_TENANT
-  })
+  const [tenant, setTenant] = useState<TenantProfile>(() => ({
+    ...DEFAULT_TENANT,
+    logoScale: Number(localStorage.getItem(CHAVE_ESCALA_LOGO)) || 100,
+  }))
 
-  // Sincroniza dados do tenant do Supabase com o perfil da empresa
+  // O perfil da empresa vem do servidor: é o mesmo que vai para o cabeçalho do laudo
   useEffect(() => {
-    if (authTenant) {
-      setTenant((prev) => ({
-        ...prev,
-        name: authTenant.legal_name || prev.name,
-        tradeName: authTenant.trade_name || authTenant.legal_name || prev.tradeName,
-        cnpj: authTenant.cnpj || prev.cnpj,
-        operationalUnit: selectedUnit || prev.operationalUnit,
-      }))
-    }
+    if (!authTenant) return
+    setTenant((prev) => ({
+      ...prev,
+      id: authTenant.id,
+      name: authTenant.legal_name ?? '',
+      tradeName: authTenant.trade_name || authTenant.legal_name || '',
+      cnpj: authTenant.cnpj ?? '',
+      operationalUnit: selectedUnit,
+      contractRef: '',
+      reportPrefix: authTenant.report_prefix || 'END',
+      contactEmail: authTenant.email ?? '',
+      contactPhone: authTenant.phone ?? '',
+      addressStreet: authTenant.address_street ?? '',
+      addressNumber: authTenant.address_number ?? '',
+      addressComplement: authTenant.address_complement ?? '',
+      addressNeighborhood: authTenant.address_neighborhood ?? '',
+      addressCity: authTenant.address_city ?? '',
+      addressUf: authTenant.address_uf ?? '',
+      addressCep: authTenant.address_cep ?? '',
+      responsibleName: authTenant.responsible_name ?? '',
+      responsibleRegister: authTenant.responsible_register ?? '',
+      ocultarProducaoColegas: authTenant.ocultar_producao_colegas ?? false,
+      logoPath: authTenant.logo_path ?? '',
+      logoSha256: authTenant.logo_sha256 ?? '',
+      logoUrl: authTenant.logo_path === prev.logoPath ? prev.logoUrl : '',
+    }))
   }, [authTenant, selectedUnit])
+
+  // Logotipo guardado no servidor (pasta da empresa)
+  useEffect(() => {
+    const caminho = authTenant?.logo_path
+    if (!caminho) return
+    let ativo = true
+    supabase.storage.from('tenant-assets').download(caminho).then(({ data }) => {
+      if (!data || !ativo) return
+      const leitor = new FileReader()
+      leitor.onload = () => {
+        if (ativo) setTenant((prev) => (prev.logoPath === caminho ? { ...prev, logoUrl: String(leitor.result) } : prev))
+      }
+      leitor.readAsDataURL(data)
+    })
+    return () => { ativo = false }
+  }, [authTenant?.logo_path])
 
   const [reports, setReports] = useState<InspectionReport[]>([])
   const [reportsLoaded, setReportsLoaded] = useState(false)
@@ -198,7 +235,7 @@ function AppContent() {
 
   const handleUpdateTenant = (updated: TenantProfile) => {
     setTenant(updated)
-    localStorage.setItem('axos_tenant_profile', JSON.stringify(updated))
+    localStorage.setItem(CHAVE_ESCALA_LOGO, String(updated.logoScale ?? 100))
   }
 
   // Saiu do formulário sem salvar: o próximo laudo não pode herdar a edição
@@ -214,9 +251,12 @@ function AppContent() {
     if (testeEncerrado && !['HUB', 'OBRAS', 'OBRA_NOVO', 'OBRA_CONTEXTO', 'CONTRATAR', 'EQUIPE', 'APARELHOS', 'PROCEDIMENTOS', 'VENCIMENTOS', 'ACERVO'].includes(currentPage)) setCurrentPage('CONTRATAR')
   }, [testeEncerrado, currentPage])
 
+  // Laudo aberto de dentro da obra volta para a obra; os demais voltam ao painel
+  const voltarPara = useRef('HUB')
   const voltarDoFormulario = () => {
     setEditingReport(null)
-    setCurrentPage('HUB')
+    setCurrentPage(voltarPara.current)
+    voltarPara.current = 'HUB'
   }
 
   const handleSaveReport = async (reportData: Partial<InspectionReport>) => {
@@ -561,7 +601,20 @@ function AppContent() {
         )}
 
         {currentPage === 'OBRA_CONTEXTO' && (
-          <ObraContextoPage onBack={() => setCurrentPage('OBRAS')} />
+          <ObraContextoPage
+            onBack={() => setCurrentPage('OBRAS')}
+            onNovoLaudo={(metodo) => {
+              if (testeEncerrado) return setCurrentPage('CONTRATAR')
+              voltarPara.current = 'OBRA_CONTEXTO'
+              setEditingReport(null)
+              setCurrentPage(metodo)
+            }}
+            onAbrirLaudo={(laudo) => {
+              voltarPara.current = 'OBRA_CONTEXTO'
+              setEditingReport(laudo)
+              setCurrentPage(laudo.method)
+            }}
+          />
         )}
 
         {currentPage === 'UT' && (

@@ -24,6 +24,7 @@ import {
   Selecao,
   baseInicial,
   identificacaoInicial,
+  usePreencherDaObra,
   useCadastrosDoLaudo,
   useFotos,
 } from '../components/laudo/CamposLaudo'
@@ -55,6 +56,7 @@ export const UTPage: React.FC<LaudoPageProps> = ({ onBack, onSave, initialReport
   const salvo = initialReport?.technicalData as Partial<DadosUt> | undefined
   const [base, setBase] = useState(() => baseInicial(METHOD, initialReport, profile?.full_name))
   const [ident, setIdent] = useState(() => identificacaoInicial(salvo))
+  usePreencherDaObra(!initialReport, siteId, setIdent)
   const [aparelho, setAparelho] = useState<AparelhoEnsaio>({
     aparelhoFabricante: salvo?.aparelhoFabricante ?? '',
     aparelhoModelo: salvo?.aparelhoModelo ?? '',

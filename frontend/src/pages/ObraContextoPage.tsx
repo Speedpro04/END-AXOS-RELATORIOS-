@@ -1,17 +1,34 @@
 import React, { useEffect, useState } from 'react'
-import { ArrowLeft, Home, List, Plus, Edit2, Layout, Flag } from 'lucide-react'
+import { ArrowLeft, Home, List, Plus, Edit2, Flag } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useObra } from '../contexts/ObraContext'
 import { ObraResumoAvanco } from '../components/obra/ObraResumoAvanco'
 import { ObraEscopoPage } from './ObraEscopoPage'
 import { FinalizacaoObra } from '../components/obra/FinalizacaoObra'
 import { db } from '../services/dbDexie'
+import { METHOD_LABELS, type ENDMethod, type InspectionReport, type ReportStatus } from '../types/inspection'
 
 const FONT = 'Arial, Helvetica, sans-serif'
 
 interface ObraContextoPageProps {
   onBack: () => void
+  /** Abre o laudo novo do método, já ligado a esta obra */
+  onNovoLaudo: (metodo: ENDMethod) => void
+  onAbrirLaudo: (laudo: InspectionReport) => void
 }
+
+const SITUACAO: Record<ReportStatus, string> = {
+  rascunho: 'Rascunho',
+  enviado: 'Em revisão',
+  aprovado: 'Aprovado',
+  reprovado: 'Reprovado',
+  issued: 'Emitido',
+  devolvido: 'Devolvido',
+  substituido: 'Substituído',
+  cancelado: 'Cancelado',
+}
+
+const METODOS = Object.keys(METHOD_LABELS) as ENDMethod[]
 
 interface MenuItem {
   id: string
@@ -20,7 +37,7 @@ interface MenuItem {
   adminOnly?: boolean
 }
 
-export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack }) => {
+export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack, onNovoLaudo, onAbrirLaudo }) => {
   const { profile } = useAuth()
   const { obraAtual, selecionarObra } = useObra()
   const [painelAtivo, setPainelAtivo] = useState('resumo')
@@ -31,12 +48,26 @@ export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack }) =>
     db.clients.get(obraAtual.client_id).then((c) => setNomeContratante(c?.legal_name ?? '—')).catch(() => undefined)
   }, [obraAtual?.client_id])
 
+  // Laudos desta obra guardados no aparelho (os do servidor chegam pela sincronização)
+  const [laudos, setLaudos] = useState<InspectionReport[] | null>(null)
+  useEffect(() => {
+    if (painelAtivo !== 'laudos' || !obraAtual) return
+    let ativo = true
+    setLaudos(null)
+    ;(async () => {
+      const ordens = new Set((await db.workOrders.filter((w) => w.site_id === obraAtual.id).toArray()).map((w) => w.id))
+      const daObra = (await db.reports.toArray()).filter((r) => r.workOrderId && ordens.has(r.workOrderId)).map((r) => r.data)
+      daObra.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+      if (ativo) setLaudos(daObra)
+    })().catch(() => { if (ativo) setLaudos([]) })
+    return () => { ativo = false }
+  }, [painelAtivo, obraAtual])
+
   const itensMenu: MenuItem[] = [
     { id: 'resumo', label: 'Resumo e avanço', icon: <Home size={16} strokeWidth={1.75} /> },
     { id: 'laudos', label: 'Laudos', icon: <List size={16} strokeWidth={1.75} /> },
     { id: 'novolaudo', label: 'Novo laudo', icon: <Plus size={16} strokeWidth={1.75} /> },
     { id: 'escopo', label: 'Escopo', icon: <Edit2 size={16} strokeWidth={1.75} />, adminOnly: true },
-    { id: 'ordens', label: 'Ordens de serviço', icon: <Layout size={16} strokeWidth={1.75} />, adminOnly: true },
     { id: 'finalizacao', label: 'Finalização da obra', icon: <Flag size={16} strokeWidth={1.75} />, adminOnly: true },
   ]
 
@@ -140,8 +171,28 @@ export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack }) =>
             <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '16px' }}>
               Laudos da Obra
             </h3>
-            <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '5px', padding: '24px' }}>
-              <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>Laudos vinculados a esta obra.</p>
+            <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '5px', overflow: 'hidden' }}>
+              {laudos === null && <p style={{ color: 'var(--text-muted)', fontSize: '14px', padding: '24px', margin: 0 }}>Carregando...</p>}
+              {laudos?.length === 0 && (
+                <p style={{ color: 'var(--text-muted)', fontSize: '14px', padding: '24px', margin: 0 }}>Nenhum laudo nesta obra ainda. Use "Novo laudo" para começar.</p>
+              )}
+              {laudos?.map((laudo) => (
+                <button
+                  key={laudo.id}
+                  type="button"
+                  onClick={() => onAbrirLaudo(laudo)}
+                  style={{
+                    display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 16px', width: '100%', textAlign: 'left',
+                    padding: '14px 20px', border: 'none', borderBottom: '1px solid var(--border)', background: 'transparent',
+                    color: 'var(--text-primary)', fontFamily: FONT, fontSize: '14px', cursor: 'pointer',
+                  }}
+                >
+                  <strong style={{ minWidth: '48px' }}>{METHOD_LABELS[laudo.method]?.label ?? laudo.method}</strong>
+                  <span style={{ flex: '1 1 180px', minWidth: 0 }}>{laudo.equipmentTag || 'Sem TAG'}</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{laudo.date ? laudo.date.split('-').reverse().join('/') : ''}</span>
+                  <span style={{ color: 'var(--text-muted)', minWidth: '90px' }}>{SITUACAO[laudo.status] ?? laudo.status}</span>
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -150,27 +201,30 @@ export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack }) =>
             <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '16px' }}>
               Novo Laudo
             </h3>
-            <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '5px', padding: '24px' }}>
-              <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>
-                Crie um novo laudo vinculado a esta obra. A obra já está pré-selecionada.
-              </p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '14px', margin: '0 0 16px' }}>
+              Escolha o método. O laudo já sai ligado a esta obra, com o contratante preenchido.
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '8px' }}>
+              {METODOS.map((metodo) => (
+                <button
+                  key={metodo}
+                  type="button"
+                  onClick={() => onNovoLaudo(metodo)}
+                  style={{
+                    display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px', textAlign: 'left',
+                    padding: '14px 16px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-surface)',
+                    color: 'var(--text-primary)', fontFamily: FONT, cursor: 'pointer',
+                  }}
+                >
+                  <strong style={{ fontSize: '15px' }}>{METHOD_LABELS[metodo].label}</strong>
+                  <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{METHOD_LABELS[metodo].full}</span>
+                </button>
+              ))}
             </div>
           </div>
         )}
         {painelAtivo === 'escopo' && <ObraEscopoPage />}
         {painelAtivo === 'finalizacao' && podeVerItem(itensMenu[itensMenu.length - 1]) && <FinalizacaoObra siteId={obraAtual.id} />}
-        {painelAtivo === 'ordens' && (
-          <div>
-            <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '16px' }}>
-              Ordens de Serviço
-            </h3>
-            <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '5px', padding: '24px' }}>
-              <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>
-                Lista de ordens de serviço vinculadas a esta obra.
-              </p>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   )

@@ -43,9 +43,9 @@ export const TenantFooter: React.FC = () => {
 
         {/* Status técnico */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontFamily: "'DM Mono', monospace", fontSize: '14px', color: 'var(--text-muted)' }}>
-          <span>BUFFER LOCAL ATIVO</span>
+          <span>FUNCIONA SEM INTERNET</span>
           <span style={{ color: 'var(--border-strong)' }}>•</span>
-          <span>CERTIFICAÇÃO DIGITAL SHA-256</span>
+          <span>SELO DE INTEGRIDADE SHA-256</span>
           <span style={{ color: 'var(--border-strong)' }}>•</span>
           <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>v2.4</span>
         </div>

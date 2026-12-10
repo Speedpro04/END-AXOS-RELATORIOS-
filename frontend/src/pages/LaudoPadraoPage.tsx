@@ -25,6 +25,7 @@ import {
   Selecao,
   baseInicial,
   identificacaoInicial,
+  usePreencherDaObra,
   useCadastrosDoLaudo,
   useFotos,
 } from '../components/laudo/CamposLaudo'
@@ -52,6 +53,7 @@ export const LaudoPadraoPage: React.FC<LaudoPadraoProps> = ({ metodo, onBack, on
   const camposMetodo = CAMPOS_POR_METODO[metodo] ?? []
   const [base, setBase] = useState(() => baseInicial(metodo, initialReport, profile?.full_name))
   const [ident, setIdent] = useState(() => identificacaoInicial(salvo))
+  usePreencherDaObra(!initialReport, siteId, setIdent)
   const [aparelho, setAparelho] = useState<AparelhoEnsaio>({
     aparelhoFabricante: salvo?.aparelhoFabricante ?? '',
     aparelhoModelo: salvo?.aparelhoModelo ?? '',

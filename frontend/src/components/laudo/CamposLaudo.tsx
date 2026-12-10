@@ -15,6 +15,7 @@ import {
   exameNaData,
   type CadastrosDoLaudo,
 } from '../../services/cadastrosTecnicos'
+import { db } from '../../services/dbDexie'
 
 // ── Campos ──
 
@@ -198,6 +199,25 @@ export function identificacaoInicial(tech: Partial<IdentificacaoEnsaio> | undefi
     revisaoProcedimento: tech?.revisaoProcedimento ?? '',
     planoInspecao: tech?.planoInspecao ?? '',
   }
+}
+
+/** Laudo novo aberto numa obra: já vem com o contratante e o nome da obra. */
+export function usePreencherDaObra(
+  novo: boolean,
+  siteId: string | null | undefined,
+  setIdent: React.Dispatch<React.SetStateAction<IdentificacaoEnsaio>>,
+) {
+  useEffect(() => {
+    if (!novo || !siteId) return
+    let ativo = true
+    db.sites.get(siteId).then(async (obra) => {
+      if (!obra || !ativo) return
+      const cliente = (await db.clients.get(obra.client_id))?.legal_name ?? ''
+      if (!ativo) return
+      setIdent((i) => ({ ...i, cliente: i.cliente || cliente, obra: i.obra || obra.name }))
+    }).catch(() => undefined)
+    return () => { ativo = false }
+  }, [novo, siteId, setIdent])
 }
 
 export const CabecalhoLaudo: React.FC<{ metodo?: ENDMethod; titulo: string; aoVoltar: () => void }> = ({ metodo, titulo, aoVoltar }) => (
