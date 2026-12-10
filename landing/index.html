@@ -12,6 +12,8 @@
   <meta name="theme-color" content="#0B0F14">
   <link rel="canonical" href="https://axosrelatorios.com/">
   <link rel="alternate" hreflang="pt-BR" href="https://axosrelatorios.com/">
+  <link rel="alternate" hreflang="en" href="https://axosrelatorios.com/en/">
+  <link rel="alternate" hreflang="es" href="https://axosrelatorios.com/es/">
   <link rel="alternate" hreflang="x-default" href="https://axosrelatorios.com/">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/favicon.png">
@@ -352,6 +354,18 @@
     .menu-botao .icone-fechar, .menu-botao[aria-expanded="true"] .icone-abrir { display: none; }
     .menu-botao[aria-expanded="true"] .icone-fechar { display: block; }
 
+    /* Seletor de idioma */
+    .idioma { position: relative; }
+    .idioma summary { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: 500 14px/1 var(--font); cursor: pointer; list-style: none; }
+    .idioma summary::-webkit-details-marker { display: none; }
+    .idioma summary:hover { background: var(--surface-muted); }
+    .idioma summary .icon { width: 16px; height: 16px; transition: transform 140ms ease-out; }
+    .idioma[open] summary .icon { transform: rotate(180deg); }
+    .idioma ul { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 160px; padding: var(--s-1) 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .idioma a { display: flex; align-items: center; min-height: 44px; padding: 0 var(--s-4); color: var(--text); font-size: 14px; text-decoration: none; }
+    .idioma a:hover { background: var(--surface-muted); }
+    .idioma a[aria-current="page"] { color: var(--accent-text); font-weight: 600; }
+
     /* Abertura */
     .hero { padding: calc(var(--s-12) + var(--s-8)) 0 var(--s-12); }
     .hero-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: var(--s-12); align-items: center; }
@@ -555,6 +569,14 @@
         </ul>
       </nav>
       <div class="header-actions">
+        <details class="idioma">
+          <summary aria-label="Idioma: português">PT <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+          <ul>
+            <li><a href="/" hreflang="pt-BR" lang="pt-BR" aria-current="page">Português</a></li>
+            <li><a href="/en/" hreflang="en" lang="en">English</a></li>
+            <li><a href="/es/" hreflang="es" lang="es">Español</a></li>
+          </ul>
+        </details>
         <a class="btn btn-secondary" href="/app?entrar=1">Entrar</a>
         <a class="btn btn-primary" href="mailto:suporte@axosrelatorios.com?subject=Demonstra%C3%A7%C3%A3o%20Axos%20Relat%C3%B3rios">Solicitar demonstração</a>
       </div>
@@ -1113,6 +1135,16 @@
       atualizar();
     })();
   </script>
-  <script src="/assets/contato.js?v=2" defer></script>
+  <script>
+    // Seletor de idioma: fecha ao tocar fora ou com Esc.
+    (() => {
+      const idioma = document.querySelector('.idioma');
+      document.addEventListener('click', (e) => { if (idioma.open && !idioma.contains(e.target)) idioma.open = false; });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && idioma.open) { idioma.open = false; idioma.querySelector('summary').focus(); }
+      });
+    })();
+  </script>
+  <script src="/assets/contato.js?v=3" defer></script>
 </body>
 </html>

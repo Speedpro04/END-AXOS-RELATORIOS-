@@ -1,6 +1,14 @@
 // Links de e-mail (mailto:) só funcionam com um programa de e-mail instalado.
 // Em vez de abrir direto, mostra uma janela com o e-mail, botão do Gmail, botão de copiar e o link mailto.
 (() => {
+  // Textos no idioma da página (português, inglês ou espanhol)
+  const TEXTOS = {
+    pt: { titulo: 'Fale com a Axos Relatórios', envie: 'Envie um e-mail para:', gmail: 'Escrever pelo Gmail', copiar: 'Copiar e-mail', fechar: 'Fechar', outro: 'Usar o programa de e-mail do computador (Outlook e outros)', copiado: 'E-mail copiado. Cole no seu e-mail para escrever para nós.', assunto: 'Assunto sugerido:' },
+    en: { titulo: 'Contact Axos Relatórios', envie: 'Send an email to:', gmail: 'Write with Gmail', copiar: 'Copy email', fechar: 'Close', outro: 'Use the email program on your computer (Outlook and others)', copiado: 'Email copied. Paste it into your email to write to us.', assunto: 'Suggested subject:' },
+    es: { titulo: 'Hable con Axos Relatórios', envie: 'Envíe un correo a:', gmail: 'Escribir con Gmail', copiar: 'Copiar correo', fechar: 'Cerrar', outro: 'Usar el programa de correo de la computadora (Outlook y otros)', copiado: 'Correo copiado. Péguelo en su correo para escribirnos.', assunto: 'Asunto sugerido:' },
+  };
+  const t = TEXTOS[document.documentElement.lang.slice(0, 2)] || TEXTOS.pt;
+
   const estilo = document.createElement('style');
   estilo.textContent = `
     .contato-janela { border: 1px solid var(--border, #263042); border-radius: 8px; padding: 0;
@@ -31,17 +39,17 @@
   janela.setAttribute('aria-labelledby', 'contato-titulo');
   janela.innerHTML = `
     <div>
-      <h2 id="contato-titulo">Fale com a Axos Relatórios</h2>
-      <p>Envie um e-mail para:</p>
+      <h2 id="contato-titulo">${t.titulo}</h2>
+      <p>${t.envie}</p>
       <span class="contato-email"></span>
       <p class="contato-assunto"></p>
       <div class="contato-acoes">
-        <a class="contato-gmail" href="#" target="_blank" rel="noopener">Escrever pelo Gmail</a>
-        <button type="button" class="contato-copiar">Copiar e-mail</button>
-        <button type="button" class="contato-fechar">Fechar</button>
+        <a class="contato-gmail" href="#" target="_blank" rel="noopener">${t.gmail}</a>
+        <button type="button" class="contato-copiar">${t.copiar}</button>
+        <button type="button" class="contato-fechar">${t.fechar}</button>
       </div>
       <p class="contato-aviso" role="status" aria-live="polite"></p>
-      <a class="contato-outro" href="#">Usar o programa de e-mail do computador (Outlook e outros)</a>
+      <a class="contato-outro" href="#">${t.outro}</a>
     </div>`;
   document.body.appendChild(janela);
 
@@ -62,7 +70,7 @@
       getSelection().selectAllChildren(campoEmail);
       document.execCommand('copy');
     }
-    aviso.textContent = 'E-mail copiado. Cole no seu e-mail para escrever para nós.';
+    aviso.textContent = t.copiado;
   });
 
   document.addEventListener('click', (e) => {
@@ -72,7 +80,7 @@
     const endereco = new URL(link.href);
     const assunto = endereco.searchParams.get('subject');
     campoEmail.textContent = decodeURIComponent(endereco.pathname);
-    campoAssunto.textContent = assunto ? `Assunto sugerido: ${assunto}` : '';
+    campoAssunto.textContent = assunto ? `${t.assunto} ${assunto}` : '';
     campoAssunto.hidden = !assunto;
     const gmail = new URLSearchParams({ view: 'cm', fs: '1', to: campoEmail.textContent });
     if (assunto) gmail.set('su', assunto);

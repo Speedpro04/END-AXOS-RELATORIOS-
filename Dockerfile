@@ -30,6 +30,9 @@ COPY landing/robots.txt landing/sitemap.xml landing/llms.txt landing/politica-de
 COPY landing/assets/ /usr/share/nginx/html/assets/
 # Páginas dos métodos (geradas por frontend/scripts/gerar-paginas-metodos.mjs)
 COPY landing/laudos/ /usr/share/nginx/html/laudos/
+# Página inicial em inglês e espanhol (geradas por frontend/scripts/gerar-paginas-idiomas.mjs)
+COPY landing/en/ /usr/share/nginx/html/en/
+COPY landing/es/ /usr/share/nginx/html/es/
 
 EXPOSE 80
 
