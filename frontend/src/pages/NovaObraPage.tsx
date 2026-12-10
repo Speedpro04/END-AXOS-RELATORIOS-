@@ -5,6 +5,7 @@ import { useObra } from '../contexts/ObraContext'
 import type { Client } from '../types/os'
 import { db } from '../services/dbDexie'
 import { enqueueSync } from '../services/sync'
+import { t } from '../i18n'
 
 const FONT = 'Arial, Helvetica, sans-serif'
 
@@ -37,7 +38,7 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
   const handleSalvar = async () => {
     if (!nome) return
     if (!clienteId) {
-      alert('Selecione ou crie um contratante válido antes de salvar a obra.')
+      alert(t('Selecione ou crie um contratante válido antes de salvar a obra.', 'Select or create a valid client before saving the project.', 'Seleccione o cree un contratante válido antes de guardar la obra.'))
       return
     }
     setCarregando(true)
@@ -66,7 +67,7 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
       onBack()
     } catch (err) {
       console.error('[NovaObraPage] Falha ao salvar:', err)
-      alert('Falha ao salvar a obra.')
+      alert(t('Falha ao salvar a obra.', 'Failed to save the project.', 'Error al guardar la obra.'))
     } finally {
       setCarregando(false)
     }
@@ -74,7 +75,7 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
 
   const handleNovoCliente = async () => {
     if (!novoClienteNome) {
-      alert('Informe o nome do contratante.')
+      alert(t('Informe o nome do contratante.', 'Enter the client name.', 'Ingrese el nombre del contratante.'))
       return
     }
     setCarregando(true)
@@ -107,7 +108,7 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
       setNovoClienteCnpj('')
     } catch (err) {
       console.error('[NovaObraPage] Falha ao criar contratante:', err)
-      alert('Falha ao criar contratante.')
+      alert(t('Falha ao criar contratante.', 'Failed to create client.', 'Error al crear el contratante.'))
     } finally {
       setCarregando(false)
     }
@@ -119,7 +120,7 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 24px', color: 'var(--text-muted)', fontFamily: FONT }}>
           <div style={{ width: '32px', height: '32px', border: '3px solid rgba(47, 184, 214, 0.2)', borderTopColor: '#2FB8D6', borderRadius: '50%', animation: 'spin 0.8s linear infinite', marginBottom: '12px' }} />
           <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-          <span style={{ fontSize: '14px' }}>Carregando contratantes...</span>
+          <span style={{ fontSize: '14px' }}>{t('Carregando contratantes...', 'Loading clients...', 'Cargando contratantes...')}</span>
         </div>
       </div>
     )
@@ -138,27 +139,27 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
             fontSize: '14px', fontWeight: 500, cursor: 'pointer',
           }}
         >
-          <ArrowLeft size={16} strokeWidth={1.75} /> Voltar às Obras
+          <ArrowLeft size={16} strokeWidth={1.75} /> {t('Voltar às Obras', 'Back to Projects', 'Volver a las Obras')}
         </button>
         <h1 style={{ fontSize: '22px', fontWeight: 600, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-          Nova Obra
+          {t('Nova Obra', 'New Project', 'Nueva Obra')}
         </h1>
       </div>
 
       <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '5px', padding: '32px', maxWidth: '1200px' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 24px' }}>
-          Cadastro de Obra
+          {t('Cadastro de Obra', 'Project Registration', 'Registro de Obra')}
         </h2>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Contratante *</label>
+            <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Contratante *', 'Client *', 'Contratante *')}</label>
             <select
               value={clienteId || ''}
               onChange={(e) => setClienteId(e.target.value || null)}
               style={{ width: '100%', padding: '10px 12px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-base)', color: 'var(--text-primary)', fontSize: '14px', fontFamily: FONT }}
             >
-              <option value="">Selecione um contratante</option>
+              <option value="">{t('Selecione um contratante', 'Select a client', 'Seleccione un contratante')}</option>
               {clientes.map((c) => (
                 <option key={c.id} value={c.id}>{c.legal_name}</option>
               ))}
@@ -171,18 +172,18 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
                 background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px', cursor: 'pointer',
               }}
             >
-              <Plus size={14} strokeWidth={1.75} /> Criar novo contratante
+              <Plus size={14} strokeWidth={1.75} /> {t('Criar novo contratante', 'Create new client', 'Crear nuevo contratante')}
             </button>
             {novoCliente && (
               <div style={{ marginTop: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border)', borderRadius: '5px', padding: '12px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Nome do Contratante *</label>
+                    <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Nome do Contratante *', 'Client Name *', 'Nombre del Contratante *')}</label>
                     <input
                       type="text"
                       value={novoClienteNome}
                       onChange={(e) => setNovoClienteNome(e.target.value)}
-                      placeholder="Ex: Petrobras S.A."
+                      placeholder={t('Ex: Petrobras S.A.', 'E.g.: Petrobras S.A.', 'Ej.: Petrobras S.A.')}
                       style={{ width: '100%', padding: '8px 10px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-base)', color: 'var(--text-primary)', fontSize: '14px', fontFamily: FONT }}
                     />
                   </div>
@@ -197,8 +198,8 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
                     />
                   </div>
                   <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-                    <button type="button" onClick={handleNovoCliente} disabled={carregando || !novoClienteNome} style={{ padding: '8px 16px', borderRadius: '5px', border: 'none', background: 'var(--card-met-azul, #2FB8D6)', color: '#FFFFFF', fontSize: '13px', fontWeight: 600, cursor: carregando || !novoClienteNome ? 'not-allowed' : 'pointer' }}>Criar Contratante</button>
-                    <button type="button" onClick={() => setNovoCliente(false)} style={{ padding: '8px 16px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-surface)', color: 'var(--text-muted)', fontSize: '13px', cursor: 'pointer' }}>Cancelar</button>
+                    <button type="button" onClick={handleNovoCliente} disabled={carregando || !novoClienteNome} style={{ padding: '8px 16px', borderRadius: '5px', border: 'none', background: 'var(--card-met-azul, #2FB8D6)', color: '#FFFFFF', fontSize: '13px', fontWeight: 600, cursor: carregando || !novoClienteNome ? 'not-allowed' : 'pointer' }}>{t('Criar Contratante', 'Create Client', 'Crear Contratante')}</button>
+                    <button type="button" onClick={() => setNovoCliente(false)} style={{ padding: '8px 16px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-surface)', color: 'var(--text-muted)', fontSize: '13px', cursor: 'pointer' }}>{t('Cancelar', 'Cancel', 'Cancelar')}</button>
                   </div>
                 </div>
               </div>
@@ -206,41 +207,41 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Nome da Obra *</label>
+            <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Nome da Obra *', 'Project Name *', 'Nombre de la Obra *')}</label>
             <input
               type="text"
               required
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              placeholder="Ex: Plataforma P-77"
+              placeholder={t('Ex: Plataforma P-77', 'E.g.: Platform P-77', 'Ej.: Plataforma P-77')}
               style={{ width: '100%', padding: '10px 12px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-base)', color: 'var(--text-primary)', fontSize: '14px', fontFamily: FONT }}
             />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Endereço</label>
+            <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Endereço', 'Address', 'Dirección')}</label>
             <input
               type="text"
               value={endereco}
               onChange={(e) => setEndereco(e.target.value)}
-              placeholder="Ex: Av. das Nações Unidas, 1000"
+              placeholder={t('Ex: Av. das Nações Unidas, 1000', 'E.g.: 1000 Main Street', 'Ej.: Av. Principal 1000')}
               style={{ width: '100%', padding: '10px 12px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-base)', color: 'var(--text-primary)', fontSize: '14px', fontFamily: FONT }}
             />
           </div>
 
           <div className="campos-2" style={{ gap: '16px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Cidade</label>
+              <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Cidade', 'City', 'Ciudad')}</label>
               <input
                 type="text"
                 value={cidade}
                 onChange={(e) => setCidade(e.target.value)}
-                placeholder="Cidade"
+                placeholder={t('Cidade', 'City', 'Ciudad')}
                 style={{ width: '100%', padding: '10px 12px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-base)', color: 'var(--text-primary)', fontSize: '14px', fontFamily: FONT }}
               />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>UF</label>
+              <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('UF', 'State (UF)', 'Estado (UF)')}</label>
               <input
                 type="text"
                 value={uf}
@@ -252,12 +253,12 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Referência do Contrato</label>
+            <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Referência do Contrato', 'Contract Reference', 'Referencia del Contrato')}</label>
             <input
               type="text"
               value={contrato}
               onChange={(e) => setContrato(e.target.value)}
-              placeholder="Ex: CT-PETRO-2024/0892"
+              placeholder={t('Ex: CT-PETRO-2024/0892', 'E.g.: CT-PETRO-2024/0892', 'Ej.: CT-PETRO-2024/0892')}
               style={{ width: '100%', padding: '10px 12px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-base)', color: 'var(--text-primary)', fontSize: '14px', fontFamily: FONT }}
             />
           </div>
@@ -272,7 +273,7 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
                 fontFamily: FONT, fontSize: '14px', fontWeight: 600, cursor: 'pointer',
               }}
             >
-              Cancelar
+              {t('Cancelar', 'Cancel', 'Cancelar')}
             </button>
             <button
               type="button"
@@ -287,7 +288,7 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
                 opacity: carregando || !nome || !clienteId ? 0.7 : 1,
               }}
             >
-              {carregando ? 'Criando…' : 'Criar Obra'}
+              {carregando ? t('Criando…', 'Creating…', 'Creando…') : t('Criar Obra', 'Create Project', 'Crear Obra')}
             </button>
           </div>
         </div>

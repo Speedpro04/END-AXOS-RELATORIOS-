@@ -3,6 +3,7 @@ import { isAuthRetryableFetchError, type Session, type User } from '@supabase/su
 import { CHAVE_SESSAO, lerSessaoGuardada, supabase, supabaseAnonKey, supabaseUrl } from '../lib/supabase'
 import { db, type CopiaDaConta } from '../services/dbDexie'
 import { mensagemErroAuth } from '../utils/errosAuth'
+import { t } from '../i18n'
 
 export type AppRole = 'admin' | 'supervisor' | 'inspector'
 
@@ -75,7 +76,7 @@ export const DEFAULT_OPERATIONAL_UNITS: string[] = []
 // Com cópia no aparelho, quanto a abertura e a saída esperam pelo servidor quando há sinal
 const ESPERA_SERVIDOR_MS = 3_000
 const INTERVALO_NOVA_CONSULTA_MS = 30_000
-const MENSAGEM_SEM_INTERNET = 'Sem internet. Para usar o app sem sinal, entre uma vez com internet neste aparelho.'
+const MENSAGEM_SEM_INTERNET = t('Sem internet. Para usar o app sem sinal, entre uma vez com internet neste aparelho.', 'No internet. To use the app without signal, sign in once with internet on this device.', 'Sin internet. Para usar la aplicación sin señal, ingrese una vez con internet en este dispositivo.')
 
 const esperar = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -147,7 +148,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const convite = meta?.convite || localStorage.getItem(CHAVE_CONVITE)
         if (convite) {
           const { error: conviteError } = await supabase.rpc('aceitar_convite', { p_token: convite, p_nome: meta?.nome ?? '' })
-          if (conviteError) throw new Error(mensagemErroAuth(conviteError.message, 'Não foi possível aceitar o convite. Peça um novo convite.'))
+          if (conviteError) throw new Error(mensagemErroAuth(conviteError.message, t('Não foi possível aceitar o convite. Peça um novo convite.', 'Could not accept the invitation. Ask for a new invitation.', 'No fue posible aceptar la invitación. Solicite una nueva invitación.')))
           localStorage.removeItem(CHAVE_CONVITE)
           if (meta?.aceite_versao) await supabase.rpc('registrar_aceites', { p_versao: meta.aceite_versao })
           return loadUserData(currentSession)
@@ -158,12 +159,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             p_empresa: meta.empresa || meta.nome,
             p_nome: meta.nome,
           })
-          if (criarError) throw new Error(mensagemErroAuth(criarError.message, 'Não foi possível concluir o cadastro da empresa. Fale com suporte@axosrelatorios.com.'))
+          if (criarError) throw new Error(mensagemErroAuth(criarError.message, t('Não foi possível concluir o cadastro da empresa. Fale com suporte@axosrelatorios.com.', 'Could not complete the company registration. Contact suporte@axosrelatorios.com.', 'No fue posible completar el registro de la empresa. Escriba a suporte@axosrelatorios.com.')))
           // Prova do aceite marcado no cadastro
           if (meta.aceite_versao) await supabase.rpc('registrar_aceites', { p_versao: meta.aceite_versao })
           return loadUserData(currentSession)
         }
-        throw new Error('Perfil não encontrado no sistema. Contate o administrador.')
+        throw new Error(t('Perfil não encontrado no sistema. Contate o administrador.', 'Profile not found in the system. Contact the administrator.', 'Perfil no encontrado en el sistema. Contacte al administrador.'))
       }
 
       // Regra: usuário desativado perde acesso imediatamente
@@ -176,7 +177,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null)
         setProfile(null)
         setTenant(null)
-        setError('Sua conta foi desativada pelo administrador. Acesso revogado imediatamente.')
+        setError(t('Sua conta foi desativada pelo administrador. Acesso revogado imediatamente.', 'Your account was deactivated by the administrator. Access revoked immediately.', 'Su cuenta fue desactivada por el administrador. Acceso revocado de inmediato.'))
         return
       }
 
@@ -254,7 +255,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (servidorComDefeito && semResposta.current) return
       if (!servidorComDefeito) await db.apagarCopiaDaConta()
 
-      const msg = err instanceof Error ? err.message : 'Falha ao carregar dados do usuário'
+      const msg = err instanceof Error ? err.message : t('Falha ao carregar dados do usuário', 'Failed to load user data', 'Error al cargar los datos del usuario')
       setError(msg)
       setProfile(null)
       setTenant(null)
@@ -308,7 +309,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         })()
           .catch((err: unknown) => {
-            if (isMounted) setError(err instanceof Error ? err.message : 'Erro ao inicializar autenticação')
+            if (isMounted) setError(err instanceof Error ? err.message : t('Erro ao inicializar autenticação', 'Error starting authentication', 'Error al iniciar la autenticación'))
           })
           .finally(() => {
             respondeu = true
@@ -323,7 +324,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } catch (err: unknown) {
         if (isMounted) {
-          setError(err instanceof Error ? err.message : 'Erro ao inicializar autenticação')
+          setError(err instanceof Error ? err.message : t('Erro ao inicializar autenticação', 'Error starting authentication', 'Error al iniciar la autenticación'))
           setIsLoading(false)
         }
       } finally {
@@ -460,7 +461,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
 
       if (signInError) {
-        const msg = mensagemErroAuth(signInError.message, 'Erro ao realizar login. Verifique suas credenciais.')
+        const msg = mensagemErroAuth(signInError.message, t('Erro ao realizar login. Verifique suas credenciais.', 'Sign-in error. Check your credentials.', 'Error al ingresar. Verifique sus credenciales.'))
         setError(msg)
         return { success: false, error: msg }
       }
@@ -473,7 +474,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       return { success: true }
     } catch (err: unknown) {
-      const msg = mensagemErroAuth(err instanceof Error ? err.message : undefined, 'Falha inesperada no login')
+      const msg = mensagemErroAuth(err instanceof Error ? err.message : undefined, t('Falha inesperada no login', 'Unexpected sign-in failure', 'Falla inesperada al ingresar'))
       setError(msg)
       return { success: false, error: msg }
     } finally {
@@ -502,16 +503,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         redirectTo: `${window.location.origin}/redefinir-senha`,
       })
       if (resetError) {
-        return { success: false, error: mensagemErroAuth(resetError.message, 'Não foi possível enviar o link. Tente novamente.') }
+        return { success: false, error: mensagemErroAuth(resetError.message, t('Não foi possível enviar o link. Tente novamente.', 'Could not send the link. Please try again.', 'No fue posible enviar el enlace. Intente de nuevo.')) }
       }
       return {
         success: true,
-        message: 'Link de recuperação de senha enviado com sucesso! Verifique sua caixa de entrada.',
+        message: t('Link de recuperação de senha enviado com sucesso! Verifique sua caixa de entrada.', 'Password recovery link sent. Check your inbox.', 'Enlace de recuperación enviado. Revise su bandeja de entrada.'),
       }
     } catch (err: unknown) {
       return {
         success: false,
-        error: mensagemErroAuth(err instanceof Error ? err.message : undefined, 'Falha ao solicitar recuperação de senha'),
+        error: mensagemErroAuth(err instanceof Error ? err.message : undefined, t('Falha ao solicitar recuperação de senha', 'Failed to request password recovery', 'Error al solicitar la recuperación de contraseña')),
       }
     }
   }
@@ -527,11 +528,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         },
       })
       if (signUpError) {
-        return { success: false, error: mensagemErroAuth(signUpError.message, 'Não foi possível criar a conta. Tente novamente.') }
+        return { success: false, error: mensagemErroAuth(signUpError.message, t('Não foi possível criar a conta. Tente novamente.', 'Could not create the account. Please try again.', 'No fue posible crear la cuenta. Intente de nuevo.')) }
       }
       return { success: true, precisaConfirmar: !data.session }
     } catch (err: unknown) {
-      return { success: false, error: mensagemErroAuth(err instanceof Error ? err.message : undefined, 'Não foi possível criar a conta. Tente novamente.') }
+      return { success: false, error: mensagemErroAuth(err instanceof Error ? err.message : undefined, t('Não foi possível criar a conta. Tente novamente.', 'Could not create the account. Please try again.', 'No fue posible crear la cuenta. Intente de nuevo.')) }
     }
   }
 
@@ -546,13 +547,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         password: newPassword,
       })
       if (updateError) {
-        return { success: false, error: mensagemErroAuth(updateError.message, 'Não foi possível salvar a senha. Tente novamente.') }
+        return { success: false, error: mensagemErroAuth(updateError.message, t('Não foi possível salvar a senha. Tente novamente.', 'Could not save the password. Please try again.', 'No fue posible guardar la contraseña. Intente de nuevo.')) }
       }
       return { success: true }
     } catch (err: unknown) {
       return {
         success: false,
-        error: mensagemErroAuth(err instanceof Error ? err.message : undefined, 'Falha ao atualizar senha'),
+        error: mensagemErroAuth(err instanceof Error ? err.message : undefined, t('Falha ao atualizar senha', 'Failed to update password', 'Error al actualizar la contraseña')),
       }
     }
   }

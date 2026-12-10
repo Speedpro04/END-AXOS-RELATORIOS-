@@ -17,10 +17,13 @@ import io
 import json
 import logging
 import re
+from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 from typing import Any, Callable
+
+from .textos_pdf import TEXTOS
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +47,20 @@ TIPOS_REVISAO = {
 }
 
 
+# Idioma do PDF: o escolhido no laudo (administrative_data.laudo.pdfLanguage), congelado na emissão.
+IDIOMAS = ("pt", "en", "es")
+_IDIOMA: ContextVar[str] = ContextVar("idioma_pdf", default="pt")
+
+
+def _t(pt: Any) -> Any:
+    """Texto no idioma do PDF. Termo sem tradução sai em português."""
+    idioma = _IDIOMA.get()
+    if idioma == "pt" or not isinstance(pt, str) or not pt:
+        return pt
+    par = TEXTOS.get(pt) or CAMPOS.get("termos", {}).get(pt)
+    return par[0 if idioma == "en" else 1] if par else pt
+
+
 class ErroPdf(Exception):
     """Falha que impede gerar o PDF oficial (dado ausente ou divergente)."""
 
@@ -61,7 +78,10 @@ def _data(iso: str | None) -> str:
         return ""
     data = str(iso)[:10]
     partes = data.split("-")
-    return "/".join(reversed(partes)) if len(partes) == 3 else data
+    if len(partes) != 3:
+        return data
+    # Inglês: ano-mês-dia, sem a dúvida entre dia/mês e mês/dia
+    return data if _IDIOMA.get() == "en" else "/".join(reversed(partes))
 
 
 # Brasília não tem horário de verão desde 2019: UTC-3 o ano todo
@@ -87,7 +107,7 @@ def _data_hora(iso: str | None) -> str:
     if momento.tzinfo is None:
         momento = momento.replace(tzinfo=timezone.utc)
     local = momento.astimezone(BRASILIA)
-    return f"{local:%d/%m/%Y %H:%M} (horário de Brasília)"
+    return f"{_data(local.date().isoformat())} {local:%H:%M} ({_t('horário de Brasília')})"
 
 
 def _grade(pares: list[tuple[str, Any]]) -> str:
@@ -96,14 +116,14 @@ def _grade(pares: list[tuple[str, Any]]) -> str:
         return ""
     linhas = []
     for i in range(0, len(preenchidos), 3):
-        celulas = [f'<td><span class="rotulo">{_e(r)}</span>{_e(v)}</td>' for r, v in preenchidos[i:i + 3]]
+        celulas = [f'<td><span class="rotulo">{_e(_t(r))}</span>{_e(v)}</td>' for r, v in preenchidos[i:i + 3]]
         celulas += ["<td></td>"] * (3 - len(celulas))
         linhas.append(f"<tr>{''.join(celulas)}</tr>")
     return f'<table class="grade">{"".join(linhas)}</table>'
 
 
 def _tabela(cabecalho: list[str], linhas: list[list[Any]]) -> str:
-    topo = "".join(f"<th>{_e(c)}</th>" for c in cabecalho)
+    topo = "".join(f"<th>{_e(_t(c))}</th>" for c in cabecalho)
     corpo = "".join(
         "<tr>" + "".join(f"<td>{_e(v) if v not in (None, '') else '—'}</td>" for v in linha) + "</tr>"
         for linha in linhas
@@ -112,11 +132,11 @@ def _tabela(cabecalho: list[str], linhas: list[list[Any]]) -> str:
 
 
 def _resultado(r: str | None) -> str:
-    return {"A": "Aprovada", "R": "Reprovada"}.get(r or "", "")
+    return _t({"A": "Aprovada", "R": "Reprovada"}.get(r or "", ""))
 
 
 def _defeito(codigo: str | None) -> str:
-    return next((t["rotulo"] for t in CAMPOS["tiposDefeito"] if t["valor"] == codigo), codigo or "")
+    return _t(next((t["rotulo"] for t in CAMPOS["tiposDefeito"] if t["valor"] == codigo), codigo or ""))
 
 
 # ─────────────────────────────────────────────────────────
@@ -130,8 +150,8 @@ def _secoes_padrao(t: dict[str, Any], metodo: str) -> str:
         if not isinstance(valor, str):
             continue
         opcao = next((o["rotulo"] for o in campo.get("opcoes", []) if o["valor"] == valor), None)
-        extras.append((campo["rotulo"], opcao or valor))
-    html = "<h2>Condições do ensaio</h2>" + _grade([
+        extras.append((campo["rotulo"], _t(opcao) if opcao else valor))
+    html = f"<h2>{_t('Condições do ensaio')}</h2>" + _grade([
         ("Temperatura da superfície", f"{t['temperatura']} °C" if t.get("temperatura") else ""),
         ("Condição da superfície", t.get("condicaoSuperficie")),
         ("Técnica", t.get("tecnica")),
@@ -141,12 +161,12 @@ def _secoes_padrao(t: dict[str, Any], metodo: str) -> str:
         {"chave": "localizacao", "rotulo": "Localização"}, {"chave": "dimensoes", "rotulo": "Dimensões (mm)"},
     ]
     indicacoes = t.get("indicacoes") or []
-    html += "<h2>Registro dos resultados</h2>"
+    html += f"<h2>{_t('Registro dos resultados')}</h2>"
     html += _tabela(
         ["Item", "Peça ou junta", *[c["rotulo"] for c in colunas], "Tipo de indicação", "Resultado"],
-        [[n + 1, i.get("identificacao"), *[i.get(c["chave"]) for c in colunas], i.get("tipo"), _resultado(i.get("resultado"))]
+        [[n + 1, i.get("identificacao"), *[i.get(c["chave"]) for c in colunas], _t(i.get("tipo")), _resultado(i.get("resultado"))]
          for n, i in enumerate(indicacoes)],
-    ) if indicacoes else "<p>Nenhuma indicação registrada.</p>"
+    ) if indicacoes else f"<p>{_t('Nenhuma indicação registrada.')}</p>"
     return html + _grade([
         ("Recomendação de ensaio complementar", t.get("recomendacao")), ("SIT nº", t.get("sit")), ("RNC nº", t.get("rnc")),
     ])
@@ -154,7 +174,8 @@ def _secoes_padrao(t: dict[str, Any], metodo: str) -> str:
 
 def _secoes_ut(t: dict[str, Any]) -> str:
     termico = {"antes": "Antes do tratamento", "depois": "Depois do tratamento", "nao_houve": "Não houve"}.get(t.get("tratamentoTermico") or "", "")
-    html = "<h2>Condições do ensaio</h2>" + _grade([
+    termico = _t(termico)
+    html = f"<h2>{_t('Condições do ensaio')}</h2>" + _grade([
         ("Temperatura da superfície", f"{t['temperatura']} °C" if t.get("temperatura") else ""),
         ("Condição da superfície", t.get("condicaoSuperficie")), ("Acoplante", t.get("acoplante")),
         ("Técnica", t.get("tecnica")), ("Bloco padrão", t.get("blocoPadrao")), ("Bloco de referência", t.get("blocoReferencia")),
@@ -162,14 +183,14 @@ def _secoes_ut(t: dict[str, Any]) -> str:
     ])
     cabecotes = t.get("cabecotes") or []
     if cabecotes:
-        html += "<h2>Cabeçotes e calibração</h2>" + _tabela(
+        html += f"<h2>{_t('Cabeçotes e calibração')}</h2>" + _tabela(
             ["Fabricante", "Modelo", "Série", "Dimensões", "Ângulo", "Freq.", "Esp. peça", "Esp. bloco", "GR", "GA", "GC", "GV", "Superfície"],
             [[c.get(k) for k in ("fabricante", "modelo", "serie", "dimensoes", "angulo", "frequencia", "espessuraPeca",
                                  "espessuraBloco", "ganhoReferencia", "ganhoAuxiliar", "ganhoCorrigido", "ganhoVarredura", "superficie")]
              for c in cabecotes],
         )
     indicacoes = t.get("indicacoes") or []
-    html += "<h2>Registro dos resultados</h2>"
+    html += f"<h2>{_t('Registro dos resultados')}</h2>"
     html += _tabela(
         ["Item", "Peça ou junta", "Tipo provável", "Compr.", "Prof.", "Percurso", "Dist. borda", "Local.", "Sup.", "A", "B", "C", "D",
          "Cabeçote", "Raiz", "Ench.", "Defeito", "Resultado"],
@@ -177,38 +198,39 @@ def _secoes_ut(t: dict[str, Any]) -> str:
                                       "localizacao", "superficie", "nivelIndicacao", "nivelReferencia", "fatorAtenuacao",
                                       "nivelDescontinuidade", "cabecote", "soldadorRaiz", "soldadorEnchimento")],
           i.get("tipoDefeito"), _resultado(i.get("resultado"))] for n, i in enumerate(indicacoes)],
-    ) if indicacoes else "<p>Nenhuma indicação registrada.</p>"
+    ) if indicacoes else f"<p>{_t('Nenhuma indicação registrada.')}</p>"
     html += _grade([("Recomendação de ensaio complementar", t.get("recomendacao")), ("SIT nº", t.get("sit")), ("RNC nº", t.get("rnc"))])
-    return html + ('<p class="nota">GR: ganho de referência. GA: ganho auxiliar. GC: ganho corrigido. GV: ganho de varredura. '
-                   'FP: falta de penetração. FF: falta de fusão. PO: poro ou porosidade. TL: trinca longitudinal. '
-                   'TT: trinca transversal. IE: inclusão de escória.</p>')
+    return html + ('<p class="nota">' + _e(_t('GR: ganho de referência. GA: ganho auxiliar. GC: ganho corrigido. GV: ganho de varredura. '
+                                             'FP: falta de penetração. FF: falta de fusão. PO: poro ou porosidade. TL: trinca longitudinal. '
+                                             'TT: trinca transversal. IE: inclusão de escória.')) + '</p>')
 
 
 def _secoes_paut(t: dict[str, Any]) -> str:
     db = lambda v: f"{v} dB" if v else ""  # noqa: E731
     mm = lambda v: f"{v} mm" if v else ""  # noqa: E731
-    html = "<h2>Calibração</h2>" + _grade([
+    html = f"<h2>{_t('Calibração')}</h2>" + _grade([
         ("Sonda", t.get("sonda")), ("Cunha", t.get("cunha")), ("Ganho primário", db(t.get("ganhoPrimario"))),
         ("Ganho de varredura", db(t.get("ganhoVarredura"))), ("Ganho de avaliação", db(t.get("ganhoAvaliacao"))),
     ])
     if t.get("modo") == "espessura":
         medicoes = [m for m in (t.get("medicoes") or []) if str(m).strip()]
-        html += "<h2>Peça</h2>" + _grade([
+        html += f"<h2>{_t('Peça')}</h2>" + _grade([
             ("Tubo ou diâmetro", t.get("tubo")), ("Espessura nominal", mm(t.get("espessuraNominal"))),
             ("Comprimento de varredura", mm(t.get("comprimentoVarredura"))), ("Espessura mínima aceita", mm(t.get("espessuraMinima"))),
         ])
-        html += "<h2>Medições de espessura</h2>"
-        html += _tabela(["Ponto", "Espessura (mm)"], [[n + 1, m] for n, m in enumerate(medicoes)]) if medicoes else "<p>Sem medições.</p>"
+        html += f"<h2>{_t('Medições de espessura')}</h2>"
+        html += _tabela(["Ponto", "Espessura (mm)"], [[n + 1, m] for n, m in enumerate(medicoes)]) if medicoes else f"<p>{_t('Sem medições.')}</p>"
         return html
     junta = {"longitudinal": "Longitudinal", "circunferencial": "Circunferencial"}.get(t.get("tipoJunta") or "", "")
-    html += "<h2>Junta</h2>" + _grade([("Tipo de junta", junta), ("Diâmetro externo", mm(t.get("diametroExterno"))), ("Espessura", mm(t.get("espessura")))])
+    junta = _t(junta)
+    html += f"<h2>{_t('Junta')}</h2>" + _grade([("Tipo de junta", junta), ("Diâmetro externo", mm(t.get("diametroExterno"))), ("Espessura", mm(t.get("espessura")))])
     indicacoes = t.get("indicacoes") or []
-    html += "<h2>Registro dos resultados</h2>"
+    html += f"<h2>{_t('Registro dos resultados')}</h2>"
     return html + (_tabela(
         ["Item", "Junta", "Posição", "Compr.", "Prof.", "Defeito", "Resultado"],
         [[n + 1, i.get("identificacao"), i.get("posicao"), i.get("comprimento"), i.get("profundidade"),
           _defeito(i.get("tipoDefeito")), _resultado(i.get("resultado"))] for n, i in enumerate(indicacoes)],
-    ) if indicacoes else "<p>Nenhuma descontinuidade registrada.</p>")
+    ) if indicacoes else f"<p>{_t('Nenhuma descontinuidade registrada.')}</p>")
 
 
 def _corpo_tecnico(t: dict[str, Any], metodo: str) -> str:
@@ -228,7 +250,7 @@ ESTILO = """
 @page {
   size: A4; margin: 16mm 14mm 20mm 14mm;
   @bottom-left { content: "__RODAPE__"; font-size: 8px; color: #555; }
-  @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 8px; color: #555; }
+  @bottom-right { content: "__PAGINA__ " counter(page) " __DE__ " counter(pages); font-size: 8px; color: #555; }
 }
 * { box-sizing: border-box; }
 body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5px; color: #111; line-height: 1.35; margin: 0; }
@@ -263,16 +285,30 @@ tr, figure, .autenticidade, .responsaveis td { page-break-inside: avoid; }
 """
 
 
+def idioma_do_laudo(report: dict[str, Any]) -> str:
+    """Idioma escolhido no laudo e congelado na emissão; laudos antigos, sem a escolha, saem em português."""
+    idioma = (((report.get("administrative_data") or {}).get("laudo") or {}).get("pdfLanguage") or "pt")
+    return idioma if idioma in IDIOMAS else "pt"
+
+
 def montar_html(contexto: dict[str, Any]) -> str:
-    """HTML completo do laudo oficial. Não acessa rede nem banco."""
+    """HTML completo do laudo oficial, no idioma do laudo. Não acessa rede nem banco."""
+    marca = _IDIOMA.set(idioma_do_laudo(contexto["report"]))
+    try:
+        return _montar_html(contexto)
+    finally:
+        _IDIOMA.reset(marca)
+
+
+def _montar_html(contexto: dict[str, Any]) -> str:
     r = contexto["report"]
     metodo = contexto["metodo"]
     t: dict[str, Any] = r.get("technical_data") or {}
     laudo: dict[str, Any] = (r.get("administrative_data") or {}).get("laudo") or {}
     cab: dict[str, Any] = r.get("header_snapshot") or {}
     cli: dict[str, Any] = r.get("client_snapshot") or {}
-    nome_metodo = CAMPOS["metodos"].get(metodo, {}).get("full", metodo)
-    numero = r.get("report_number") or "SEM NÚMERO"
+    nome_metodo = _t(CAMPOS["metodos"].get(metodo, {}).get("full", metodo))
+    numero = r.get("report_number") or _t("SEM NÚMERO")
     revisao = r.get("revision") or 0
 
     endereco = ", ".join(str(cab[k]) for k in ("address_street", "address_number", "address_complement", "address_neighborhood",
@@ -288,15 +324,15 @@ def montar_html(contexto: dict[str, Any]) -> str:
         <div>{_e(endereco)}</div><div>{_e(contato)}</div>
       </div></td>
       <td class="identidade">
-        <h1>Laudo técnico de {_e(nome_metodo)}</h1>
+        <h1>{_e(_t('Laudo técnico de'))} {_e(nome_metodo)}</h1>
         <div class="numero">{_e(numero)}</div>
-        <div>Revisão {revisao}{f" · substitui a revisão {revisao - 1}" if revisao > 0 else ""}</div>
-        <div>Emitido em {_e(_data_hora(r.get('issued_at')))}</div>
+        <div>{_e(_t('Revisão'))} {revisao}{f" · {_e(_t('substitui a revisão'))} {revisao - 1}" if revisao > 0 else ""}</div>
+        <div>{_e(_t('Emitido em'))} {_e(_data_hora(r.get('issued_at')))}</div>
       </td>
     </tr></table>"""
     if revisao > 0 and r.get("revision_reason"):
-        tipo = TIPOS_REVISAO.get(r.get("revision_type") or "", r.get("revision_type") or "")
-        cabecalho += (f'<p class="motivo-revisao"><strong>Motivo da revisão {revisao}'
+        tipo = _t(TIPOS_REVISAO.get(r.get("revision_type") or "", r.get("revision_type") or ""))
+        cabecalho += (f'<p class="motivo-revisao"><strong>{_e(_t("Motivo da revisão"))} {revisao}'
                       f'{f" ({_e(tipo)})" if tipo else ""}:</strong> {_e(r.get("revision_reason"))}</p>')
 
     # Procedimento: o registrado na emissão (Portaria 62); laudos antigos usam o texto digitado
@@ -304,7 +340,7 @@ def montar_html(contexto: dict[str, Any]) -> str:
     procedimento = (" rev. ".join(x for x in (proc.get("code"), proc.get("revision")) if x)
                     + (f" ({proc['title']})" if proc.get("title") else "")) if proc else         " rev. ".join(x for x in (t.get("procedimento"), t.get("revisaoProcedimento")) if x)
 
-    identificacao = "<h2>Identificação</h2>" + _grade([
+    identificacao = f"<h2>{_t('Identificação')}</h2>" + _grade([
         ("Cliente", (cli.get("client") or {}).get("legal_name") or cab.get("client_name") or t.get("cliente")),
         ("Obra", cab.get("site_name") or t.get("obra")), ("Contrato", cab.get("contract_ref")),
         ("Ordem de serviço", _ordem_de_servico(cab.get("work_order_code"))), ("Equipamento ou tubulação", r.get("equipment_tag")),
@@ -320,7 +356,7 @@ def montar_html(contexto: dict[str, Any]) -> str:
 
     instrumentos = cli.get("instruments") or []
     if instrumentos:
-        identificacao += "<h2>Aparelhos</h2>" + _tabela(
+        identificacao += f"<h2>{_t('Aparelhos')}</h2>" + _tabela(
             ["Aparelho", "Patrimônio", "Nº de série", "Certificado de calibração", "Calibração válida até"],
             [[" ".join(x for x in (i.get("name"), i.get("manufacturer"), i.get("model")) if x),
               i.get("patrimonio"), i.get("serial_number"),
@@ -328,56 +364,58 @@ def montar_html(contexto: dict[str, Any]) -> str:
               _data(i.get("calibration_valid_until"))] for i in instrumentos],
         )
 
-    conclusao_txt = {"aprovado": "APROVADO", "reprovado": "REPROVADO"}.get(t.get("conclusao") or "", "")
-    conclusao = "<h2>Conclusão</h2>"
+    conclusao_txt = _t({"aprovado": "APROVADO", "reprovado": "REPROVADO"}.get(t.get("conclusao") or "", ""))
+    conclusao = f"<h2>{_t('Conclusão')}</h2>"
     if conclusao_txt:
-        conclusao += f'<p class="conclusao">Laudo: {conclusao_txt}</p>'
+        conclusao += f'<p class="conclusao">{_e(_t("Laudo"))}: {conclusao_txt}</p>'
     if laudo.get("summary"):
-        conclusao += f"<p><strong>Parecer técnico:</strong> {_e(laudo.get('summary'))}</p>"
+        conclusao += f"<p><strong>{_e(_t('Parecer técnico'))}:</strong> {_e(laudo.get('summary'))}</p>"
     if t.get("observacoes"):
-        conclusao += f"<p><strong>Observações:</strong> {_e(t.get('observacoes'))}</p>"
+        conclusao += f"<p><strong>{_e(_t('Observações'))}:</strong> {_e(t.get('observacoes'))}</p>"
 
     figuras = []
     rastreio = []
     for n, a in enumerate(contexto.get("anexos") or [], start=1):
-        legenda = f"Figura {n}" + (f": {a['legenda']}" if a.get("legenda") else "")
-        imagem = f'<img src="{a["data_url"]}" alt="">' if a.get("data_url") else "<p>Imagem não encontrada no servidor.</p>"
+        legenda = f"{_t('Figura')} {n}" + (f": {a['legenda']}" if a.get("legenda") else "")
+        imagem = f'<img src="{a["data_url"]}" alt="">' if a.get("data_url") else f"<p>{_t('Imagem não encontrada no servidor.')}</p>"
         figuras.append(f"<figure>{imagem}<figcaption>{_e(legenda)}</figcaption></figure>")
-        rastreio.append([f"Figura {n}", a.get("legenda"), a.get("sha256")])
+        rastreio.append([f"{_t('Figura')} {n}", a.get("legenda"), _t(a.get("sha256"))])
     pares = ["<tr>" + "".join(f"<td>{f}</td>" for f in figuras[i:i + 2]) + ("<td></td>" if len(figuras[i:i + 2]) == 1 else "") + "</tr>"
              for i in range(0, len(figuras), 2)]
-    evidencias = ("<h2>Evidências (fotos, croqui e esboço)</h2>" + f'<table class="fotos">{"".join(pares)}</table>') if figuras else ""
+    evidencias = (f"<h2>{_t('Evidências (fotos, croqui e esboço)')}</h2>" + f'<table class="fotos">{"".join(pares)}</table>') if figuras else ""
 
     q = cli.get("qualification") or {}
     qualificacao = _e(" · ".join(x for x in (
-        f"Certificado ISO 9712 nº {q['cert_number']}" if q.get("cert_number") else "", f"Nível {q['level']}" if q.get("level") else "",
-        str(q.get("issuer") or ""), f"válida até {_data(q.get('valid_until'))}" if q.get("valid_until") else "",
+        f"{_t('Certificado ISO 9712 nº')} {q['cert_number']}" if q.get("cert_number") else "", f"{_t('Nível')} {q['level']}" if q.get("level") else "",
+        str(q.get("issuer") or ""), f"{_t('válida até')} {_data(q.get('valid_until'))}" if q.get("valid_until") else "",
     ) if x))
     nomes = contexto.get("nomes") or {}
     responsaveis = f"""
-    <h2>Responsáveis</h2>
+    <h2>{_t('Responsáveis')}</h2>
     <table class="responsaveis"><tr>
-      <td><span class="rotulo">Inspetor</span>{_e((cli.get('inspector') or {}).get('full_name') or laudo.get('inspectorName'))}<br>{qualificacao}</td>
-      <td><span class="rotulo">Aprovado por</span>{_e(nomes.get('aprovador'))}<br>{_e(_data_hora(r.get('approved_at')))}</td>
-      <td><span class="rotulo">Emitido por</span>{_e(nomes.get('emissor'))}<br>{_e(_data_hora(r.get('issued_at')))}
-        {f"<br>Responsável técnico: {_e(cab.get('responsible_name'))} {_e(cab.get('responsible_register') or '')}" if cab.get('responsible_name') else ''}</td>
+      <td><span class="rotulo">{_e(_t('Inspetor'))}</span>{_e((cli.get('inspector') or {}).get('full_name') or laudo.get('inspectorName'))}<br>{qualificacao}</td>
+      <td><span class="rotulo">{_e(_t('Aprovado por'))}</span>{_e(nomes.get('aprovador'))}<br>{_e(_data_hora(r.get('approved_at')))}</td>
+      <td><span class="rotulo">{_e(_t('Emitido por'))}</span>{_e(nomes.get('emissor'))}<br>{_e(_data_hora(r.get('issued_at')))}
+        {f"<br>{_e(_t('Responsável técnico'))}: {_e(cab.get('responsible_name'))} {_e(cab.get('responsible_register') or '')}" if cab.get('responsible_name') else ''}</td>
     </tr></table>"""
 
-    rastreabilidade = ("<h2>Rastreabilidade das evidências</h2>" + _tabela(["Figura", "Legenda", "SHA-256 do arquivo original"], rastreio)) if rastreio else ""
+    rastreabilidade = (f"<h2>{_t('Rastreabilidade das evidências')}</h2>" + _tabela(["Figura", "Legenda", "SHA-256 do arquivo original"], rastreio)) if rastreio else ""
 
     qr = f'<img src="{contexto["qr_data_url"]}" alt="">' if contexto.get("qr_data_url") else ""
     autenticidade = f"""
     <table class="autenticidade"><tr><td class="qr">{qr}</td><td>
-      <strong>Autenticidade</strong><br>
-      Confira este laudo em {_e(contexto.get('verificar_url'))}<br>
-      Documento {_e(r.get('document_id'))} · Revisão {revisao}<br>
-      SHA-256 do conteúdo: <span class="hash">{_e(r.get('data_hash'))}</span><br>
-      <span class="nota">{_e(AVISO_AUTENTICIDADE)}</span>
+      <strong>{_e(_t('Autenticidade'))}</strong><br>
+      {_e(_t('Confira este laudo em'))} {_e(contexto.get('verificar_url'))}<br>
+      {_e(_t('Documento'))} {_e(r.get('document_id'))} · {_e(_t('Revisão'))} {revisao}<br>
+      {_e(_t('SHA-256 do conteúdo'))}: <span class="hash">{_e(r.get('data_hash'))}</span><br>
+      <span class="nota">{_e(_t(AVISO_AUTENTICIDADE))}</span>
     </td></tr></table>"""
 
     rodape = f"{numero} · Rev. {revisao} · Axos Relatórios".replace("\\", "").replace('"', "")
-    estilo = ESTILO.replace("__RODAPE__", rodape)
-    return f"""<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><style>{estilo}</style></head><body>
+    estilo = (ESTILO.replace("__RODAPE__", rodape)
+              .replace("__PAGINA__", _t("Página").replace('"', "")).replace("__DE__", _t("de").replace('"', "")))
+    lang = {"pt": "pt-BR", "en": "en", "es": "es"}[_IDIOMA.get()]
+    return f"""<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8"><style>{estilo}</style></head><body>
     {cabecalho}{identificacao}{_corpo_tecnico(t, metodo)}{conclusao}{evidencias}{responsaveis}{rastreabilidade}{autenticidade}
     </body></html>"""
 

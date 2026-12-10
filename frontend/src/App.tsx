@@ -35,6 +35,7 @@ import { ObraEscopoPage } from './pages/ObraEscopoPage'
 import { ObrasPage } from './pages/ObrasPage'
 import { NovaObraPage } from './pages/NovaObraPage'
 import { ObraContextoPage } from './pages/ObraContextoPage'
+import { t } from './i18n'
 
 // Relatório inicial padrão (apenas se não houver nada no Dexie)
 // Tamanho da logo no topo: preferência deste aparelho
@@ -271,7 +272,7 @@ function AppContent() {
           id: reportData.id || crypto.randomUUID(),
           code: 'RASCUNHO', // número definitivo atribuído pelo servidor na emissão
           method: reportData.method || 'VT',
-          title: reportData.title || 'Laudo Técnico END',
+          title: reportData.title || t('Laudo Técnico END', 'Non-Destructive Testing Report', 'Informe Técnico END'),
           equipmentTag: reportData.equipmentTag || '',
           unitArea: reportData.unitArea || '',
           inspectorName: reportData.inspectorName || '',
@@ -292,6 +293,7 @@ function AppContent() {
           quantidadeInspecionada: reportData.quantidadeInspecionada || 0,
           quantidadeAprovada: reportData.quantidadeAprovada || 0,
           quantidadeReprovada: reportData.quantidadeReprovada || 0,
+          pdfLanguage: reportData.pdfLanguage ?? 'pt',
         }
 
     const workOrderId =
@@ -336,32 +338,32 @@ function AppContent() {
 
   // Lista de Abas de Modelos Técnicos — Convencional (8)
   const todasAsAbas = [
-    { id: 'HUB', label: 'Catálogo Geral', tag: 'HUB' },
-    { id: 'VT', label: 'Ensaio Visual (VT)', tag: 'VT' },
-    { id: 'PT', label: 'Líquidos Penetrantes (PT)', tag: 'PT' },
-    { id: 'MT', label: 'Partículas Magnéticas (MT)', tag: 'MT' },
-    { id: 'UT', label: 'Ultrassom Convencional (UT)', tag: 'UT' },
-    { id: 'RT', label: 'Radiografia Industrial (RT)', tag: 'RT' },
-    { id: 'ET', label: 'Correntes Parasitas (ET)', tag: 'ET' },
-    { id: 'LT', label: 'Estanqueidade (LT)', tag: 'LT' },
-    { id: 'LT_VACUO', label: 'Estanqueidade Vácuo (LT)', tag: 'LV' },
+    { id: 'HUB', label: t('Catálogo Geral', 'General Catalog', 'Catálogo General'), tag: 'HUB' },
+    { id: 'VT', label: t('Ensaio Visual (VT)', 'Visual Testing (VT)', 'Inspección Visual (VT)'), tag: 'VT' },
+    { id: 'PT', label: t('Líquidos Penetrantes (PT)', 'Liquid Penetrant (PT)', 'Líquidos Penetrantes (PT)'), tag: 'PT' },
+    { id: 'MT', label: t('Partículas Magnéticas (MT)', 'Magnetic Particle (MT)', 'Partículas Magnéticas (MT)'), tag: 'MT' },
+    { id: 'UT', label: t('Ultrassom Convencional (UT)', 'Conventional Ultrasonic (UT)', 'Ultrasonido Convencional (UT)'), tag: 'UT' },
+    { id: 'RT', label: t('Radiografia Industrial (RT)', 'Industrial Radiography (RT)', 'Radiografía Industrial (RT)'), tag: 'RT' },
+    { id: 'ET', label: t('Correntes Parasitas (ET)', 'Eddy Current (ET)', 'Corrientes Inducidas (ET)'), tag: 'ET' },
+    { id: 'LT', label: t('Estanqueidade (LT)', 'Leak Testing (LT)', 'Estanqueidad (LT)'), tag: 'LT' },
+    { id: 'LT_VACUO', label: t('Estanqueidade Vácuo (LT)', 'Vacuum Box Leak (LT)', 'Estanqueidad Vacío (LT)'), tag: 'LV' },
     // Avançado (8)
-    { id: 'PAUT', label: 'Ultrassom Phased Array (PAUT)', tag: 'PAUT' },
+    { id: 'PAUT', label: t('Ultrassom Phased Array (PAUT)', 'Phased Array Ultrasonic (PAUT)', 'Ultrasonido Phased Array (PAUT)'), tag: 'PAUT' },
     { id: 'TOFD', label: 'ToFD', tag: 'TOFD' },
-    { id: 'CRDR', label: 'Radiografia Digital (CR/DR)', tag: 'CR/DR' },
+    { id: 'CRDR', label: t('Radiografia Digital (CR/DR)', 'Digital Radiography (CR/DR)', 'Radiografía Digital (CR/DR)'), tag: 'CR/DR' },
     { id: 'ECA', label: 'Eddy Current Array (ECA)', tag: 'ECA' },
-    { id: 'EA', label: 'Emissão Acústica (EA)', tag: 'EA' },
-    { id: 'IRT', label: 'Termografia (IRT)', tag: 'IRT' },
+    { id: 'EA', label: t('Emissão Acústica (EA)', 'Acoustic Emission (AE)', 'Emisión Acústica (EA)'), tag: 'EA' },
+    { id: 'IRT', label: t('Termografia (IRT)', 'Thermography (IRT)', 'Termografía (IRT)'), tag: 'IRT' },
     { id: 'ACFM', label: 'ACFM', tag: 'ACFM' },
     { id: 'TFM', label: 'TFM / FMC', tag: 'TFM' },
     // Módulo de Obras (Plano Empresas) - acessível apenas dentro de uma obra selecionada
-    { id: 'OBRA_CONTEXTO', label: 'Obra Atual', tag: 'OBR' },
-    ...(profile?.role === 'admin' ? [{ id: 'EQUIPE', label: 'Equipe', tag: 'EQP' }] : []),
+    { id: 'OBRA_CONTEXTO', label: t('Obra Atual', 'Current Project', 'Obra Actual'), tag: 'OBR' },
+    ...(profile?.role === 'admin' ? [{ id: 'EQUIPE', label: t('Equipe', 'Team', 'Equipo'), tag: 'EQP' }] : []),
     ...(profile?.role === 'admin' || profile?.role === 'supervisor' ? [
-      { id: 'APARELHOS', label: 'Aparelhos', tag: 'APA' },
-      { id: 'PROCEDIMENTOS', label: 'Procedimentos', tag: 'PRO' },
-      { id: 'VENCIMENTOS', label: 'Vencimentos', tag: 'VEN' },
-      { id: 'ACERVO', label: 'Acervo e auditoria', tag: 'ACV' },
+      { id: 'APARELHOS', label: t('Aparelhos', 'Instruments', 'Equipos'), tag: 'APA' },
+      { id: 'PROCEDIMENTOS', label: t('Procedimentos', 'Procedures', 'Procedimientos'), tag: 'PRO' },
+      { id: 'VENCIMENTOS', label: t('Vencimentos', 'Expiry Dates', 'Vencimientos'), tag: 'VEN' },
+      { id: 'ACERVO', label: t('Acervo e auditoria', 'Archive and audit', 'Archivo y auditoría'), tag: 'ACV' },
     ] : []),
   ]
   // Na tela Obras (porta de entrada) não aparecem os métodos: eles ficam no painel da obra
@@ -381,7 +383,7 @@ function AppContent() {
   if (verificandoSessao && !emRecuperacao) {
     return (
       <div role="status" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-base)', color: 'var(--text-muted)', fontSize: '16px' }}>
-        Carregando...
+        {t('Carregando...', 'Loading...', 'Cargando...')}
       </div>
     )
   }
@@ -435,7 +437,7 @@ function AppContent() {
           <button
             type="button"
             onClick={() => handleNavScroll('left')}
-            title="Rolar abas para a esquerda"
+            title={t('Rolar abas para a esquerda', 'Scroll tabs left', 'Desplazar pestañas a la izquierda')}
             style={{
               flexShrink: 0,
               width: '28px',
@@ -523,7 +525,7 @@ function AppContent() {
           <button
             type="button"
             onClick={() => handleNavScroll('right')}
-            title="Rolar abas para a direita"
+            title={t('Rolar abas para a direita', 'Scroll tabs right', 'Desplazar pestañas a la derecha')}
             style={{
               flexShrink: 0,
               width: '28px',
@@ -550,8 +552,8 @@ function AppContent() {
       {/* ÁREA PRINCIPAL DO APP */}
       {diasRestantes !== null && currentPage !== 'CONTRATAR' && (
         <div className="teste-aviso" role={testeEncerrado ? 'alert' : 'status'}>
-          <span>{testeEncerrado ? 'Sua conta está sem plano ativo. Seus dados continuam guardados.' : `Teste grátis: ${diasRestantes === 1 ? 'falta 1 dia' : `faltam ${diasRestantes} dias`}.`}</span>
-          <button type="button" className="lf-botao" onClick={() => setCurrentPage('CONTRATAR')}>Contratar plano</button>
+          <span>{testeEncerrado ? t('Sua conta está sem plano ativo. Seus dados continuam guardados.', 'Your account has no active plan. Your data remains stored.', 'Su cuenta no tiene un plan activo. Sus datos siguen guardados.') : diasRestantes === 1 ? t('Teste grátis: falta 1 dia.', 'Free trial: 1 day left.', 'Prueba gratis: falta 1 día.') : t(`Teste grátis: faltam ${diasRestantes} dias.`, `Free trial: ${diasRestantes} days left.`, `Prueba gratis: faltan ${diasRestantes} días.`)}</span>
+          <button type="button" className="lf-botao" onClick={() => setCurrentPage('CONTRATAR')}>{t('Contratar plano', 'Subscribe to a plan', 'Contratar plan')}</button>
         </div>
       )}
 

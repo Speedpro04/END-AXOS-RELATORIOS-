@@ -32,6 +32,8 @@ export interface InspectionReport {
   quantidadeInspecionada?: number
   quantidadeAprovada?: number
   quantidadeReprovada?: number
+  // Idioma do PDF oficial; congelado na emissão junto com o laudo (sem valor: português)
+  pdfLanguage?: 'pt' | 'en' | 'es'
 }
 
 export const METHOD_LABELS: Record<ENDMethod, { label: string; full: string; code: string }> = {

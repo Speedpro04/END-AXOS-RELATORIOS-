@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { t } from '../../i18n'
 
 export interface CroquiMark {
   id: string
@@ -74,9 +75,9 @@ export const Croqui: React.FC<CroquiProps> = ({ marks, onChange }) => {
     ctx.setLineDash([])
 
     ctx.fillStyle = mutColor
-    ctx.fillText('Superfície A', 50, 78)
-    ctx.fillText('Superfície B', 480, 78)
-    ctx.fillText('Junta soldada (chanfro em V)', 200, 222)
+    ctx.fillText(t('Superfície A', 'Surface A', 'Superficie A'), 50, 78)
+    ctx.fillText(t('Superfície B', 'Surface B', 'Superficie B'), 480, 78)
+    ctx.fillText(t('Junta soldada (chanfro em V)', 'Welded joint (V-groove)', 'Junta soldada (bisel en V)'), 200, 222)
 
     // Traços do lápis
     ctx.lineCap = 'round'
@@ -168,7 +169,7 @@ export const Croqui: React.FC<CroquiProps> = ({ marks, onChange }) => {
             cursor: 'pointer',
           }}
         >
-          Marcar Indicação
+          {t('Marcar Indicação', 'Mark Indication', 'Marcar Indicación')}
         </button>
         <button
           type="button"
@@ -184,7 +185,7 @@ export const Croqui: React.FC<CroquiProps> = ({ marks, onChange }) => {
             cursor: 'pointer',
           }}
         >
-          Lápis
+          {t('Lápis', 'Pencil', 'Lápiz')}
         </button>
         <button
           type="button"
@@ -199,7 +200,7 @@ export const Croqui: React.FC<CroquiProps> = ({ marks, onChange }) => {
             cursor: 'pointer',
           }}
         >
-          Limpar Traços
+          {t('Limpar Traços', 'Clear Strokes', 'Borrar Trazos')}
         </button>
       </div>
       <canvas
@@ -209,10 +210,10 @@ export const Croqui: React.FC<CroquiProps> = ({ marks, onChange }) => {
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         style={{ width: '100%', height: 'auto', display: 'block', border: '1px solid var(--border)', touchAction: 'none', cursor: 'crosshair' }}
-        aria-label="Croqui da junta com as indicações marcadas"
+        aria-label={t('Croqui da junta com as indicações marcadas', 'Joint sketch with the indications marked', 'Croquis de la junta con las indicaciones marcadas')}
       />
       <p style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '8px 12px', margin: 0 }}>
-        Toque no croqui para marcar uma indicação. Ela entra na tabela com o mesmo número.
+        {t('Toque no croqui para marcar uma indicação. Ela entra na tabela com o mesmo número.', 'Tap the sketch to mark an indication. It goes into the table with the same number.', 'Toque el croquis para marcar una indicación. Entra en la tabla con el mismo número.')}
       </p>
     </div>
   )

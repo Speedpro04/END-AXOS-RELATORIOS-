@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { API_BASE_URL } from '../config'
 import { enviarArquivo, mensagemArquivo } from './cadastrosTecnicos'
+import { t } from '../i18n'
 
 // Portaria 62, Fases 3 a 5: pacotes, exportação do acervo, conferência de integridade
 // e validação do cliente (PLH) registrada pela empresa de END.
@@ -27,27 +28,27 @@ export interface ValidacaoCliente {
 }
 
 export const PROBLEMAS: Record<string, string> = {
-  selo_faltando: 'falta um selo na corrente',
+  selo_faltando: t('falta um selo na corrente', 'a seal is missing in the chain', 'falta un sello en la cadena'),
   corrente_quebrada: 'corrente quebrada',
   selo_alterado: 'selo alterado',
-  conteudo_alterado: 'conteúdo do laudo diferente do registrado na emissão',
-  pdf_alterado: 'registro do PDF diferente do selo',
-  sem_selo: 'PDF oficial sem selo',
-  arquivo_pdf_alterado: 'arquivo do PDF oficial diferente do original',
-  arquivo_pdf_ausente: 'arquivo do PDF oficial não encontrado',
+  conteudo_alterado: t('conteúdo do laudo diferente do registrado na emissão', 'report content differs from what was recorded at issue', 'contenido del informe distinto del registrado en la emisión'),
+  pdf_alterado: t('registro do PDF diferente do selo', 'PDF record differs from the seal', 'registro del PDF distinto del sello'),
+  sem_selo: t('PDF oficial sem selo', 'official PDF without a seal', 'PDF oficial sin sello'),
+  arquivo_pdf_alterado: t('arquivo do PDF oficial diferente do original', 'official PDF file differs from the original', 'archivo del PDF oficial distinto del original'),
+  arquivo_pdf_ausente: t('arquivo do PDF oficial não encontrado', 'official PDF file not found', 'archivo del PDF oficial no encontrado'),
 }
 
 /** Baixa um arquivo gerado pela API (o nome vem do servidor). */
 async function baixarDaApi(caminho: string, nomePadrao: string): Promise<Resposta> {
-  if (!navigator.onLine) return { ok: false, mensagem: 'Sem internet. Conecte e tente de novo.' }
+  if (!navigator.onLine) return { ok: false, mensagem: t('Sem internet. Conecte e tente de novo.', 'No internet. Connect and try again.', 'Sin internet. Conéctese e intente de nuevo.') }
   const { data: sessao } = await supabase.auth.getSession()
   const token = sessao.session?.access_token
-  if (!token) return { ok: false, mensagem: 'Sua sessão expirou. Entre de novo.' }
+  if (!token) return { ok: false, mensagem: t('Sua sessão expirou. Entre de novo.', 'Your session expired. Sign in again.', 'Su sesión venció. Ingrese de nuevo.') }
   try {
     const resposta = await fetch(`${API_BASE_URL}${caminho}`, { headers: { Authorization: `Bearer ${token}` } })
     if (!resposta.ok) {
       const corpo = await resposta.json().catch(() => ({}))
-      return { ok: false, mensagem: String(corpo.detail ?? 'Não foi possível gerar o arquivo. Tente de novo.') }
+      return { ok: false, mensagem: String(corpo.detail ?? t('Não foi possível gerar o arquivo. Tente de novo.', 'Could not generate the file. Please try again.', 'No fue posible generar el archivo. Intente de nuevo.')) }
     }
     const nome = /filename="?([^";]+)"?/.exec(resposta.headers.get('Content-Disposition') ?? '')?.[1] ?? nomePadrao
     const url = URL.createObjectURL(await resposta.blob())
@@ -60,7 +61,7 @@ async function baixarDaApi(caminho: string, nomePadrao: string): Promise<Respost
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
     return { ok: true, mensagem: `Arquivo baixado: ${nome}.` }
   } catch {
-    return { ok: false, mensagem: 'Sem conexão com o servidor. Tente de novo.' }
+    return { ok: false, mensagem: t('Sem conexão com o servidor. Tente de novo.', 'No connection to the server. Please try again.', 'Sin conexión con el servidor. Intente de nuevo.') }
   }
 }
 
@@ -70,19 +71,19 @@ export const exportarAcervo = () => baixarDaApi('/api/acervo/exportar', 'acervo-
 
 /** Confere agora os códigos, a corrente e os arquivos dos PDFs (administrador). */
 export async function conferirAgora(): Promise<Resposta> {
-  if (!navigator.onLine) return { ok: false, mensagem: 'Sem internet. Conecte e tente de novo.' }
+  if (!navigator.onLine) return { ok: false, mensagem: t('Sem internet. Conecte e tente de novo.', 'No internet. Connect and try again.', 'Sin internet. Conéctese e intente de nuevo.') }
   const { data: sessao } = await supabase.auth.getSession()
   const token = sessao.session?.access_token
-  if (!token) return { ok: false, mensagem: 'Sua sessão expirou. Entre de novo.' }
+  if (!token) return { ok: false, mensagem: t('Sua sessão expirou. Entre de novo.', 'Your session expired. Sign in again.', 'Su sesión venció. Ingrese de nuevo.') }
   try {
     const resposta = await fetch(`${API_BASE_URL}/api/acervo/conferir`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
     const corpo = await resposta.json().catch(() => ({}))
-    if (!resposta.ok) return { ok: false, mensagem: String(corpo.detail ?? 'Não foi possível conferir agora. Tente de novo.') }
+    if (!resposta.ok) return { ok: false, mensagem: String(corpo.detail ?? t('Não foi possível conferir agora. Tente de novo.', 'Could not check now. Please try again.', 'No fue posible verificar ahora. Intente de nuevo.')) }
     return corpo.ok
-      ? { ok: true, mensagem: 'Conferência concluída: tudo confere.' }
-      : { ok: false, mensagem: 'Conferência concluída com problemas. Veja a lista abaixo e fale com o suporte.' }
+      ? { ok: true, mensagem: t('Conferência concluída: tudo confere.', 'Check completed: everything matches.', 'Verificación concluida: todo coincide.') }
+      : { ok: false, mensagem: t('Conferência concluída com problemas. Veja a lista abaixo e fale com o suporte.', 'Check completed with problems. See the list below and contact support.', 'Verificación concluida con problemas. Vea la lista abajo y hable con soporte.') }
   } catch {
-    return { ok: false, mensagem: 'Sem conexão com o servidor. Tente de novo.' }
+    return { ok: false, mensagem: t('Sem conexão com o servidor. Tente de novo.', 'No connection to the server. Please try again.', 'Sin conexión con el servidor. Intente de nuevo.') }
   }
 }
 
@@ -104,10 +105,10 @@ export async function validacoesDoLaudo(reportIds: string[]): Promise<ValidacaoC
 }
 
 export async function registrarValidacao(tenantId: string, reportId: string, nome: string, data: string, arquivo: File | null): Promise<Resposta> {
-  if (nome.trim().length < 3) return { ok: false, mensagem: 'Escreva o nome do engenheiro do cliente.' }
-  if (!data) return { ok: false, mensagem: 'Informe a data da validação.' }
-  if (!arquivo) return { ok: false, mensagem: 'Anexe a evidência (o e-mail ou o documento do cliente, em PDF, JPG ou PNG).' }
-  if (!navigator.onLine) return { ok: false, mensagem: 'Sem internet. Conecte e tente de novo.' }
+  if (nome.trim().length < 3) return { ok: false, mensagem: t('Escreva o nome do engenheiro do cliente.', 'Write the client engineer’s name.', 'Escriba el nombre del ingeniero del cliente.') }
+  if (!data) return { ok: false, mensagem: t('Informe a data da validação.', 'Enter the validation date.', 'Informe la fecha de la validación.') }
+  if (!arquivo) return { ok: false, mensagem: t('Anexe a evidência (o e-mail ou o documento do cliente, em PDF, JPG ou PNG).', 'Attach the evidence (the client’s email or document, as PDF, JPG or PNG).', 'Adjunte la evidencia (el correo o el documento del cliente, en PDF, JPG o PNG).') }
+  if (!navigator.onLine) return { ok: false, mensagem: t('Sem internet. Conecte e tente de novo.', 'No internet. Connect and try again.', 'Sin internet. Conéctese e intente de nuevo.') }
   try {
     const enviado = await enviarArquivo(tenantId, 'validacoes', arquivo)
     const { error } = await supabase.from('report_client_validations').insert({
@@ -115,12 +116,12 @@ export async function registrarValidacao(tenantId: string, reportId: string, nom
       evidence_path: enviado.file_path, evidence_sha256: enviado.file_sha256,
     })
     if (error) throw error
-    return { ok: true, mensagem: 'Validação do cliente registrada.' }
+    return { ok: true, mensagem: t('Validação do cliente registrada.', 'Client validation recorded.', 'Validación del cliente registrada.') }
   } catch (err) {
     const m = (err as { message?: string })?.message ?? ''
-    if (m.includes('CLIENT_VALIDATION_DATE')) return { ok: false, mensagem: 'A data da validação fica entre a emissão do laudo e hoje.' }
-    if (m.includes('CLIENT_VALIDATION_NOT_ISSUED')) return { ok: false, mensagem: 'Só laudo emitido recebe a validação do cliente.' }
-    if (m.includes('row-level security')) return { ok: false, mensagem: 'Só o supervisor e o administrador registram a validação.' }
-    return { ok: false, mensagem: mensagemArquivo(err) ?? 'Não foi possível registrar a validação. Tente de novo.' }
+    if (m.includes('CLIENT_VALIDATION_DATE')) return { ok: false, mensagem: t('A data da validação fica entre a emissão do laudo e hoje.', 'The validation date must be between the report issue date and today.', 'La fecha de la validación queda entre la emisión del informe y hoy.') }
+    if (m.includes('CLIENT_VALIDATION_NOT_ISSUED')) return { ok: false, mensagem: t('Só laudo emitido recebe a validação do cliente.', 'Only an issued report can receive client validation.', 'Solo un informe emitido recibe la validación del cliente.') }
+    if (m.includes('row-level security')) return { ok: false, mensagem: t('Só o supervisor e o administrador registram a validação.', 'Only the supervisor and administrator record the validation.', 'Solo el supervisor y el administrador registran la validación.') }
+    return { ok: false, mensagem: mensagemArquivo(err) ?? t('Não foi possível registrar a validação. Tente de novo.', 'Could not record the validation. Please try again.', 'No fue posible registrar la validación. Intente de nuevo.') }
   }
 }

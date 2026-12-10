@@ -30,6 +30,7 @@ import type { InspectionReport, ReportStatus } from '../types/inspection';
 import type { ObraEscopoLinha, ObraEscopoRevisao } from '../types/obra';
 import type { Client, Site, WorkOrder } from '../types/os';
 import type { LocalReport, OutboxItem, ServerStatus, SyncBatchResult, SyncItemResult, SyncState } from '../types/sync';
+import { t } from '../i18n'
 
 const BATCH_SIZE = 20;
 const BACKOFF_DELAYS_MS = [15_000, 30_000, 60_000, 120_000, 300_000]; // 15s, 30s, 1m, 2m, 5m
@@ -258,7 +259,7 @@ class SyncManager {
   async syncNow(): Promise<SyncBatchResult | null> {
     if (this.syncLock) return null;
     if (!this.state.isOnline) {
-      this.setState({ lastError: 'Offline: sincronização só ocorre com conexão ativa' });
+      this.setState({ lastError: t('Offline: sincronização só ocorre com conexão ativa', 'Offline: sync only happens with an active connection', 'Sin conexión: la sincronización solo ocurre con conexión activa') });
       return null;
     }
 
@@ -289,7 +290,7 @@ class SyncManager {
       this.setState({
         isSyncing: false,
         pendingCount: await this.contarPendentes(),
-        lastError: 'Servidor indisponível. Nova tentativa será feita.',
+        lastError: t('Servidor indisponível. Nova tentativa será feita.', 'Server unavailable. It will try again.', 'Servidor no disponible. Se intentará de nuevo.'),
         canRetry: true,
       });
       return null;
@@ -330,7 +331,7 @@ class SyncManager {
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ items: sent.map((s) => s.payload) }),
         });
-        if (!response.ok) throw new Error(`Resposta ${response.status} do servidor`);
+        if (!response.ok) throw new Error(t(`Resposta ${response.status} do servidor`, `Server response ${response.status}`, `Respuesta ${response.status} del servidor`));
       } catch (err) {
         for (const { item } of sent) {
           const attempts = item.attempts + 1;
@@ -376,7 +377,7 @@ class SyncManager {
     }
 
     const errorCode = res.error_code ?? 'UNKNOWN';
-    const message = res.message ?? 'Erro ao sincronizar';
+    const message = res.message ?? t('Erro ao sincronizar', 'Sync error', 'Error al sincronizar');
     const attempts = item.attempts + 1;
     await db.outbox.update(item.id, {
       attempts,

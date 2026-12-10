@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Search, RefreshCw } from 'lucide-react'
 import type { ObraEscopoLinha, ObraEscopoUnidade } from '../../types/obra'
 import { useAuth } from '../../contexts/AuthContext'
+import { t } from '../../i18n'
 
 interface ObraEscopoVinculoProps {
   linhaId: string | null
@@ -52,8 +53,8 @@ export const ObraEscopoVinculo: React.FC<ObraEscopoVinculoProps> = ({
 
   const unidadeLabel = (u: string) => {
     const map: Record<string, string> = {
-      junta: 'Junta', ponto_medicao: 'Ponto de medição', peca: 'Peça',
-      metro_linear: 'Metro linear', m2: 'm²', filme: 'Filme', equipamento: 'Equipamento',
+      junta: t('Junta', 'Joint', 'Junta'), ponto_medicao: t('Ponto de medição', 'Measurement point', 'Punto de medición'), peca: t('Peça', 'Part', 'Pieza'),
+      metro_linear: t('Metro linear', 'Linear meter', 'Metro lineal'), m2: 'm²', filme: t('Filme', 'Film', 'Película'), equipamento: t('Equipamento', 'Equipment', 'Equipo'),
     }
     return map[u] || u
   }
@@ -64,7 +65,7 @@ export const ObraEscopoVinculo: React.FC<ObraEscopoVinculoProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Search size={14} strokeWidth={1.75} aria-hidden='true' />
           <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Escopo da obra (vínculo com laudo)
+            {t('Escopo da obra (vínculo com laudo)', 'Project scope (link to report)', 'Alcance de la obra (vínculo con el informe)')}
           </span>
         </div>
         {siteId && (
@@ -87,7 +88,7 @@ export const ObraEscopoVinculo: React.FC<ObraEscopoVinculoProps> = ({
 
       <div className="campos-vinculo">
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Linha de escopo</label>
+          <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Linha de escopo', 'Scope line', 'Línea de alcance')}</label>
           <select
             value={linhaId || ''}
             onChange={(e) => {
@@ -100,7 +101,7 @@ export const ObraEscopoVinculo: React.FC<ObraEscopoVinculoProps> = ({
               background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px',
             }}
           >
-            <option value="">Selecione a linha de escopo</option>
+            <option value="">{t('Selecione a linha de escopo', 'Select the scope line', 'Seleccione la línea de alcance')}</option>
             {linhas.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.method} • {l.quantidade_prevista} {unidadeLabel(l.unidade)} {l.referencia_tag ? `(${l.referencia_tag})` : ''}
@@ -117,7 +118,7 @@ export const ObraEscopoVinculo: React.FC<ObraEscopoVinculoProps> = ({
         {/* As 3 quantidades dividem a linha de baixo e encolhem junto com a coluna */}
         <div className="campos-vinculo-qtd">
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
-          <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Qtde inspecionada</label>
+          <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Qtde inspecionada', 'Inspected qty', 'Cant. inspeccionada')}</label>
           <input
             type="number"
             step="any"
@@ -133,7 +134,7 @@ export const ObraEscopoVinculo: React.FC<ObraEscopoVinculoProps> = ({
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
-          <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Qtde aprovada</label>
+          <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Qtde aprovada', 'Approved qty', 'Cant. aprobada')}</label>
           <input
             type="number"
             step="any"
@@ -149,7 +150,7 @@ export const ObraEscopoVinculo: React.FC<ObraEscopoVinculoProps> = ({
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
-          <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Qtde reprovada</label>
+          <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Qtde reprovada', 'Rejected qty', 'Cant. rechazada')}</label>
           <input
             type="number"
             step="any"
@@ -168,7 +169,7 @@ export const ObraEscopoVinculo: React.FC<ObraEscopoVinculoProps> = ({
 
       {linhaId && quantidadeInspecionada !== (quantidadeAprovada + quantidadeReprovada) && (
         <div style={{ marginTop: '8px', padding: '6px 10px', background: 'rgba(255, 107, 107, 0.1)', border: '1px solid var(--danger, #FF6B6B)', borderRadius: '5px', fontSize: '12px', color: 'var(--danger, #FF6B6B)' }}>
-          Quantidade aprovada + reprovada deve ser igual à inspecionada.
+          {t('Quantidade aprovada + reprovada deve ser igual à inspecionada.', 'Approved + rejected quantity must equal the inspected quantity.', 'La cantidad aprobada + rechazada debe ser igual a la inspeccionada.')}
         </div>
       )}
     </div>

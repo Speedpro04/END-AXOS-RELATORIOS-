@@ -6,16 +6,17 @@ import { supabase } from '../lib/supabase'
 import { arquivoJaExiste, calcularSha256 } from './anexos'
 import { db } from './dbDexie'
 import type { ENDMethod } from '../types/inspection'
+import { LOCALE, t } from '../i18n'
 
 const BUCKET = 'documentos-empresa'
 
 export type SituacaoAparelho = 'em_uso' | 'em_calibracao' | 'nao_confiavel' | 'fora_de_uso'
 
 export const NOME_SITUACAO: Record<SituacaoAparelho, string> = {
-  em_uso: 'Em uso',
-  em_calibracao: 'Em calibração',
-  nao_confiavel: 'Não confiável',
-  fora_de_uso: 'Fora de uso',
+  em_uso: t('Em uso', 'In use', 'En uso'),
+  em_calibracao: t('Em calibração', 'Under calibration', 'En calibración'),
+  nao_confiavel: t('Não confiável', 'Unreliable', 'No confiable'),
+  fora_de_uso: t('Fora de uso', 'Out of use', 'Fuera de uso'),
 }
 
 export interface Aparelho {
@@ -69,21 +70,21 @@ const COLUNAS_APARELHO = 'id, name, kind, patrimonio, manufacturer, model, seria
 export function mensagemCadastro(err: unknown, padrao: string): string {
   const e = err as { message?: string; code?: string }
   const m = e?.message ?? ''
-  if (e?.code === '23505') return 'Já existe um cadastro com esses dados (patrimônio, ou código e revisão).'
-  if (e?.code === '23503') return 'Este registro já foi usado e fica guardado no histórico.'
-  if (m.includes('RECORD_IMMUTABLE')) return 'Este registro é evidência e não pode ser alterado nem apagado. Cadastre um novo.'
-  if (m.includes('CALIBRATION_FROM_HISTORY')) return 'A calibração muda só cadastrando uma nova calibração.'
-  if (m.includes('PROCEDURE_PREVIOUS_INVALID')) return 'A revisão nova precisa ter o mesmo código e o mesmo método da anterior.'
-  if (m.includes('QUALIFICATION_RENEWAL_INVALID')) return 'A renovação precisa ser da mesma pessoa e do mesmo método.'
-  if (m.includes('VISION_EXAM_FUTURE')) return 'A data do exame não pode ser futura.'
-  if (m.includes('IMPACT_ANALYSIS_REQUIRED')) return 'Para marcar como não confiável, use "Marcar como não confiável" e preencha a análise de impacto.'
-  if (m.includes('IMPACT_ANALYSIS_PENDING')) return 'Ainda há laudo da análise de impacto sem decisão. Decida todos antes de mudar a situação do aparelho.'
-  if (m.includes('IMPACT_ANALYSIS_OPEN')) return 'Este aparelho já está marcado como não confiável.'
-  if (m.includes('IMPACT_PERIOD_INVALID')) return 'O período não pode terminar depois de hoje.'
-  if (m.includes('IMPACT_REPORT_INVALID')) return 'Este laudo já tem decisão ou não está mais na análise. Atualize a tela.'
-  if (m.includes('REVISION_ALREADY_OPEN')) return 'Este laudo já tem uma revisão em andamento. Conclua a revisão e registre a decisão depois.'
-  if (e?.code === '23514') return 'Escreva pelo menos 10 letras no motivo ou na justificativa, e confira as datas.'
-  if (m.includes('row-level security')) return 'Só o administrador e o supervisor fazem este cadastro.'
+  if (e?.code === '23505') return t('Já existe um cadastro com esses dados (patrimônio, ou código e revisão).', 'A record with this data already exists (asset number, or code and revision).', 'Ya existe un registro con esos datos (número de activo, o código y revisión).')
+  if (e?.code === '23503') return t('Este registro já foi usado e fica guardado no histórico.', 'This record was already used and is kept in the history.', 'Este registro ya fue usado y queda guardado en el historial.')
+  if (m.includes('RECORD_IMMUTABLE')) return t('Este registro é evidência e não pode ser alterado nem apagado. Cadastre um novo.', 'This record is evidence and cannot be changed or deleted. Register a new one.', 'Este registro es evidencia y no puede modificarse ni borrarse. Registre uno nuevo.')
+  if (m.includes('CALIBRATION_FROM_HISTORY')) return t('A calibração muda só cadastrando uma nova calibração.', 'A calibration only changes by registering a new calibration.', 'La calibración solo cambia registrando una nueva calibración.')
+  if (m.includes('PROCEDURE_PREVIOUS_INVALID')) return t('A revisão nova precisa ter o mesmo código e o mesmo método da anterior.', 'The new revision must have the same code and method as the previous one.', 'La nueva revisión debe tener el mismo código y el mismo método que la anterior.')
+  if (m.includes('QUALIFICATION_RENEWAL_INVALID')) return t('A renovação precisa ser da mesma pessoa e do mesmo método.', 'The renewal must be for the same person and method.', 'La renovación debe ser de la misma persona y del mismo método.')
+  if (m.includes('VISION_EXAM_FUTURE')) return t('A data do exame não pode ser futura.', 'The exam date cannot be in the future.', 'La fecha del examen no puede ser futura.')
+  if (m.includes('IMPACT_ANALYSIS_REQUIRED')) return t('Para marcar como não confiável, use "Marcar como não confiável" e preencha a análise de impacto.', 'To mark as unreliable, use "Mark as unreliable" and fill in the impact analysis.', 'Para marcar como no confiable, use "Marcar como no confiable" y complete el análisis de impacto.')
+  if (m.includes('IMPACT_ANALYSIS_PENDING')) return t('Ainda há laudo da análise de impacto sem decisão. Decida todos antes de mudar a situação do aparelho.', 'There are still reports in the impact analysis without a decision. Decide all of them before changing the instrument status.', 'Todavía hay informes del análisis de impacto sin decisión. Decida todos antes de cambiar la situación del equipo.')
+  if (m.includes('IMPACT_ANALYSIS_OPEN')) return t('Este aparelho já está marcado como não confiável.', 'This instrument is already marked as unreliable.', 'Este equipo ya está marcado como no confiable.')
+  if (m.includes('IMPACT_PERIOD_INVALID')) return t('O período não pode terminar depois de hoje.', 'The period cannot end after today.', 'El período no puede terminar después de hoy.')
+  if (m.includes('IMPACT_REPORT_INVALID')) return t('Este laudo já tem decisão ou não está mais na análise. Atualize a tela.', 'This report already has a decision or is no longer in the analysis. Refresh the screen.', 'Este informe ya tiene decisión o ya no está en el análisis. Actualice la pantalla.')
+  if (m.includes('REVISION_ALREADY_OPEN')) return t('Este laudo já tem uma revisão em andamento. Conclua a revisão e registre a decisão depois.', 'This report already has a revision in progress. Finish the revision and record the decision afterwards.', 'Este informe ya tiene una revisión en curso. Concluya la revisión y registre la decisión después.')
+  if (e?.code === '23514') return t('Escreva pelo menos 10 letras no motivo ou na justificativa, e confira as datas.', 'Write at least 10 letters in the reason or justification, and check the dates.', 'Escriba al menos 10 letras en el motivo o la justificación, y revise las fechas.')
+  if (m.includes('row-level security')) return t('Só o administrador e o supervisor fazem este cadastro.', 'Only the administrator and supervisor can register this.', 'Solo el administrador y el supervisor hacen este registro.')
   return padrao
 }
 
@@ -107,8 +108,8 @@ export async function enviarArquivo(tenantId: string, pasta: 'calibracoes' | 'pr
 
 export function mensagemArquivo(err: unknown): string | null {
   const m = (err as { message?: string })?.message
-  if (m === 'ARQUIVO_TIPO') return 'Envie o arquivo em PDF, JPG ou PNG.'
-  if (m === 'ARQUIVO_GRANDE') return 'O arquivo passa de 15 MB.'
+  if (m === 'ARQUIVO_TIPO') return t('Envie o arquivo em PDF, JPG ou PNG.', 'Upload the file as PDF, JPG or PNG.', 'Envíe el archivo en PDF, JPG o PNG.')
+  if (m === 'ARQUIVO_GRANDE') return t('O arquivo passa de 15 MB.', 'The file exceeds 15 MB.', 'El archivo supera los 15 MB.')
   return null
 }
 
@@ -337,16 +338,17 @@ export async function decidirLaudo(tenantId: string, analysisId: string, reportI
 
 // ── Datas ──
 
-export const dataDoDia = (aaaammdd: string) => aaaammdd.split('-').reverse().join('/')
+export const dataDoDia = (aaaammdd: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(aaaammdd) ? new Date(`${aaaammdd}T00:00:00Z`).toLocaleDateString(LOCALE, { timeZone: 'UTC' }) : aaaammdd
 /** Dias corridos de hoje (no fuso do aparelho) até a data: 0 = hoje, negativo = já passou. */
 export const diasAte = (aaaammdd: string) =>
   Math.round((Date.parse(`${aaaammdd}T00:00:00Z`) - Date.parse(`${new Date().toLocaleDateString('sv-SE')}T00:00:00Z`)) / 86_400_000)
 
 /** "Vale até 10/03/2027", "Venceu em ...", "Vence em 12 dias (...)". */
 export function situacaoValidade(aaaammdd: string | null): { texto: string; vencida: boolean; perto: boolean } {
-  if (!aaaammdd) return { texto: 'Sem registro', vencida: true, perto: false }
+  if (!aaaammdd) return { texto: t('Sem registro', 'Not recorded', 'Sin registro'), vencida: true, perto: false }
   const dias = diasAte(aaaammdd)
-  if (dias < 0) return { texto: `Venceu em ${dataDoDia(aaaammdd)}`, vencida: true, perto: false }
-  if (dias <= 30) return { texto: `Vence em ${dias} ${dias === 1 ? 'dia' : 'dias'} (${dataDoDia(aaaammdd)})`, vencida: false, perto: true }
-  return { texto: `Vale até ${dataDoDia(aaaammdd)}`, vencida: false, perto: false }
+  if (dias < 0) return { texto: t(`Venceu em ${dataDoDia(aaaammdd)}`, `Expired on ${dataDoDia(aaaammdd)}`, `Venció el ${dataDoDia(aaaammdd)}`), vencida: true, perto: false }
+  if (dias <= 30) return { texto: (dias === 1 ? t(`Vence em 1 dia (${dataDoDia(aaaammdd)})`, `Expires in 1 day (${dataDoDia(aaaammdd)})`, `Vence en 1 día (${dataDoDia(aaaammdd)})`) : t(`Vence em ${dias} dias (${dataDoDia(aaaammdd)})`, `Expires in ${dias} days (${dataDoDia(aaaammdd)})`, `Vence en ${dias} días (${dataDoDia(aaaammdd)})`)), vencida: false, perto: true }
+  return { texto: t(`Vale até ${dataDoDia(aaaammdd)}`, `Valid until ${dataDoDia(aaaammdd)}`, `Vale hasta ${dataDoDia(aaaammdd)}`), vencida: false, perto: false }
 }

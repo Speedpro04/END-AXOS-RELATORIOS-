@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react'
+import { termo } from '../termos'
 import { MoreHorizontal, FileText, Edit2, RefreshCw, History } from 'lucide-react'
 import { METHOD_LABELS, type InspectionReport, type ReportStatus } from '../types/inspection'
 import { ESTILO_TECNICO, htmlTecnico } from '../utils/impressaoLaudo'
 import { baixarPdfOficial } from '../services/fluxoLaudo'
+import { LOCALE, t } from '../i18n'
 
 const AZUL_DESTAQUE = 'var(--card-met-azul, #2FB8D6)'
 
@@ -78,13 +80,13 @@ export const InspectionTable: React.FC<InspectionTableProps> = ({
   const renderStatusBadge = (status: ReportStatus) => {
     switch (status) {
       case 'issued':
-        return selo('var(--card-met-azul, #2FB8D6)', 'rgba(47, 184, 214, 0.12)', 'Emitido')
+        return selo('var(--card-met-azul, #2FB8D6)', 'rgba(47, 184, 214, 0.12)', t('Emitido', 'Issued', 'Emitido'))
       case 'devolvido':
-        return selo('var(--danger, #FF6B6B)', 'rgba(255, 107, 107, 0.1)', 'Devolvido')
+        return selo('var(--danger, #FF6B6B)', 'rgba(255, 107, 107, 0.1)', t('Devolvido', 'Returned', 'Devuelto'))
       case 'substituido':
-        return selo('var(--text-muted, #8A93A6)', 'transparent', 'Substituído')
+        return selo('var(--text-muted, #8A93A6)', 'transparent', t('Substituído', 'Replaced', 'Sustituido'))
       case 'cancelado':
-        return selo('var(--danger, #FF6B6B)', 'transparent', 'Cancelado')
+        return selo('var(--danger, #FF6B6B)', 'transparent', t('Cancelado', 'Canceled', 'Cancelado'))
       case 'aprovado':
         return (
           <span
@@ -98,7 +100,7 @@ export const InspectionTable: React.FC<InspectionTableProps> = ({
             }}
           >
             <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--ok, #3DDC97)' }} />
-            Aprovado
+            {t('Aprovado', 'Approved', 'Aprobado')}
           </span>
         )
       case 'enviado':
@@ -114,7 +116,7 @@ export const InspectionTable: React.FC<InspectionTableProps> = ({
             }}
           >
             <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--warn, #F5A524)' }} />
-            Em revisão
+            {t('Em revisão', 'Under review', 'En revisión')}
           </span>
         )
       case 'reprovado':
@@ -130,7 +132,7 @@ export const InspectionTable: React.FC<InspectionTableProps> = ({
             }}
           >
             <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--danger, #FF6B6B)' }} />
-            Não conforme
+            {t('Não conforme', 'Non-compliant', 'No conforme')}
           </span>
         )
       case 'rascunho':
@@ -147,7 +149,7 @@ export const InspectionTable: React.FC<InspectionTableProps> = ({
             }}
           >
             <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--text-muted)' }} />
-            Rascunho
+            {t('Rascunho', 'Draft', 'Borrador')}
           </span>
         )
     }
@@ -195,31 +197,31 @@ ${ESTILO_TECNICO}
 </style>
 </head>
 <body>
-${!emitido ? '<div class="watermark">PROVISÓRIO, SEM VALOR OFICIAL</div>' : ''}
+${!emitido ? `<div class="watermark">${t('PROVISÓRIO, SEM VALOR OFICIAL', 'PROVISIONAL, NO OFFICIAL VALUE', 'PROVISIONAL, SIN VALOR OFICIAL')}</div>` : ''}
 <div class="conteudo">
-  <h1>Laudo Técnico END</h1>
+  <h1>${t('Laudo Técnico END', 'Non-Destructive Testing Report', 'Informe Técnico END')}</h1>
   <div class="sub">
-    <strong>Número:</strong> ${escapeHtml(report.code)} &nbsp;|&nbsp;
-    <strong>Método:</strong> ${escapeHtml(report.method)} &nbsp;|&nbsp;
-    <strong>Status:</strong> ${escapeHtml(report.status)} &nbsp;|&nbsp;
-    <strong>Revisão:</strong> ${escapeHtml(String(report.technicalData?.revisao ?? '0'))}
+    <strong>${t('Número:', 'Number:', 'Número:')}</strong> ${escapeHtml(report.code)} &nbsp;|&nbsp;
+    <strong>${t('Método:', 'Method:', 'Método:')}</strong> ${escapeHtml(report.method)} &nbsp;|&nbsp;
+    <strong>${t('Status:', 'Status:', 'Estado:')}</strong> ${escapeHtml(report.status)} &nbsp;|&nbsp;
+    <strong>${t('Revisão:', 'Revision:', 'Revisión:')}</strong> ${escapeHtml(String(report.technicalData?.revisao ?? '0'))}
   </div>
   <table>
-    <tr><th style="width:30%">Campo</th><th>Valor</th></tr>
-    <tr><td>Código / Laudo</td><td>${escapeHtml(report.code)}</td></tr>
-    <tr><td>TAG / Equipamento</td><td>${escapeHtml(report.equipmentTag)}</td></tr>
-    <tr><td>Unidade / Área</td><td>${escapeHtml(report.unitArea)}</td></tr>
-    <tr><td>Data de Emissão</td><td>${escapeHtml(report.date)}</td></tr>
-    <tr><td>Inspetor</td><td>${escapeHtml(report.inspectorName)}</td></tr>
+    <tr><th style="width:30%">${t('Campo', 'Field', 'Campo')}</th><th>${t('Valor', 'Value', 'Valor')}</th></tr>
+    <tr><td>${t('Código / Laudo', 'Code / Report', 'Código / Informe')}</td><td>${escapeHtml(report.code)}</td></tr>
+    <tr><td>${t('TAG / Equipamento', 'Tag / Equipment', 'TAG / Equipo')}</td><td>${escapeHtml(report.equipmentTag)}</td></tr>
+    <tr><td>${t('Unidade / Área', 'Unit / Area', 'Unidad / Área')}</td><td>${escapeHtml(report.unitArea)}</td></tr>
+    <tr><td>${t('Data de Emissão', 'Issue Date', 'Fecha de Emisión')}</td><td>${escapeHtml(report.date)}</td></tr>
+    <tr><td>${t('Inspetor', 'Inspector', 'Inspector')}</td><td>${escapeHtml(report.inspectorName)}</td></tr>
     <tr><td>SNQC</td><td>${escapeHtml(report.inspectorSNQC)}</td></tr>
-    <tr><td>Norma / Procedimento</td><td>${escapeHtml(report.normProcedure)}</td></tr>
-    <tr><td>Critério de Aceitação</td><td>${escapeHtml(report.acceptanceCriteria)}</td></tr>
-    <tr><td>Título</td><td>${escapeHtml(report.title)}</td></tr>
-    <tr><td>Resumo</td><td>${escapeHtml(report.summary) || '—'}</td></tr>
+    <tr><td>${t('Norma / Procedimento', 'Standard / Procedure', 'Norma / Procedimiento')}</td><td>${escapeHtml(report.normProcedure)}</td></tr>
+    <tr><td>${t('Critério de Aceitação', 'Acceptance Criteria', 'Criterio de Aceptación')}</td><td>${escapeHtml(report.acceptanceCriteria)}</td></tr>
+    <tr><td>${t('Título', 'Title', 'Título')}</td><td>${escapeHtml(report.title)}</td></tr>
+    <tr><td>${t('Resumo', 'Summary', 'Resumen')}</td><td>${escapeHtml(report.summary) || '—'}</td></tr>
   </table>
   ${tecnico}
   <div style="margin-top:20px; font-size:10px; color:#666;">
-    ${emitido ? 'PDF oficial emitido pelo sistema Axos Relatórios.' : 'PDF gerado a partir de laudo PROVISÓRIO. Sem valor oficial.'}
+    ${emitido ? t('PDF oficial emitido pelo sistema Axos Relatórios.', 'Official PDF issued by the Axos Relatórios system.', 'PDF oficial emitido por el sistema Axos Relatórios.') : t('PDF gerado a partir de laudo PROVISÓRIO. Sem valor oficial.', 'PDF generated from a PROVISIONAL report. No official value.', 'PDF generado a partir de un informe PROVISIONAL. Sin valor oficial.')}
   </div>
 </div>
 </body>
@@ -235,7 +237,7 @@ ${!emitido ? '<div class="watermark">PROVISÓRIO, SEM VALOR OFICIAL</div>' : ''}
         }
       }
     } catch (err: any) {
-      setPdfError({ id: report.id, message: err?.message || 'Falha ao gerar PDF.' })
+      setPdfError({ id: report.id, message: err?.message || t('Falha ao gerar PDF.', 'Failed to generate PDF.', 'Error al generar el PDF.') })
     } finally {
       setPdfGeneratingId(null)
     }
@@ -271,21 +273,21 @@ th { background: #f2f2f2; }
 </head>
 <body>
 <div class="conteudo">
-  <h1>Relatório de Laudos END</h1>
+  <h1>${t('Relatório de Laudos END', 'Testing Report List', 'Relación de Informes END')}</h1>
   <div class="sub">
-    <strong>Total:</strong> ${filteredReports.length} laudo(s) &nbsp;|&nbsp;
-    <strong>Emitidos:</strong> ${emitidos} &nbsp;|&nbsp;
-    <strong>Gerado em:</strong> ${new Date().toLocaleString('pt-BR')}
+    <strong>${t('Total:', 'Total:', 'Total:')}</strong> ${filteredReports.length} ${t('laudo(s)', 'report(s)', 'informe(s)')} &nbsp;|&nbsp;
+    <strong>${t('Emitidos:', 'Issued:', 'Emitidos:')}</strong> ${emitidos} &nbsp;|&nbsp;
+    <strong>${t('Gerado em:', 'Generated on:', 'Generado el:')}</strong> ${new Date().toLocaleString(LOCALE)}
   </div>
   <table>
     <tr>
-      <th style="width:18%">Código</th>
-      <th style="width:12%">Método</th>
+      <th style="width:18%">${t('Código', 'Code', 'Código')}</th>
+      <th style="width:12%">${t('Método', 'Method', 'Método')}</th>
       <th style="width:15%">TAG</th>
-      <th style="width:20%">Unidade / Área</th>
-      <th style="width:12%">Emissão</th>
-      <th style="width:15%">Inspetor</th>
-      <th style="width:8%">Veredito</th>
+      <th style="width:20%">${t('Unidade / Área', 'Unit / Area', 'Unidad / Área')}</th>
+      <th style="width:12%">${t('Emissão', 'Issue', 'Emisión')}</th>
+      <th style="width:15%">${t('Inspetor', 'Inspector', 'Inspector')}</th>
+      <th style="width:8%">${t('Veredito', 'Verdict', 'Veredicto')}</th>
     </tr>
     ${filteredReports.map((r) => `
     <tr>
@@ -300,7 +302,7 @@ th { background: #f2f2f2; }
     `).join('')}
   </table>
   <div style="margin-top:20px; font-size:10px; color:#666;">
-    Relatório consolidado gerado pelo sistema Axos Relatórios.
+    ${t('Relatório consolidado gerado pelo sistema Axos Relatórios.', 'Consolidated report generated by the Axos Relatórios system.', 'Informe consolidado generado por el sistema Axos Relatórios.')}
   </div>
 </div>
 </body>
@@ -315,7 +317,7 @@ th { background: #f2f2f2; }
         }
       }
     } catch (err: any) {
-      setPdfError({ id: 'todos', message: err?.message || 'Falha ao gerar PDF.' })
+      setPdfError({ id: 'todos', message: err?.message || t('Falha ao gerar PDF.', 'Failed to generate PDF.', 'Error al generar el PDF.') })
     } finally {
       setPdfGeneratingId(null)
     }
@@ -323,7 +325,7 @@ th { background: #f2f2f2; }
 
   const handleDelete = (report: InspectionReport) => {
     if (report.status !== 'rascunho') return
-    if (confirm(`Remover permanentemente o laudo ${report.code}?`)) {
+    if (confirm(t(`Remover permanentemente o laudo ${report.code}?`, `Permanently remove report ${report.code}?`, `¿Quitar permanentemente el informe ${report.code}?`))) {
       onDeleteReport(report.id)
     }
   }
@@ -357,7 +359,7 @@ th { background: #f2f2f2; }
         }}
       >
         <Edit2 size={13} strokeWidth={1.75} style={{ marginRight: '4px' }} aria-hidden='true' />
-        Abrir
+        {t('Abrir', 'Open', 'Abrir')}
       </button>
 
       {/* Botão GERAR PDF — principal, sempre visível, azul preenchido */}
@@ -388,12 +390,12 @@ th { background: #f2f2f2; }
               <circle cx="12" cy="12" r="10" />
               <path d="M12 6v6l4 2" />
             </svg>
-            Gerando…
+            {t('Gerando…', 'Generating…', 'Generando…')}
           </>
         ) : (
           <>
             <FileText size={13} strokeWidth={1.75} style={{ marginRight: '4px' }} aria-hidden='true' />
-            Gerar PDF
+            {t('Gerar PDF', 'Generate PDF', 'Generar PDF')}
           </>
         )}
       </button>
@@ -401,8 +403,8 @@ th { background: #f2f2f2; }
       {/* Menu "..." — apenas ações secundárias (sem Gerar PDF) */}
       <button
         type="button"
-        aria-label="Mais ações"
-        title="Mais ações"
+        aria-label={t('Mais ações', 'More actions', 'Más acciones')}
+        title={t('Mais ações', 'More actions', 'Más acciones')}
         onClick={(e) => {
           e.stopPropagation()
           setMenuOpenId(menuOpenId === report.id ? null : report.id)
@@ -462,7 +464,7 @@ th { background: #f2f2f2; }
               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
             >
               <RefreshCw size={13} strokeWidth={1.75} style={{ marginRight: '6px' }} aria-hidden='true' />
-              Nova revisão
+              {t('Nova revisão', 'New revision', 'Nueva revisión')}
             </button>
             <button
               type="button"
@@ -476,7 +478,7 @@ th { background: #f2f2f2; }
               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
             >
               <History size={13} strokeWidth={1.75} style={{ marginRight: '6px' }} aria-hidden='true' />
-              Histórico de versões
+              {t('Histórico de versões', 'Version history', 'Historial de versiones')}
             </button>
             <button
               type="button"
@@ -490,7 +492,7 @@ th { background: #f2f2f2; }
               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
             >
               <FileText size={13} strokeWidth={1.75} style={{ marginRight: '6px' }} aria-hidden='true' />
-              Duplicar laudo
+              {t('Duplicar laudo', 'Duplicate report', 'Duplicar informe')}
             </button>
             <div style={{ height: '1px', background: 'var(--border)', margin: '6px 0' }} />
             <button
@@ -505,7 +507,7 @@ th { background: #f2f2f2; }
               onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-surface-alt)' }}
               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
             >
-              Remover laudo
+              {t('Remover laudo', 'Remove report', 'Quitar informe')}
             </button>
           </div>
         </>
@@ -528,7 +530,7 @@ th { background: #f2f2f2; }
           <div className="relative w-full" style={{ maxWidth: '390px' }}>
             <input
               type="text"
-              placeholder="Pesquisar por TAG, laudo..."
+              placeholder={t('Pesquisar por TAG, laudo...', 'Search by tag, report...', 'Buscar por TAG, informe...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full px-3.5 py-2 text-[14px] transition-all"
@@ -556,10 +558,10 @@ th { background: #f2f2f2; }
                 outline: 'none',
               }}
             >
-              <option value="ALL">Todos os Ensaios END</option>
+              <option value="ALL">{t('Todos os Ensaios END', 'All testing methods', 'Todos los Ensayos END')}</option>
               {(Object.keys(METHOD_LABELS) as (keyof typeof METHOD_LABELS)[]).map((m) => (
                 <option key={m} value={m}>
-                  {METHOD_LABELS[m].label}
+                  {termo(METHOD_LABELS[m].label)}
                 </option>
               ))}
             </select>
@@ -576,15 +578,15 @@ th { background: #f2f2f2; }
                 outline: 'none',
               }}
             >
-              <option value="ALL">Todas as situações</option>
-              <option value="rascunho">Rascunhos (Coleta)</option>
-              <option value="enviado">Em Revisão</option>
-              <option value="devolvido">Devolvidos</option>
-              <option value="aprovado">Aprovados</option>
-              <option value="issued">Emitidos</option>
-              <option value="substituido">Substituídos</option>
-              <option value="cancelado">Cancelados</option>
-              <option value="reprovado">Não Conformes</option>
+              <option value="ALL">{t('Todas as situações', 'All statuses', 'Todas las situaciones')}</option>
+              <option value={t('rascunho', 'draft', 'borrador')}>{t('Rascunhos (Coleta)', 'Drafts (Field)', 'Borradores (Campo)')}</option>
+              <option value="enviado">{t('Em Revisão', 'Under Review', 'En Revisión')}</option>
+              <option value="devolvido">{t('Devolvidos', 'Returned', 'Devueltos')}</option>
+              <option value="aprovado">{t('Aprovados', 'Approved', 'Aprobados')}</option>
+              <option value="issued">{t('Emitidos', 'Issued', 'Emitidos')}</option>
+              <option value="substituido">{t('Substituídos', 'Replaced', 'Sustituidos')}</option>
+              <option value="cancelado">{t('Cancelados', 'Canceled', 'Cancelados')}</option>
+              <option value="reprovado">{t('Não Conformes', 'Non-Compliant', 'No Conformes')}</option>
             </select>
             <button
               type="button"
@@ -598,7 +600,7 @@ th { background: #f2f2f2; }
                 color: 'var(--btn-pri-text)',
               }}
             >
-              <span>+ Novo Laudo Técnico</span>
+              <span>{t('+ Novo Laudo Técnico', '+ New Technical Report', '+ Nuevo Informe Técnico')}</span>
             </button>
           </div>
         </div>
@@ -607,8 +609,8 @@ th { background: #f2f2f2; }
         <div className="flex flex-col divide-y" style={{ borderColor: 'var(--border)' }}>
           {filteredReports.length === 0 ? (
             <div className="py-12 text-center px-4" style={{ background: 'var(--bg-surface)', color: 'var(--text-muted)' }}>
-              <p className="font-medium text-[14px]" style={{ color: 'var(--text-primary)' }}>Nenhum laudo encontrado com os filtros aplicados.</p>
-              <p className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>Utilize o botão acima para cadastrar uma nova inspeção de campo.</p>
+              <p className="font-medium text-[14px]" style={{ color: 'var(--text-primary)' }}>{t('Nenhum laudo encontrado com os filtros aplicados.', 'No reports found with the applied filters.', 'No se encontraron informes con los filtros aplicados.')}</p>
+              <p className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>{t('Utilize o botão acima para cadastrar uma nova inspeção de campo.', 'Use the button above to register a new field inspection.', 'Use el botón de arriba para registrar una nueva inspección de campo.')}</p>
             </div>
           ) : (
             filteredReports.map((report) => (
@@ -646,8 +648,8 @@ th { background: #f2f2f2; }
 
         {/* Sub-barra */}
         <div className="p-3 border-t flex items-center justify-between text-[13px]" style={{ background: 'var(--bg-surface-alt)', borderColor: 'var(--border)', color: 'var(--text-muted)', fontFamily: FONT }}>
-          <span>Mostrando {filteredReports.length} de {reports.length} laudos auditados</span>
-          <span className="hidden sm:inline">Registro Rastreável</span>
+          <span>{t(`Mostrando ${filteredReports.length} de ${reports.length} laudos auditados`, `Showing ${filteredReports.length} of ${reports.length} audited reports`, `Mostrando ${filteredReports.length} de ${reports.length} informes auditados`)}</span>
+          <span className="hidden sm:inline">{t('Registro Rastreável', 'Traceable Record', 'Registro Trazable')}</span>
         </div>
       </div>
     )
@@ -663,7 +665,7 @@ th { background: #f2f2f2; }
           <div className="relative w-full" style={{ maxWidth: '390px' }}>
             <input
               type="text"
-              placeholder="Pesquisar por TAG, laudo, junta soldada ou inspetor..."
+              placeholder={t('Pesquisar por TAG, laudo, junta soldada ou inspetor...', 'Search by tag, report, weld joint or inspector...', 'Buscar por TAG, informe, junta soldada o inspector...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full px-3.5 py-2 text-[14px] transition-all"
@@ -694,10 +696,10 @@ th { background: #f2f2f2; }
               className="text-[13px] bg-transparent font-medium cursor-pointer"
               style={{ fontFamily: FONT, color: 'var(--text-primary)', outline: 'none' }}
             >
-              <option value="ALL">Todos os Ensaios END</option>
+              <option value="ALL">{t('Todos os Ensaios END', 'All testing methods', 'Todos los Ensayos END')}</option>
               {(Object.keys(METHOD_LABELS) as (keyof typeof METHOD_LABELS)[]).map((m) => (
                 <option key={m} value={m}>
-                  {METHOD_LABELS[m].label}
+                  {termo(METHOD_LABELS[m].label)}
                 </option>
               ))}
             </select>
@@ -711,15 +713,15 @@ th { background: #f2f2f2; }
               className="text-[13px] bg-transparent font-medium cursor-pointer"
               style={{ fontFamily: FONT, color: 'var(--text-primary)', outline: 'none' }}
             >
-              <option value="ALL">Todas as situações</option>
-              <option value="rascunho">Rascunhos (Coleta)</option>
-              <option value="enviado">Em Revisão</option>
-              <option value="devolvido">Devolvidos</option>
-              <option value="aprovado">Aprovados</option>
-              <option value="issued">Emitidos</option>
-              <option value="substituido">Substituídos</option>
-              <option value="cancelado">Cancelados</option>
-              <option value="reprovado">Não Conformes</option>
+              <option value="ALL">{t('Todas as situações', 'All statuses', 'Todas las situaciones')}</option>
+              <option value={t('rascunho', 'draft', 'borrador')}>{t('Rascunhos (Coleta)', 'Drafts (Field)', 'Borradores (Campo)')}</option>
+              <option value="enviado">{t('Em Revisão', 'Under Review', 'En Revisión')}</option>
+              <option value="devolvido">{t('Devolvidos', 'Returned', 'Devueltos')}</option>
+              <option value="aprovado">{t('Aprovados', 'Approved', 'Aprobados')}</option>
+              <option value="issued">{t('Emitidos', 'Issued', 'Emitidos')}</option>
+              <option value="substituido">{t('Substituídos', 'Replaced', 'Sustituidos')}</option>
+              <option value="cancelado">{t('Cancelados', 'Canceled', 'Cancelados')}</option>
+              <option value="reprovado">{t('Não Conformes', 'Non-Compliant', 'No Conformes')}</option>
             </select>
           </div>
         </div>
@@ -744,7 +746,7 @@ th { background: #f2f2f2; }
               e.currentTarget.style.background = 'var(--btn-pri-bg)'
             }}
           >
-            <span>+ Novo Laudo Técnico</span>
+            <span>{t('+ Novo Laudo Técnico', '+ New Technical Report', '+ Nuevo Informe Técnico')}</span>
           </button>
           <button
             type="button"
@@ -767,12 +769,12 @@ th { background: #f2f2f2; }
                   <circle cx="12" cy="12" r="10" />
                   <path d="M12 6v6l4 2" />
                 </svg>
-                Gerando…
+                {t('Gerando…', 'Generating…', 'Generando…')}
               </>
             ) : (
               <>
                 <FileText size={14} strokeWidth={1.75} style={{ marginRight: '6px' }} aria-hidden='true' />
-                Gerar PDF
+                {t('Gerar PDF', 'Generate PDF', 'Generar PDF')}
               </>
             )}
           </button>
@@ -794,23 +796,23 @@ th { background: #f2f2f2; }
           </colgroup>
           <thead>
             <tr style={{ background: 'var(--bg-surface-alt)', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-              <th className="py-3 px-4 text-[13px] font-medium">Código</th>
-              <th className="py-3 px-4 text-[13px] font-medium">Ensaio</th>
-              <th className="py-3 px-4 text-[13px] font-medium">Tag</th>
-              <th className="py-3 px-4 text-[13px] font-medium">Unidade / área</th>
-              <th className="py-3 px-4 text-[13px] font-medium">Emissão</th>
-              <th className="py-3 px-4 text-[13px] font-medium">Inspetor</th>
-              <th className="py-3 px-4 text-[13px] font-medium">Veredito</th>
-              <th className="py-3 px-4 text-[13px] font-medium">Ações</th>
+              <th className="py-3 px-4 text-[13px] font-medium">{t('Código', 'Code', 'Código')}</th>
+              <th className="py-3 px-4 text-[13px] font-medium">{t('Ensaio', 'Test', 'Ensayo')}</th>
+              <th className="py-3 px-4 text-[13px] font-medium">{t('Tag', 'Tag', 'TAG')}</th>
+              <th className="py-3 px-4 text-[13px] font-medium">{t('Unidade / Área', 'Unit / Area', 'Unidad / Área')}</th>
+              <th className="py-3 px-4 text-[13px] font-medium">{t('Emissão', 'Issue', 'Emisión')}</th>
+              <th className="py-3 px-4 text-[13px] font-medium">{t('Inspetor', 'Inspector', 'Inspector')}</th>
+              <th className="py-3 px-4 text-[13px] font-medium">{t('Veredito', 'Verdict', 'Veredicto')}</th>
+              <th className="py-3 px-4 text-[13px] font-medium">{t('Ações', 'Actions', 'Acciones')}</th>
             </tr>
           </thead>
           <tbody className="divide-y text-[14px]" style={{ borderColor: 'var(--border)', color: 'var(--text-primary)' }}>
             {filteredReports.length === 0 ? (
               <tr>
                 <td colSpan={8} className="py-12 text-center px-4" style={{ background: 'var(--bg-surface)', color: 'var(--text-muted)' }}>
-                  <p className="font-medium text-[14px]" style={{ color: 'var(--text-primary)' }}>Nenhum laudo encontrado com os filtros aplicados.</p>
+                  <p className="font-medium text-[14px]" style={{ color: 'var(--text-primary)' }}>{t('Nenhum laudo encontrado com os filtros aplicados.', 'No reports found with the applied filters.', 'No se encontraron informes con los filtros aplicados.')}</p>
                   <p className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>
-                    Utilize o botão acima para cadastrar uma nova inspeção de campo.
+                    {t('Utilize o botão acima para cadastrar uma nova inspeção de campo.', 'Use the button above to register a new field inspection.', 'Use el botón de arriba para registrar una nueva inspección de campo.')}
                   </p>
                 </td>
               </tr>
@@ -914,12 +916,12 @@ th { background: #f2f2f2; }
                               <circle cx="12" cy="12" r="10" />
                               <path d="M12 6v6l4 2" />
                             </svg>
-                            Gerando…
+                            {t('Gerando…', 'Generating…', 'Generando…')}
                           </>
                         ) : (
                           <>
                             <FileText size={13} strokeWidth={1.75} style={{ marginRight: '4px' }} aria-hidden='true' />
-                            Gerar PDF
+                            {t('Gerar PDF', 'Generate PDF', 'Generar PDF')}
                           </>
                         )}
                       </button>
@@ -949,8 +951,8 @@ th { background: #f2f2f2; }
                       </button>
                       <button
                         type="button"
-                        aria-label="Mais ações"
-                        title="Mais ações"
+                        aria-label={t('Mais ações', 'More actions', 'Más acciones')}
+                        title={t('Mais ações', 'More actions', 'Más acciones')}
                         onClick={(e) => {
                           e.stopPropagation()
                           setMenuOpenId(menuOpenId === report.id ? null : report.id)
@@ -1010,7 +1012,7 @@ th { background: #f2f2f2; }
                               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
                             >
                               <RefreshCw size={13} strokeWidth={1.75} style={{ marginRight: '6px' }} aria-hidden='true' />
-                              Nova revisão
+                              {t('Nova revisão', 'New revision', 'Nueva revisión')}
                             </button>
                             <button
                               type="button"
@@ -1024,7 +1026,7 @@ th { background: #f2f2f2; }
                               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
                             >
                               <History size={13} strokeWidth={1.75} style={{ marginRight: '6px' }} aria-hidden='true' />
-                              Histórico de versões
+                              {t('Histórico de versões', 'Version history', 'Historial de versiones')}
                             </button>
                             <button
                               type="button"
@@ -1038,7 +1040,7 @@ th { background: #f2f2f2; }
                               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
                             >
                               <FileText size={13} strokeWidth={1.75} style={{ marginRight: '6px' }} aria-hidden='true' />
-                              Duplicar laudo
+                              {t('Duplicar laudo', 'Duplicate report', 'Duplicar informe')}
                             </button>
                             <div style={{ height: '1px', background: 'var(--border)', margin: '6px 0' }} />
                             <button
@@ -1054,7 +1056,7 @@ th { background: #f2f2f2; }
                               onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-surface-alt)' }}
                               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
                             >
-                              Remover laudo
+                              {t('Remover laudo', 'Remove report', 'Quitar informe')}
                             </button>
                           </div>
                         </>
@@ -1070,8 +1072,8 @@ th { background: #f2f2f2; }
 
       {/* Sub-barra da Tabela */}
       <div className="p-3 border-t flex items-center justify-between text-[13px]" style={{ background: 'var(--bg-surface-alt)', borderColor: 'var(--border)', color: 'var(--text-muted)', fontFamily: FONT }}>
-        <span>Mostrando {filteredReports.length} de {reports.length} laudos auditados</span>
-        <span>Ambiente Seguro • Registro Rastreável</span>
+        <span>{t(`Mostrando ${filteredReports.length} de ${reports.length} laudos auditados`, `Showing ${filteredReports.length} of ${reports.length} audited reports`, `Mostrando ${filteredReports.length} de ${reports.length} informes auditados`)}</span>
+        <span>{t('Ambiente Seguro • Registro Rastreável', 'Secure Environment • Traceable Record', 'Entorno Seguro • Registro Trazable')}</span>
       </div>
       {pdfError && (
         <div style={{ padding: '8px 12px', color: 'var(--danger, #FF6B6B)', fontSize: '12px', fontFamily: FONT, background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '5px', margin: '0 12px 8px 12px' }}>

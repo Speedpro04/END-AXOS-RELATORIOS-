@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react'
 import type { TenantProfile } from '../types/tenant'
 import { useTheme } from '../contexts/ThemeContext'
 import { supabase } from '../lib/supabase'
+import { LOCALE } from '../i18n'
+import { SeletorIdioma } from './SeletorIdioma'
+import { t } from '../i18n'
 
 interface TenantHeaderProps {
   tenant: TenantProfile
@@ -34,8 +37,8 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
     return () => clearInterval(tick)
   }, [])
 
-  const timeStr = currentTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  const dateStr = currentTime.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const timeStr = currentTime.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  const dateStr = currentTime.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' })
 
   const resizeImage = (file: File, maxWidth: number, maxHeight: number): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -60,15 +63,15 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
           canvas.height = height
           const ctx = canvas.getContext('2d')
           if (!ctx) {
-            reject(new Error('Não foi possível processar a imagem'))
+            reject(new Error(t('Não foi possível processar a imagem', 'Could not process the image', 'No fue posible procesar la imagen')))
             return
           }
           ctx.drawImage(img, 0, 0, width, height)
           resolve(canvas.toDataURL('image/png'))
         }
-        img.onerror = () => reject(new Error('Imagem inválida'))
+        img.onerror = () => reject(new Error(t('Imagem inválida', 'Invalid image', 'Imagen no válida')))
       }
-      reader.onerror = () => reject(new Error('Erro ao ler o arquivo'))
+      reader.onerror = () => reject(new Error(t('Erro ao ler o arquivo', 'Error reading the file', 'Error al leer el archivo')))
     })
   }
 
@@ -92,15 +95,15 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
 
     // Validação de tipo e tamanho
     if (!file.type.startsWith('image/')) {
-      alert('Selecione um arquivo de imagem.')
+      alert(t('Selecione um arquivo de imagem.', 'Select an image file.', 'Seleccione un archivo de imagen.'))
       return
     }
     if (!['image/png', 'image/jpeg', 'image/jpg'].includes(file.type)) {
-      alert('Apenas PNG ou JPG são permitidos.')
+      alert(t('Apenas PNG ou JPG são permitidos.', 'Only PNG or JPG are allowed.', 'Solo se permiten PNG o JPG.'))
       return
     }
     if (file.size > 1024 * 1024) {
-      alert('A logo deve ter no máximo 1 MB.')
+      alert(t('A logo deve ter no máximo 1 MB.', 'The logo must be at most 1 MB.', 'El logo debe tener como máximo 1 MB.'))
       return
     }
 
@@ -114,7 +117,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
         logoSha256: sha256,
       }))
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Erro ao processar a logo')
+      alert(err instanceof Error ? err.message : t('Erro ao processar a logo', 'Error processing the logo', 'Error al procesar el logo'))
     }
   }
 
@@ -165,7 +168,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
       logoSha256 = dados.logoSha256
       // O nome leva o SHA-256: se o arquivo já existe, é a mesma imagem
       const { error } = await supabase.storage.from('tenant-assets').upload(logoPath, arquivo, { contentType: 'image/png' })
-      if (error && !/exist|duplicate/i.test(error.message)) throw new Error('Não foi possível enviar a logo.')
+      if (error && !/exist|duplicate/i.test(error.message)) throw new Error(t('Não foi possível enviar a logo.', 'Could not upload the logo.', 'No fue posible enviar el logo.'))
     }
     const vazio = (v?: string) => (v && v.trim() ? v.trim() : null)
     const { error } = await supabase.from('tenants').update({
@@ -188,7 +191,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
       logo_path: logoPath,
       logo_sha256: logoSha256,
     }).eq('id', dados.id)
-    if (error) throw new Error('Não foi possível salvar os dados da empresa. Só o administrador pode alterar.')
+    if (error) throw new Error(t('Não foi possível salvar os dados da empresa. Só o administrador pode alterar.', 'Could not save the company data. Only the administrator can change it.', 'No fue posible guardar los datos de la empresa. Solo el administrador puede modificarlos.'))
     return { ...dados, logoPath: logoPath ?? '', logoSha256: logoSha256 ?? '' }
   }
 
@@ -199,20 +202,20 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
     if (formData.cnpj) {
       const digits = formData.cnpj.replace(/\D/g, '')
       if (digits.length !== 14 || !validateCnpj(digits)) {
-        alert('CNPJ inválido.')
+        alert(t('CNPJ inválido.', 'Invalid CNPJ (Brazilian company number).', 'CNPJ no válido (número de empresa brasileño).'))
         return
       }
     }
 
     // UF com 2 letras quando preenchido
     if (formData.addressUf && !/^[A-Z]{2}$/.test(formData.addressUf)) {
-      alert('UF deve ter 2 letras maiúsculas.')
+      alert(t('UF deve ter 2 letras maiúsculas.', 'State (UF) must have 2 capital letters.', 'El estado (UF) debe tener 2 letras mayúsculas.'))
       return
     }
 
     // Prefixo: 2 a 6 caracteres alfanuméricos
     if (formData.reportPrefix && !/^[A-Z0-9]{2,6}$/.test(formData.reportPrefix)) {
-      alert('Prefixo do relatório deve ter 2 a 6 caracteres (A-Z, 0-9).')
+      alert(t('Prefixo do relatório deve ter 2 a 6 caracteres (A-Z, 0-9).', 'Report prefix must have 2 to 6 characters (A-Z, 0-9).', 'El prefijo del informe debe tener de 2 a 6 caracteres (A-Z, 0-9).'))
       return
     }
 
@@ -222,7 +225,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
       onUpdateTenant(await gravarNoServidor(formData))
       setIsModalOpen(false)
     } catch (err) {
-      setErroSalvar(err instanceof Error ? err.message : 'Não foi possível salvar.')
+      setErroSalvar(err instanceof Error ? err.message : t('Não foi possível salvar.', 'Could not save.', 'No fue posible guardar.'))
     } finally {
       setSalvando(false)
     }
@@ -247,7 +250,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                 {!isOnline
                   ? `Offline [${offlineQueueCount}]`
                   : offlineQueueCount > 0
-                    ? `Online · ${offlineQueueCount} ${offlineQueueCount > 1 ? 'pendentes' : 'pendente'}`
+                    ? `Online · ${offlineQueueCount} ${offlineQueueCount > 1 ? t('pendentes', 'pending', 'pendientes') : t('pendente', 'pending', 'pendiente')}`
                     : 'Online'}
               </span>
             </div>
@@ -362,16 +365,18 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                   fontFamily: "'DM Mono', monospace",
                   marginTop: '2px',
                 }}>
-                  {userRole === 'admin' ? 'Administrador' : userRole === 'supervisor' ? 'Supervisor' : 'Inspetor'}
+                  {userRole === 'admin' ? t('Administrador', 'Administrator', 'Administrador') : userRole === 'supervisor' ? t('Supervisor', 'Supervisor', 'Supervisor') : t('Inspetor', 'Inspector', 'Inspector')}
                 </span>
               </div>
             )}
+
+            <SeletorIdioma corTexto="var(--text-muted)" corBorda="var(--border)" corAtivo="#2FB8D6" fundo="var(--bg-surface-alt)" />
 
             {/* Botão de Toggle Dark/Light */}
             <button
               type="button"
               onClick={toggleTheme}
-              title={theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}
+              title={theme === 'dark' ? t('Modo Claro', 'Light Mode', 'Modo Claro') : t('Modo Escuro', 'Dark Mode', 'Modo Oscuro')}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 width: '40px', height: '40px',
@@ -409,7 +414,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
               onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-secondary)' }}
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-              Configurações
+              {t('Configurações', 'Settings', 'Configuración')}
             </button>
 
             {onLogout && (
@@ -420,7 +425,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                 onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.14)'; e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.4)' }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.08)'; e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.25)' }}
               >
-                Sair
+                {t('Sair', 'Sign out', 'Salir')}
               </button>
             )}
           </div>
@@ -464,10 +469,10 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
             }}>
               <div>
                 <h3 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-                  Dados Oficiais da Empresa
+                  {t('Dados Oficiais da Empresa', 'Official Company Data', 'Datos Oficiales de la Empresa')}
                 </h3>
                 <p style={{ margin: '2px 0 0 0', fontSize: '14px', color: 'var(--text-muted)' }}>
-                  Esses dados aparecem no cabeçalho e nos laudos emitidos
+                  {t('Esses dados aparecem no cabeçalho e nos laudos emitidos', 'This data appears in the header and on issued reports', 'Estos datos aparecen en el encabezado y en los informes emitidos')}
                 </p>
               </div>
               <button
@@ -489,7 +494,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
               <div style={{ padding: '16px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border)', borderRadius: '5px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
-                    Logotipo da Empresa
+                    {t('Logotipo da Empresa', 'Company Logo', 'Logotipo de la Empresa')}
                   </label>
                   {formData.logoUrl && (
                     <button
@@ -497,7 +502,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                       onClick={() => setFormData((p) => ({ ...p, logoUrl: '' }))}
                       style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626', fontSize: '12px', fontWeight: 600 }}
                     >
-                      Remover Imagem
+                      {t('Remover Imagem', 'Remove Image', 'Quitar Imagen')}
                     </button>
                   )}
                 </div>
@@ -514,7 +519,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                     {formData.logoUrl ? (
                       <img
                         src={formData.logoUrl}
-                        alt="Logo Preview"
+                        alt={t('Prévia da logo', 'Logo preview', 'Vista previa del logo')}
                         style={{
                           maxHeight: '100%',
                           maxWidth: '100%',
@@ -524,17 +529,17 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                         }}
                       />
                     ) : (
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-faint)' }}>SEM LOGO</span>
+                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-faint)' }}>{t('SEM LOGO', 'NO LOGO', 'SIN LOGO')}</span>
                     )}
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <label className="btn-industrial" style={{ padding: '8px 14px', borderRadius: '5px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                      {formData.logoUrl ? 'Substituir Imagem' : 'Carregar Imagem'}
+                      {formData.logoUrl ? t('Substituir Imagem', 'Replace Image', 'Reemplazar Imagen') : t('Carregar Imagem', 'Upload Image', 'Cargar Imagen')}
                       <input type="file" accept="image/*" onChange={handleLogoUpload} style={{ display: 'none' }} />
                     </label>
-                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Formatos: PNG, SVG ou JPG (fundo transparente recomendado)</span>
+                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{t('Formatos: PNG, SVG ou JPG (fundo transparente recomendado)', 'Formats: PNG, SVG or JPG (transparent background recommended)', 'Formatos: PNG, SVG o JPG (fondo transparente recomendado)')}</span>
                   </div>
                 </div>
 
@@ -575,7 +580,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                       <button
                         type="button"
                         onClick={() => setFormData((p) => ({ ...p, logoScale: 100 }))}
-                        title="Redefinir escala para 100%"
+                        title={t('Redefinir escala para 100%', 'Reset scale to 100%', 'Restablecer escala a 100%')}
                         style={{
                           fontSize: '11px',
                           fontWeight: 600,
@@ -586,7 +591,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                           textDecoration: 'underline',
                         }}
                       >
-                        Padrão
+                        {t('Padrão', 'Default', 'Estándar')}
                       </button>
                     </div>
                   </div>
@@ -596,7 +601,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                     <button
                       type="button"
                       onClick={() => setFormData((p) => ({ ...p, logoScale: Math.max(50, (p.logoScale ?? 100) - 10) }))}
-                      title="Diminuir tamanho da logo (-10%)"
+                      title={t('Diminuir tamanho da logo (-10%)', 'Decrease logo size (-10%)', 'Reducir tamaño del logo (-10%)')}
                       className="btn-industrial"
                       style={{
                         width: '32px',
@@ -632,7 +637,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                     <button
                       type="button"
                       onClick={() => setFormData((p) => ({ ...p, logoScale: Math.min(200, (p.logoScale ?? 100) + 10) }))}
-                      title="Aumentar tamanho da logo (+10%)"
+                      title={t('Aumentar tamanho da logo (+10%)', 'Increase logo size (+10%)', 'Aumentar tamaño del logo (+10%)')}
                       className="btn-industrial"
                       style={{
                         width: '32px',
@@ -653,13 +658,13 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
 
                   {/* Atalhos Rápidos de Zoom */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '11px', color: 'var(--text-faint)' }}>Predefinições:</span>
+                    <span style={{ fontSize: '11px', color: 'var(--text-faint)' }}>{t('Predefinições:', 'Presets:', 'Predefinidos:')}</span>
                     {[
-                      { label: '70% Compacto', val: 70 },
-                      { label: '100% Padrão', val: 100 },
-                      { label: '130% Médio', val: 130 },
-                      { label: '160% Grande', val: 160 },
-                      { label: '200% Máximo', val: 200 },
+                      { label: t('70% Compacto', '70% Compact', '70% Compacto'), val: 70 },
+                      { label: t('100% Padrão', '100% Default', '100% Estándar'), val: 100 },
+                      { label: t('130% Médio', '130% Medium', '130% Mediano'), val: 130 },
+                      { label: t('160% Grande', '160% Large', '160% Grande'), val: 160 },
+                      { label: t('200% Máximo', '200% Maximum', '200% Máximo'), val: 200 },
                     ].map((preset) => (
                       <button
                         key={preset.val}
@@ -688,21 +693,21 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
               {/* Grade de campos */}
               <div className="campos-2">
                 {[
-                  { label: 'Nome Fantasia', key: 'tradeName', fullWidth: false, mono: false },
+                  { label: t('Nome Fantasia', 'Trade Name', 'Nombre Comercial'), key: 'tradeName', fullWidth: false, mono: false },
                   { label: 'CNPJ', key: 'cnpj', fullWidth: false, mono: true },
-                  { label: 'Razão Social', key: 'name', fullWidth: true, mono: false },
-                  { label: 'Telefone de Contato', key: 'contactPhone', fullWidth: false, mono: true },
-                  { label: 'E-mail Comercial', key: 'contactEmail', fullWidth: false, mono: false },
-                  { label: 'Logradouro', key: 'addressStreet', fullWidth: false, mono: false },
-                  { label: 'Número', key: 'addressNumber', fullWidth: false, mono: false },
-                  { label: 'Complemento', key: 'addressComplement', fullWidth: false, mono: false },
-                  { label: 'Bairro', key: 'addressNeighborhood', fullWidth: false, mono: false },
-                  { label: 'Cidade', key: 'addressCity', fullWidth: false, mono: false },
-                  { label: 'UF', key: 'addressUf', fullWidth: false, mono: true },
-                  { label: 'CEP', key: 'addressCep', fullWidth: false, mono: true },
-                  { label: 'Responsável Técnico (nome)', key: 'responsibleName', fullWidth: false, mono: false },
-                  { label: 'Responsável Técnico (registro)', key: 'responsibleRegister', fullWidth: false, mono: false },
-                  { label: 'Prefixo do Relatório', key: 'reportPrefix', fullWidth: false, mono: true },
+                  { label: t('Razão Social', 'Legal Name', 'Razón Social'), key: 'name', fullWidth: true, mono: false },
+                  { label: t('Telefone de Contato', 'Contact Phone', 'Teléfono de Contacto'), key: 'contactPhone', fullWidth: false, mono: true },
+                  { label: t('E-mail Comercial', 'Business Email', 'Correo Comercial'), key: 'contactEmail', fullWidth: false, mono: false },
+                  { label: t('Logradouro', 'Street', 'Calle'), key: 'addressStreet', fullWidth: false, mono: false },
+                  { label: t('Número', 'Number', 'Número'), key: 'addressNumber', fullWidth: false, mono: false },
+                  { label: t('Complemento', 'Complement', 'Complemento'), key: 'addressComplement', fullWidth: false, mono: false },
+                  { label: t('Bairro', 'District', 'Barrio'), key: 'addressNeighborhood', fullWidth: false, mono: false },
+                  { label: t('Cidade', 'City', 'Ciudad'), key: 'addressCity', fullWidth: false, mono: false },
+                  { label: t('UF', 'State (UF)', 'Estado (UF)'), key: 'addressUf', fullWidth: false, mono: true },
+                  { label: t('CEP', 'Postal Code (CEP)', 'Código Postal (CEP)'), key: 'addressCep', fullWidth: false, mono: true },
+                  { label: t('Responsável Técnico (nome)', 'Responsible Engineer (name)', 'Responsable Técnico (nombre)'), key: 'responsibleName', fullWidth: false, mono: false },
+                  { label: t('Responsável Técnico (registro)', 'Responsible Engineer (registration)', 'Responsable Técnico (registro)'), key: 'responsibleRegister', fullWidth: false, mono: false },
+                  { label: t('Prefixo do Relatório', 'Report Prefix', 'Prefijo del Informe'), key: 'reportPrefix', fullWidth: false, mono: true },
                 ].map((field) => (
                   <div key={field.key} style={{ gridColumn: field.fullWidth ? 'span 2' : undefined }}>
                     <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
@@ -744,10 +749,10 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                   />
                   <label htmlFor="ocultar-producao-colegas" style={{ cursor: 'pointer', fontFamily: 'Arial, Helvetica, sans-serif' }}>
                     <span style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '4px' }}>
-                      Ocultar produção dos colegas
+                      {t('Ocultar produção dos colegas', 'Hide colleagues’ production', 'Ocultar la producción de los colegas')}
                     </span>
                     <span style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)' }}>
-                      Quando ativado, inspetores veem apenas a própria produção no painel de avanço. Gerentes e administradores continuam vendo tudo.
+                      {t('Quando ativado, inspetores veem apenas a própria produção no painel de avanço. Gerentes e administradores continuam vendo tudo.', 'When enabled, inspectors see only their own production on the progress panel. Managers and administrators still see everything.', 'Cuando está activado, los inspectores ven solo su propia producción en el panel de avance. Gerentes y administradores siguen viendo todo.')}
                     </span>
                   </label>
                 </div>
@@ -762,14 +767,14 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
                   onClick={() => setIsModalOpen(false)}
                   className="btn-industrial"
                 >
-                  Cancelar
+                  {t('Cancelar', 'Cancel', 'Cancelar')}
                 </button>
                 <button
                   type="submit"
                   className="btn-primary-action"
                   disabled={salvando}
                 >
-                  {salvando ? 'Salvando...' : 'Salvar Alterações'}
+                  {salvando ? t('Salvando...', 'Saving...', 'Guardando...') : t('Salvar Alterações', 'Save Changes', 'Guardar Cambios')}
                 </button>
               </div>
             </form>

@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 interface EmptyStateProps {
   term: string
   onClear: () => void
@@ -10,7 +11,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <section
       role='region'
-      aria-label='Resultado da busca'
+      aria-label={t(t('Resultado da busca', 'Search result', 'Resultado de la búsqueda'), 'Search result', 'Resultado de la búsqueda')}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -29,7 +30,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           margin: 0,
         }}
       >
-        Nenhum método encontrado para <strong>{term}</strong>
+        {t('Nenhum método encontrado para', 'No method found for', 'Ningún método encontrado para')} <strong>{term}</strong>
       </p>
       <button
         type='button'
@@ -50,7 +51,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)' }}
         onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)' }}
       >
-        Limpar busca
+        {t('Limpar busca', 'Clear search', 'Limpiar búsqueda')}
       </button>
     </section>
   )

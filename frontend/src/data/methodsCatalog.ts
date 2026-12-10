@@ -1,3 +1,5 @@
+import { termo } from '../termos'
+
 export type MethodCode =
   | 'VT' | 'PT' | 'MT' | 'UT' | 'RT' | 'ET' | 'LT' | 'LT_VACUO'
   | 'PAUT' | 'TOFD' | 'CRDR' | 'ECA' | 'EA' | 'IRT' | 'ACFM' | 'TFM'
@@ -27,7 +29,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'VT',
     code: 'VT',
-    name: 'Ensaio Visual',
+    name: termo('Ensaio Visual'),
     norm: 'ASME V Art. 9',
     chips: ['visual', 'checklist', 'superficie'],
     aliases: ['ensaio visual', 'visual', 'vt'],
@@ -38,7 +40,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'PT',
     code: 'PT',
-    name: 'Líquidos Penetrantes',
+    name: termo('Líquidos Penetrantes'),
     norm: 'ASME V Art. 6 / Petrobras N-1596',
     chips: ['ensaio', 'superficial', 'penetrante', 'indicações'],
     aliases: ['liquidos penetrantes', 'penetrante', 'pt'],
@@ -49,7 +51,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'MT',
     code: 'MT',
-    name: 'Partículas Magnéticas',
+    name: termo('Partículas Magnéticas'),
     norm: 'Petrobras N-1598 / ASME VIII Ap. 6',
     chips: ['subsuperficial', 'ferromagnetico', 'yoke', 'fluorescente'],
     aliases: ['particulas magneticas', 'mt'],
@@ -60,7 +62,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'UT',
     code: 'UT',
-    name: 'Ultrassom Convencional',
+    name: termo('Ultrassom Convencional'),
     norm: 'ASME V Art. 4 / Petrobras N-1594',
     chips: ['volumetrico', 'juntas', 'feixe', 'angular'],
     aliases: ['ultrassom convencional', 'ut'],
@@ -71,7 +73,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'RT',
     code: 'RT',
-    name: 'Radiografia Industrial',
+    name: termo('Radiografia Industrial'),
     norm: 'ASME V Art. 2 / 3',
     chips: ['radiografia', 'industrial'],
     aliases: ['radiografia industrial', 'rt'],
@@ -82,7 +84,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'ET',
     code: 'ET',
-    name: 'Correntes Parasitas Convencional',
+    name: termo('Correntes Parasitas Convencional'),
     norm: 'ASME V Art. 7',
     chips: ['correntes parasitas', 'eletromagnetico'],
     aliases: ['correntes parasitas', 'et'],
@@ -93,7 +95,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'LT',
     code: 'LT',
-    name: 'Ensaio de Estanqueidade',
+    name: termo('Ensaio de Estanqueidade'),
     norm: 'ASME V Art. 10',
     chips: ['estanqueidade', 'vazamento', 'bolhas'],
     aliases: ['estanqueidade', 'leak testing', 'lt'],
@@ -104,7 +106,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'LT_VACUO',
     code: 'LT_VACUO',
-    name: 'Estanqueidade por Caixa de Vácuo',
+    name: termo('Estanqueidade por Caixa de Vácuo'),
     norm: 'ASME V Art. 10',
     chips: ['estanqueidade', 'vacuo', 'bolha por vacuo'],
     aliases: ['caixa de vacuo', 'bolha por vacuo', 'lt vacuo'],
@@ -116,7 +118,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'PAUT',
     code: 'PAUT',
-    name: 'Ultrassom Phased Array',
+    name: termo('Ultrassom Phased Array'),
     norm: 'ASME V Art. 4 / ISO 13588',
     chips: ['phased array', 'paut', 'varredura eletronica'],
     aliases: ['phased array', 'paut', 'ultrassom avancado'],
@@ -127,7 +129,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'TOFD',
     code: 'TOFD',
-    name: 'ToFD',
+    name: termo('ToFD'),
     norm: 'ASME V Art. 4',
     chips: ['tofd', 'time of flight diffraction', 'ultrassom avancado'],
     aliases: ['tofd', 'time of flight diffraction'],
@@ -138,7 +140,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'CRDR',
     code: 'CRDR',
-    name: 'Radiografia Computadorizada / Digital',
+    name: termo('Radiografia Computadorizada / Digital'),
     norm: 'ASTM E1742 / ISO 17636-2',
     chips: ['radiografia digital', 'cr', 'dr'],
     aliases: ['radiografia computadorizada', 'radiografia digital', 'cr dr'],
@@ -149,7 +151,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'ECA',
     code: 'ECA',
-    name: 'Eddy Current Array',
+    name: termo('Eddy Current Array'),
     norm: 'ASME V Art. 8 / ISO 15548',
     chips: ['eca', 'array de correntes parasitas', 'mapeamento'],
     aliases: ['eddy current array', 'eca'],
@@ -160,7 +162,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'EA',
     code: 'EA',
-    name: 'Emissão Acústica',
+    name: termo('Emissão Acústica'),
     norm: 'ASME V Art. 12',
     chips: ['emissao acustica', 'monitoramento', 'sensores'],
     aliases: ['emissao acustica', 'ea'],
@@ -171,7 +173,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'IRT',
     code: 'IRT',
-    name: 'Termografia Infravermelha',
+    name: termo('Termografia Infravermelha'),
     norm: 'ISO 18434-1 / ASTM E1934',
     chips: ['termografia', 'infravermelho', 'temperatura'],
     aliases: ['termografia', 'infravermelha', 'irt'],
@@ -182,7 +184,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'ACFM',
     code: 'ACFM',
-    name: 'ACFM',
+    name: termo('ACFM'),
     norm: '',
     chips: ['acfm', 'campo alternado', 'detecção de trinca'],
     aliases: ['acfm', 'alternating current field measurement'],
@@ -193,7 +195,7 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
   {
     id: 'TFM',
     code: 'TFM',
-    name: 'TFM / FMC',
+    name: termo('TFM / FMC'),
     norm: 'ISO 18563-3',
     chips: ['tfm', 'fmc', 'foco total'],
     aliases: ['tfm', 'fmc', 'total focusing method'],
@@ -206,13 +208,13 @@ export const METHODS_CATALOG: MethodCatalogItem[] = [
 export const METHOD_GROUPS: MethodGroup[] = [
   {
     id: 'convencional',
-    name: 'Convencional',
+    name: termo('Convencional'),
     accentColor: '#2FB8D6',
     methods: METHODS_CATALOG.filter((m) => m.groupId === 'convencional'),
   },
   {
     id: 'avancado',
-    name: 'Avançado e especial',
+    name: termo('Avançado e especial'),
     accentColor: '#6B7280',
     methods: METHODS_CATALOG.filter((m) => m.groupId === 'avancado'),
   },

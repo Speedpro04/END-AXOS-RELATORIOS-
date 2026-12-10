@@ -16,6 +16,8 @@ import {
   type CadastrosDoLaudo,
 } from '../../services/cadastrosTecnicos'
 import { db } from '../../services/dbDexie'
+import { IDIOMA, t } from '../../i18n'
+import { termo } from '../../termos'
 
 // ── Campos ──
 
@@ -34,7 +36,7 @@ export const Campo: React.FC<CampoProps> = ({ rotulo, valor, aoMudar, placeholde
   const id = useId()
   return (
     <div className="lf-campo">
-      <label htmlFor={id}>{rotulo}{obrigatorio ? ' (obrigatório)' : ''}</label>
+      <label htmlFor={id}>{rotulo}{obrigatorio ? t(' (obrigatório)', ' (required)', ' (obligatorio)') : ''}</label>
       <input
         id={id}
         type={tipo}
@@ -125,7 +127,7 @@ export function Linhas<T extends { id: string }>({ rotuloLinha, textoAdicionar, 
           <div className="lf-linha-topo">
             <strong>{rotuloLinha} {i + 1}</strong>
             <button type="button" className="lf-botao" aria-label={`Remover ${rotuloLinha.toLowerCase()} ${i + 1}`} onClick={() => aoMudar(linhas.filter((l) => l.id !== linha.id))}>
-              <Trash2 size={16} strokeWidth={1.75} /> Remover
+              <Trash2 size={16} strokeWidth={1.75} /> {t('Remover', 'Remove', 'Quitar')}
             </button>
           </div>
           <div className="lf-grade">
@@ -161,6 +163,7 @@ export interface BaseLaudo {
   quantidadeInspecionada: number
   quantidadeAprovada: number
   quantidadeReprovada: number
+  idiomaPdf: 'pt' | 'en' | 'es'
 }
 
 export function baseInicial(metodo: ENDMethod, inicial: InspectionReport | null | undefined, nomeUsuario?: string | null): BaseLaudo {
@@ -185,6 +188,7 @@ export function baseInicial(metodo: ENDMethod, inicial: InspectionReport | null 
     quantidadeInspecionada: inicial?.quantidadeInspecionada ?? 0,
     quantidadeAprovada: inicial?.quantidadeAprovada ?? 0,
     quantidadeReprovada: inicial?.quantidadeReprovada ?? 0,
+    idiomaPdf: inicial ? inicial.pdfLanguage ?? 'pt' : IDIOMA,
   }
 }
 
@@ -224,7 +228,7 @@ export const CabecalhoLaudo: React.FC<{ metodo?: ENDMethod; titulo: string; aoVo
   <>
     <div className="lf-topo">
       <button type="button" className="lf-botao" onClick={aoVoltar}>
-        <ArrowLeft size={16} strokeWidth={1.75} /> {metodo ? 'Voltar ao catálogo' : 'Voltar'}
+        <ArrowLeft size={16} strokeWidth={1.75} /> {metodo ? t('Voltar ao catálogo', 'Back to catalog', 'Volver al catálogo') : t('Voltar', 'Back', 'Volver')}
       </button>
       {metodo && <span className="lf-etiqueta">{METHOD_LABELS[metodo].label}</span>}
     </div>
@@ -256,23 +260,23 @@ const EscolhaProcedimento: React.FC<{
 }> = ({ metodo, cadastros, base, aoMudarBase, aoMudarIdent }) => {
   const opcoes = cadastros.procedimentos.filter((p) => p.method === metodo && (p.active || p.id === base.procedimentoId))
   if (opcoes.length === 0) {
-    return <p className="lf-descricao" style={{ gridColumn: '1 / -1' }}>Não há procedimento de {METHOD_LABELS[metodo].label} cadastrado. Peça ao administrador para cadastrar em Procedimentos; sem ele o laudo não pode ser enviado para revisão.</p>
+    return <p className="lf-descricao" style={{ gridColumn: '1 / -1' }}>{t(`Não há procedimento de ${termo(METHOD_LABELS[metodo].label)} cadastrado. Peça ao administrador para cadastrar em Procedimentos; sem ele o laudo não pode ser enviado para revisão.`, `There is no ${termo(METHOD_LABELS[metodo].label)} procedure registered. Ask the administrator to register it under Procedures; without it the report cannot be submitted for review.`, `No hay procedimiento de ${termo(METHOD_LABELS[metodo].label)} registrado. Pida al administrador que lo registre en Procedimientos; sin él el informe no puede enviarse a revisión.`)}</p>
   }
   const escolhido = opcoes.find((p) => p.id === base.procedimentoId)
   return (
     <div className="lf-coluna" style={{ gap: '6px', gridColumn: '1 / -1' }}>
       <Selecao
-        rotulo="Procedimento usado neste laudo (obrigatório)"
+        rotulo={t('Procedimento usado neste laudo (obrigatório)', 'Procedure used in this report (required)', 'Procedimiento usado en este informe (obligatorio)')}
         valor={base.procedimentoId ?? ''}
-        vazio="Escolha o procedimento"
-        opcoes={opcoes.map((p) => ({ valor: p.id, rotulo: `${p.code} rev. ${p.revision}: ${p.title}${p.active ? '' : ' (substituído)'}` }))}
+        vazio={t('Escolha o procedimento', 'Choose the procedure', 'Elija el procedimiento')}
+        opcoes={opcoes.map((p) => ({ valor: p.id, rotulo: `${p.code} rev. ${p.revision}: ${p.title}${p.active ? '' : t(' (substituído)', ' (replaced)', ' (sustituido)')}` }))}
         aoMudar={(id) => {
           const p = opcoes.find((x) => x.id === id)
           aoMudarBase({ procedimentoId: id || null })
           if (p) aoMudarIdent({ procedimento: p.code, revisaoProcedimento: p.revision })
         }}
       />
-      {escolhido && !escolhido.active && <p className="lf-alerta" role="alert">Este procedimento já tem revisão mais nova. Confira se o ensaio foi feito por esta revisão.</p>}
+      {escolhido && !escolhido.active && <p className="lf-alerta" role="alert">{t('Este procedimento já tem revisão mais nova. Confira se o ensaio foi feito por esta revisão.', 'This procedure already has a newer revision. Check whether the test followed this revision.', 'Este procedimiento ya tiene una revisión más nueva. Verifique si el ensayo se hizo con esta revisión.')}</p>}
     </div>
   )
 }
@@ -300,16 +304,16 @@ export const EscolhaAparelhos: React.FC<{
   return (
     <div className="lf-coluna" style={{ gap: '8px', marginBottom: '12px' }}>
       <p className="lf-descricao">
-        {dispensa ? 'Aparelho cadastrado usado no ensaio (opcional neste método).' : 'Marque o aparelho cadastrado usado no ensaio (obrigatório para enviar à revisão).'}
+        {dispensa ? t('Aparelho cadastrado usado no ensaio (opcional neste método).', 'Registered instrument used in the test (optional for this method).', 'Equipo registrado usado en el ensayo (opcional en este método).') : t('Marque o aparelho cadastrado usado no ensaio (obrigatório para enviar à revisão).', 'Select the registered instrument used in the test (required to submit for review).', 'Marque el equipo registrado usado en el ensayo (obligatorio para enviar a revisión).')}
       </p>
       {lista.length === 0 && (
-        <p className="lf-descricao">Não há aparelho de {METHOD_LABELS[metodo].label} cadastrado. Peça ao administrador para cadastrar em Aparelhos.</p>
+        <p className="lf-descricao">{t(`Não há aparelho de ${termo(METHOD_LABELS[metodo].label)} cadastrado. Peça ao administrador para cadastrar em Aparelhos.`, `There is no ${termo(METHOD_LABELS[metodo].label)} instrument registered. Ask the administrator to register it under Instruments.`, `No hay equipo de ${termo(METHOD_LABELS[metodo].label)} registrado. Pida al administrador que lo registre en Equipos.`)}</p>
       )}
       {lista.map((a) => {
         const marcado = base.aparelhoIds.includes(a.id)
         const calibracao = calibracaoNaData(cadastros.calibracoes, a.id, base.data)
         const ruim = a.situacao === 'nao_confiavel'
-        const detalhes = [a.patrimonio && `Patrimônio ${a.patrimonio}`, a.serial_number && `Série ${a.serial_number}`].filter(Boolean).join(' · ')
+        const detalhes = [a.patrimonio && `${t('Patrimônio', 'Asset', 'Activo')} ${a.patrimonio}`, a.serial_number && `${t('Série', 'Serial', 'Serie')} ${a.serial_number}`].filter(Boolean).join(' · ')
         return (
           <div key={a.id} className="lf-linha" style={{ padding: '8px 12px' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', minHeight: '32px' }}>
@@ -318,13 +322,13 @@ export const EscolhaAparelhos: React.FC<{
                 <strong>{a.name}</strong>
                 {detalhes && <span className="lf-descricao" style={{ display: 'block' }}>{detalhes}</span>}
                 <span className="lf-descricao" style={{ display: 'block' }}>
-                  {calibracao ? `Calibração ${calibracao.certificate_number} vale até ${dataDoDia(calibracao.valid_until)}` : 'Sem calibração válida na data do ensaio'}
+                  {calibracao ? t(`Calibração ${calibracao.certificate_number} vale até ${dataDoDia(calibracao.valid_until)}`, `Calibration ${calibracao.certificate_number} valid until ${dataDoDia(calibracao.valid_until)}`, `Calibración ${calibracao.certificate_number} vale hasta ${dataDoDia(calibracao.valid_until)}`) : t('Sem calibração válida na data do ensaio', 'No valid calibration on the test date', 'Sin calibración válida en la fecha del ensayo')}
                   {a.situacao !== 'em_uso' ? ` · ${NOME_SITUACAO[a.situacao]}` : ''}
                 </span>
               </span>
             </label>
-            {marcado && ruim && <p className="lf-alerta" role="alert">Aparelho marcado como não confiável. Troque o aparelho: o laudo não pode ser enviado com ele.</p>}
-            {marcado && !calibracao && <p className="lf-alerta" role="alert">Este aparelho não tem calibração válida na data do ensaio. O laudo não pode ser enviado com ele.</p>}
+            {marcado && ruim && <p className="lf-alerta" role="alert">{t('Aparelho marcado como não confiável. Troque o aparelho: o laudo não pode ser enviado com ele.', 'Instrument marked as unreliable. Change it: the report cannot be submitted with it.', 'Equipo marcado como no confiable. Cambie el equipo: el informe no puede enviarse con él.')}</p>}
+            {marcado && !calibracao && <p className="lf-alerta" role="alert">{t('Este aparelho não tem calibração válida na data do ensaio. O laudo não pode ser enviado com ele.', 'This instrument has no valid calibration on the test date. The report cannot be submitted with it.', 'Este equipo no tiene calibración válida en la fecha del ensayo. El informe no puede enviarse con él.')}</p>}
           </div>
         )
       })}
@@ -340,22 +344,28 @@ export const BlocoIdentificacao: React.FC<{
   metodo?: ENDMethod
   cadastros?: CadastrosDoLaudo | null
 }> = ({ base, aoMudarBase, ident, aoMudarIdent, metodo, cadastros }) => (
-  <Secao titulo="Identificação">
+  <Secao titulo={t('Identificação', 'Identification', 'Identificación')}>
     <div className="lf-grade">
       {metodo && cadastros && <EscolhaProcedimento metodo={metodo} cadastros={cadastros} base={base} aoMudarBase={aoMudarBase} aoMudarIdent={aoMudarIdent} />}
-      <Campo rotulo="Cliente" valor={ident.cliente} aoMudar={(v) => aoMudarIdent({ cliente: v })} />
-      <Campo rotulo="Obra ou fabricante" valor={ident.obra} aoMudar={(v) => aoMudarIdent({ obra: v })} />
-      <Campo rotulo="Equipamento ou tubulação" obrigatorio placeholder="Ex: V-2104" valor={base.equipmentTag} aoMudar={(v) => aoMudarBase({ equipmentTag: v })} />
-      <Campo rotulo="Item ensaiado" valor={ident.itemEnsaiado} aoMudar={(v) => aoMudarIdent({ itemEnsaiado: v })} />
-      <Campo rotulo="Local do ensaio" valor={base.local} aoMudar={(v) => aoMudarBase({ local: v })} />
-      <Campo rotulo="Desenho de referência" valor={ident.desenho} aoMudar={(v) => aoMudarIdent({ desenho: v })} />
-      <Campo rotulo="Material" valor={ident.material} aoMudar={(v) => aoMudarIdent({ material: v })} />
-      <Campo rotulo="Data do ensaio" tipo="date" valor={base.data} aoMudar={(v) => aoMudarBase({ data: v })} />
-      <Campo rotulo="Procedimento" valor={ident.procedimento} aoMudar={(v) => aoMudarIdent({ procedimento: v })} />
-      <Campo rotulo="Revisão do procedimento" valor={ident.revisaoProcedimento} aoMudar={(v) => aoMudarIdent({ revisaoProcedimento: v })} />
-      <Campo rotulo="Norma de referência" valor={base.norma} aoMudar={(v) => aoMudarBase({ norma: v })} />
-      <Campo rotulo="Critério de aceitação" valor={base.criterio} aoMudar={(v) => aoMudarBase({ criterio: v })} />
-      <Campo rotulo="Plano de inspeção e teste" valor={ident.planoInspecao} aoMudar={(v) => aoMudarIdent({ planoInspecao: v })} />
+      <Campo rotulo={t('Cliente', 'Client', 'Cliente')} valor={ident.cliente} aoMudar={(v) => aoMudarIdent({ cliente: v })} />
+      <Campo rotulo={t('Obra ou fabricante', 'Project or manufacturer', 'Obra o fabricante')} valor={ident.obra} aoMudar={(v) => aoMudarIdent({ obra: v })} />
+      <Campo rotulo={t('Equipamento ou tubulação', 'Equipment or piping', 'Equipo o tubería')} obrigatorio placeholder={t('Ex: V-2104', 'E.g.: V-2104', 'Ej.: V-2104')} valor={base.equipmentTag} aoMudar={(v) => aoMudarBase({ equipmentTag: v })} />
+      <Campo rotulo={t('Item ensaiado', 'Tested item', 'Ítem ensayado')} valor={ident.itemEnsaiado} aoMudar={(v) => aoMudarIdent({ itemEnsaiado: v })} />
+      <Campo rotulo={t('Local do ensaio', 'Test location', 'Lugar del ensayo')} valor={base.local} aoMudar={(v) => aoMudarBase({ local: v })} />
+      <Campo rotulo={t('Desenho de referência', 'Reference drawing', 'Dibujo de referencia')} valor={ident.desenho} aoMudar={(v) => aoMudarIdent({ desenho: v })} />
+      <Campo rotulo={t('Material', 'Material', 'Material')} valor={ident.material} aoMudar={(v) => aoMudarIdent({ material: v })} />
+      <Campo rotulo={t('Data do ensaio', 'Test date', 'Fecha del ensayo')} tipo="date" valor={base.data} aoMudar={(v) => aoMudarBase({ data: v })} />
+      <Campo rotulo={t('Procedimento', 'Procedure', 'Procedimiento')} valor={ident.procedimento} aoMudar={(v) => aoMudarIdent({ procedimento: v })} />
+      <Campo rotulo={t('Revisão do procedimento', 'Procedure revision', 'Revisión del procedimiento')} valor={ident.revisaoProcedimento} aoMudar={(v) => aoMudarIdent({ revisaoProcedimento: v })} />
+      <Campo rotulo={t('Norma de referência', 'Reference standard', 'Norma de referencia')} valor={base.norma} aoMudar={(v) => aoMudarBase({ norma: v })} />
+      <Campo rotulo={t('Critério de aceitação', 'Acceptance criteria', 'Criterio de aceptación')} valor={base.criterio} aoMudar={(v) => aoMudarBase({ criterio: v })} />
+      <Campo rotulo={t('Plano de inspeção e teste', 'Inspection and test plan', 'Plan de inspección y ensayo')} valor={ident.planoInspecao} aoMudar={(v) => aoMudarIdent({ planoInspecao: v })} />
+      <Selecao
+        rotulo={t('Idioma do PDF oficial', 'Official PDF language', 'Idioma del PDF oficial')}
+        valor={base.idiomaPdf}
+        opcoes={[{ valor: 'pt', rotulo: 'Português' }, { valor: 'en', rotulo: 'English' }, { valor: 'es', rotulo: 'Español' }]}
+        aoMudar={(v) => aoMudarBase({ idiomaPdf: v as BaseLaudo['idiomaPdf'] })}
+      />
     </div>
   </Secao>
 )
@@ -376,17 +386,17 @@ export const BlocoResponsavel: React.FC<{ base: BaseLaudo; aoMudar: (parcial: Pa
   const semExame = cadastros && !exameNaData(cadastros.examesDeVista, base.data)
 
   return (
-    <Secao titulo="Responsável técnico">
+    <Secao titulo={t('Responsável técnico', 'Responsible engineer', 'Responsable técnico')}>
       <div className="lf-coluna">
-        <Campo rotulo="Inspetor" obrigatorio valor={base.inspetor} aoMudar={(v) => aoMudar({ inspetor: v })} />
+        <Campo rotulo={t('Inspetor', 'Inspector', 'Inspector')} obrigatorio valor={base.inspetor} aoMudar={(v) => aoMudar({ inspetor: v })} />
         {qualificacoes && qualificacoes.length > 0 && (
           <Selecao
-            rotulo="Certificado usado neste laudo"
+            rotulo={t('Certificado usado neste laudo', 'Certificate used in this report', 'Certificado usado en este informe')}
             valor={base.qualificacaoId ?? ''}
-            vazio="Escolha o certificado"
+            vazio={t('Escolha o certificado', 'Choose the certificate', 'Elija el certificado')}
             opcoes={qualificacoes.map((q) => ({
               valor: q.id,
-              rotulo: `${descreverQualificacao(q)}, válida até ${q.valid_until.split('-').reverse().join('/')}${qualificacaoValida(q, base.data) ? '' : ' (vencida)'}`,
+              rotulo: `${descreverQualificacao(q)}, ${t('válida até', 'valid until', 'válida hasta')} ${dataDoDia(q.valid_until)}${qualificacaoValida(q, base.data) ? '' : t(' (vencida)', ' (expired)', ' (vencida)')}`,
             }))}
             aoMudar={(id) => {
               const q = qualificacoes.find((x) => x.id === id)
@@ -394,12 +404,12 @@ export const BlocoResponsavel: React.FC<{ base: BaseLaudo; aoMudar: (parcial: Pa
             }}
           />
         )}
-        {vencida && <p className="lf-alerta" role="alert">Este certificado está vencido na data do ensaio. O laudo não poderá ser enviado para revisão com ele.</p>}
+        {vencida && <p className="lf-alerta" role="alert">{t('Este certificado está vencido na data do ensaio. O laudo não poderá ser enviado para revisão com ele.', 'This certificate is expired on the test date. The report cannot be submitted for review with it.', 'Este certificado está vencido en la fecha del ensayo. El informe no podrá enviarse a revisión con él.')}</p>}
         {qualificacoes && qualificacoes.length === 0 && (
-          <p className="lf-descricao">Você não tem certificado ISO 9712 de {METHOD_LABELS[metodo].label} cadastrado. Peça ao administrador para cadastrar em Equipe; sem ele o laudo não pode ser enviado para revisão.</p>
+          <p className="lf-descricao">{t(`Você não tem certificado ISO 9712 de ${termo(METHOD_LABELS[metodo].label)} cadastrado. Peça ao administrador para cadastrar em Equipe; sem ele o laudo não pode ser enviado para revisão.`, `You have no ISO 9712 ${termo(METHOD_LABELS[metodo].label)} certificate registered. Ask the administrator to register it under Team; without it the report cannot be submitted for review.`, `No tiene certificado ISO 9712 de ${termo(METHOD_LABELS[metodo].label)} registrado. Pida al administrador que lo registre en Equipo; sin él el informe no puede enviarse a revisión.`)}</p>
         )}
-        <Campo rotulo="Certificado ISO 9712" obrigatorio placeholder={exemploSnqc} valor={base.snqc} aoMudar={(v) => aoMudar({ snqc: v })} />
-        {semExame && <p className="lf-alerta" role="alert">Seu exame de vista não está registrado ou não vale na data do ensaio. Peça ao administrador para registrar em Equipe; sem ele o laudo não pode ser enviado para revisão.</p>}
+        <Campo rotulo={t('Certificado ISO 9712', 'ISO 9712 Certificate', 'Certificado ISO 9712')} obrigatorio placeholder={exemploSnqc} valor={base.snqc} aoMudar={(v) => aoMudar({ snqc: v })} />
+        {semExame && <p className="lf-alerta" role="alert">{t('Seu exame de vista não está registrado ou não vale na data do ensaio. Peça ao administrador para registrar em Equipe; sem ele o laudo não pode ser enviado para revisão.', 'Your vision exam is not recorded or not valid on the test date. Ask the administrator to record it under Team; without it the report cannot be submitted for review.', 'Su examen de vista no está registrado o no vale en la fecha del ensayo. Pida al administrador que lo registre en Equipo; sin él el informe no puede enviarse a revisión.')}</p>}
       </div>
     </Secao>
   )
@@ -416,32 +426,32 @@ export const BlocoConclusao: React.FC<{
   children?: React.ReactNode
 }> = ({ base, aoMudar, temReprovada, aviso = "Atenção: há indicação reprovada, mas o laudo está como aprovado.", erro, salvando, aoCancelar, children }) => (
   <>
-    <Secao titulo="Conclusão">
+    <Secao titulo={t('Conclusão', 'Conclusion', 'Conclusión')}>
       <div className="lf-coluna">
         <Selecao
-          rotulo="Laudo"
+          rotulo={t('Laudo', 'Report', 'Informe')}
           valor={base.veredito}
           aoMudar={(v) => aoMudar({ veredito: v as BaseLaudo['veredito'] })}
           opcoes={[
-            { valor: 'rascunho', rotulo: 'Em preenchimento' },
-            { valor: 'aprovado', rotulo: 'Aprovado' },
-            { valor: 'reprovado', rotulo: 'Reprovado' },
+            { valor: 'rascunho', rotulo: t('Em preenchimento', 'In progress', 'En preparación') },
+            { valor: 'aprovado', rotulo: t('Aprovado', 'Approved', 'Aprobado') },
+            { valor: 'reprovado', rotulo: t('Reprovado', 'Rejected', 'Rechazado') },
           ]}
         />
         {temReprovada && base.veredito === 'aprovado' && (
           <p className="lf-alerta" role="alert">{aviso}</p>
         )}
         {children}
-        <AreaTexto rotulo="Parecer técnico" valor={base.parecer} aoMudar={(v) => aoMudar({ parecer: v })} />
-        <AreaTexto rotulo="Observações" valor={base.observacoes} aoMudar={(v) => aoMudar({ observacoes: v })} />
+        <AreaTexto rotulo={t('Parecer técnico', 'Technical opinion', 'Dictamen técnico')} valor={base.parecer} aoMudar={(v) => aoMudar({ parecer: v })} />
+        <AreaTexto rotulo={t('Observações', 'Remarks', 'Observaciones')} valor={base.observacoes} aoMudar={(v) => aoMudar({ observacoes: v })} />
       </div>
     </Secao>
     <section className="lf-secao">
       {erro && <p className="lf-alerta" role="alert">{erro}</p>}
       <div className="lf-acoes">
-        <button type="button" className="lf-botao" onClick={aoCancelar}>Cancelar</button>
+        <button type="button" className="lf-botao" onClick={aoCancelar}>{t('Cancelar', 'Cancel', 'Cancelar')}</button>
         <button type="submit" className="lf-botao lf-botao-primario" disabled={salvando}>
-          {salvando ? 'Salvando...' : 'Registrar laudo'}
+          {salvando ? t('Salvando...', 'Saving...', 'Guardando...') : t('Registrar laudo', 'Save report', 'Registrar informe')}
         </button>
       </div>
     </section>
@@ -543,7 +553,7 @@ export const BlocoFotos: React.FC<{
   laudoId: string
   controle: ReturnType<typeof useFotos>
   sugestoes: string[]
-}> = ({ titulo = 'Evidências', descricao, laudoId, controle, sugestoes }) => {
+}> = ({ titulo = t('Evidências', 'Evidence', 'Evidencias'), descricao, laudoId, controle, sugestoes }) => {
   const entrada = useRef<HTMLInputElement>(null)
   const [desenhando, setDesenhando] = useState(false)
   return (
@@ -552,12 +562,12 @@ export const BlocoFotos: React.FC<{
         {controle.fotos.map((f, i) => (
           <div className="lf-foto" key={f.id}>
             {f.url
-              ? <img src={f.url} alt={f.legenda || `Evidência ${i + 1}`} />
-              : <p className="lf-descricao">Imagem indisponível agora. Ela pode ainda não ter sido enviada pelo aparelho de origem. Confira a internet e abra o laudo de novo.</p>}
-            <Campo rotulo={`Legenda da imagem ${i + 1}`} valor={f.legenda} sugestoes={sugestoes} aoMudar={(v) => controle.alterarLegenda(f.id, v)} />
-            {f.repetida && <p className="lf-alerta" role="alert">Atenção: esta mesma imagem já está em outro laudo.</p>}
+              ? <img src={f.url} alt={f.legenda || `${t('Evidência', 'Evidence', 'Evidencia')} ${i + 1}`} />
+              : <p className="lf-descricao">{t('Imagem indisponível agora. Ela pode ainda não ter sido enviada pelo aparelho de origem. Confira a internet e abra o laudo de novo.', 'Image unavailable now. It may not have been uploaded yet by the source device. Check the internet and open the report again.', 'Imagen no disponible ahora. Puede que aún no la haya enviado el dispositivo de origen. Revise internet y abra el informe de nuevo.')}</p>}
+            <Campo rotulo={`${t('Legenda da imagem', 'Image caption', 'Leyenda de la imagen')} ${i + 1}`} valor={f.legenda} sugestoes={sugestoes} aoMudar={(v) => controle.alterarLegenda(f.id, v)} />
+            {f.repetida && <p className="lf-alerta" role="alert">{t('Atenção: esta mesma imagem já está em outro laudo.', 'Warning: this same image is already in another report.', 'Atención: esta misma imagen ya está en otro informe.')}</p>}
             <button type="button" className="lf-botao" onClick={() => controle.remover(f.id)}>
-              <Trash2 size={16} strokeWidth={1.75} /> Remover imagem
+              <Trash2 size={16} strokeWidth={1.75} /> {t('Remover imagem', 'Remove image', 'Quitar imagen')}
             </button>
           </div>
         ))}
@@ -568,7 +578,7 @@ export const BlocoFotos: React.FC<{
         accept="image/*"
         multiple
         hidden
-        aria-label="Escolher imagens"
+        aria-label={t('Escolher imagens', 'Choose images', 'Elegir imágenes')}
         onChange={(e) => {
           void controle.adicionar(e.target.files, laudoId)
           e.target.value = ''
@@ -576,10 +586,10 @@ export const BlocoFotos: React.FC<{
       />
       <div className="lf-fotos-botoes">
         <button type="button" className="lf-botao" onClick={() => entrada.current?.click()}>
-          <ImagePlus size={16} strokeWidth={1.75} /> Adicionar imagem
+          <ImagePlus size={16} strokeWidth={1.75} /> {t('Adicionar imagem', 'Add image', 'Agregar imagen')}
         </button>
         <button type="button" className="lf-botao" onClick={() => setDesenhando(true)}>
-          <PenLine size={16} strokeWidth={1.75} /> Desenhar croqui
+          <PenLine size={16} strokeWidth={1.75} /> {t('Desenhar croqui', 'Draw sketch', 'Dibujar croquis')}
         </button>
       </div>
       {desenhando && (
@@ -587,7 +597,7 @@ export const BlocoFotos: React.FC<{
           aoFechar={() => setDesenhando(false)}
           aoSalvar={(arquivo) => {
             setDesenhando(false)
-            void controle.adicionar([arquivo], laudoId, sugestoes.find((s) => /croqui|desenho/i.test(s)) ?? 'Croqui')
+            void controle.adicionar([arquivo], laudoId, sugestoes.find((s) => /croqui|desenho/i.test(s)) ?? t('Croqui', 'Sketch', 'Croquis'))
           }}
         />
       )}

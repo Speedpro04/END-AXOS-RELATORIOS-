@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { db } from './dbDexie'
 import type { Site } from '../types/os'
+import { t } from '../i18n'
 
 // Finalização de Obra em duas etapas (migração 0018). Precisa de internet:
 // cada passo é conferido e registrado pelo servidor.
@@ -34,24 +35,24 @@ export interface EstadoFinalizacao {
 const CAMPOS = 'situation, finalization_requested_by, finalization_requested_at, finalization_reason, concluded_by, concluded_at'
 
 const MENSAGENS: Record<string, string> = {
-  SITE_FINALIZATION_FORBIDDEN: 'Só supervisor ou administrador pede ou desfaz a finalização da obra.',
-  SITE_FINALIZATION_ADMIN_ONLY: 'Só o administrador confirma a finalização ou reativa uma obra concluída.',
-  SITE_FINALIZATION_ALREADY_REQUESTED: 'A finalização desta obra já foi pedida.',
-  SITE_FINALIZATION_NOT_REQUESTED: 'Primeiro é preciso pedir a finalização (etapa 1).',
-  SITE_FINALIZATION_SAME_PERSON: 'Quem pediu a finalização não pode confirmar. Outro administrador confirma.',
-  SITE_HAS_OPEN_REPORTS: 'Há laudo em rascunho, em revisão ou aguardando emissão nesta obra. Termine ou apague esses laudos antes.',
-  SITE_REASON_REQUIRED: 'Escreva o motivo com pelo menos 10 letras.',
-  SITE_NOT_ACTIVE: 'A obra não está ativa.',
-  SITE_NOT_CONCLUDED: 'A obra não está concluída.',
-  SITE_NOT_FOUND: 'Obra não encontrada. Ela pode ainda não ter subido para o servidor: confira a conexão.',
+  SITE_FINALIZATION_FORBIDDEN: t('Só supervisor ou administrador pede ou desfaz a finalização da obra.', 'Only a supervisor or administrator requests or undoes the project closing.', 'Solo el supervisor o el administrador solicita o deshace el cierre de la obra.'),
+  SITE_FINALIZATION_ADMIN_ONLY: t('Só o administrador confirma a finalização ou reativa uma obra concluída.', 'Only the administrator confirms the closing or reactivates a completed project.', 'Solo el administrador confirma el cierre o reactiva una obra concluida.'),
+  SITE_FINALIZATION_ALREADY_REQUESTED: t('A finalização desta obra já foi pedida.', 'Closing of this project was already requested.', 'El cierre de esta obra ya fue solicitado.'),
+  SITE_FINALIZATION_NOT_REQUESTED: t('Primeiro é preciso pedir a finalização (etapa 1).', 'First you must request the closing (step 1).', 'Primero hay que solicitar el cierre (etapa 1).'),
+  SITE_FINALIZATION_SAME_PERSON: t('Quem pediu a finalização não pode confirmar. Outro administrador confirma.', 'Whoever requested the closing cannot confirm it. Another administrator confirms.', 'Quien solicitó el cierre no puede confirmarlo. Otro administrador confirma.'),
+  SITE_HAS_OPEN_REPORTS: t('Há laudo em rascunho, em revisão ou aguardando emissão nesta obra. Termine ou apague esses laudos antes.', 'There are reports in draft, under review or awaiting issue in this project. Finish or delete them first.', 'Hay informes en borrador, en revisión o esperando emisión en esta obra. Termine o borre esos informes antes.'),
+  SITE_REASON_REQUIRED: t('Escreva o motivo com pelo menos 10 letras.', 'Write the reason with at least 10 letters.', 'Escriba el motivo con al menos 10 letras.'),
+  SITE_NOT_ACTIVE: t('A obra não está ativa.', 'The project is not active.', 'La obra no está activa.'),
+  SITE_NOT_CONCLUDED: t('A obra não está concluída.', 'The project is not completed.', 'La obra no está concluida.'),
+  SITE_NOT_FOUND: t('Obra não encontrada. Ela pode ainda não ter subido para o servidor: confira a conexão.', 'Project not found. It may not have reached the server yet: check the connection.', 'Obra no encontrada. Puede que todavía no haya subido al servidor: revise la conexión.'),
 }
 
 export function mensagemFinalizacao(err: unknown): string {
   const texto = String((err as { message?: string })?.message ?? err ?? '')
   const codigo = Object.keys(MENSAGENS).find((c) => texto.includes(c))
   if (codigo) return MENSAGENS[codigo]
-  if (/fetch|network|Failed/i.test(texto)) return 'Sem internet. A finalização da obra precisa de conexão.'
-  return 'Não foi possível concluir a ação. Tente novamente.'
+  if (/fetch|network|Failed/i.test(texto)) return t('Sem internet. A finalização da obra precisa de conexão.', 'No internet. Project closing needs a connection.', 'Sin internet. El cierre de la obra necesita conexión.')
+  return t('Não foi possível concluir a ação. Tente novamente.', 'Could not complete the action. Please try again.', 'No fue posible completar la acción. Intente de nuevo.')
 }
 
 /** Estado atual no servidor; também atualiza a cópia da obra neste aparelho. */

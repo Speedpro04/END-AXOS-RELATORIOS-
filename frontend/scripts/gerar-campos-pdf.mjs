@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 const campos = await import('../src/types/laudoEnsaio.ts')
 const { METHOD_LABELS } = await import('../src/types/inspection.ts')
+const { TERMOS } = await import('../src/termosDados.ts')
 
 const metodos = Object.keys(METHOD_LABELS)
 const dados = {
@@ -13,6 +14,9 @@ const dados = {
   campos: campos.CAMPOS_POR_METODO,
   colunas: Object.fromEntries(metodos.map((m) => [m, campos.colunasIndicacao(m)])),
   tiposDefeito: campos.TIPOS_DEFEITO,
+  tiposIndicacao: campos.TIPOS_INDICACAO,
+  // Termos técnicos em inglês e espanhol (texto em português: [inglês, espanhol])
+  termos: TERMOS,
 }
 
 const destino = fileURLToPath(new URL('../../backend/app/pdf/campos_metodo.json', import.meta.url))

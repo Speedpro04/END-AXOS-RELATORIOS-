@@ -106,6 +106,35 @@ def test_html_ut_e_paut():
     assert "Medições de espessura" in html and "4,9" in html and "5L64" in html
 
 
+
+def _no_idioma(idioma):
+    laudo = _laudo()
+    laudo["administrative_data"]["laudo"]["pdfLanguage"] = idioma
+    return laudo
+
+
+def test_html_em_ingles_usa_o_idioma_congelado_no_laudo():
+    html = montar_html(_contexto(_no_idioma("en")))
+    for trecho in ['lang="en"', "Magnetic Particle Testing", "Revision 0", "Magnetization technique", "Alternating (AC)",
+                   "Accepted", "Report: ACCEPTED", "Test date", "2026-11-18", "Brasília time, UTC-3",
+                   "ISO 9712 certificate no. 12345", "does not contain an ICP-Brasil digital signature", "Page"]:
+        assert trecho in html, trecho
+    for trecho in ["Técnica de magnetização", "Aprovada", "Data do ensaio", "horário de Brasília"]:
+        assert trecho not in html, trecho
+
+
+def test_html_em_espanhol():
+    html = montar_html(_contexto(_no_idioma("es")))
+    for trecho in ['lang="es"', "Partículas Magnéticas", "Revisión 0", "Técnica de magnetización", "Aprobada",
+                   "Informe: APROBADO", "Fecha del ensayo", "18/11/2026", "no contiene firma digital ICP-Brasil"]:
+        assert trecho in html, trecho
+
+
+def test_html_sem_idioma_ou_idioma_invalido_sai_em_portugues():
+    assert 'lang="pt-BR"' in montar_html(_contexto(_laudo()))
+    html = montar_html(_contexto(_no_idioma("fr")))
+    assert 'lang="pt-BR"' in html and "Laudo: APROVADO" in html
+
 # ── Geração no servidor (banco e Storage simulados) ──
 
 class _Consulta:

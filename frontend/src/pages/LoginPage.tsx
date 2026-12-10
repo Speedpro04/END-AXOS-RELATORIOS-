@@ -10,6 +10,8 @@ import { Eye, EyeOff, Moon, Sun, AlertCircle, CheckCircle2, ArrowLeft } from 'lu
 import { useTheme } from '../contexts/ThemeContext'
 import { CHAVE_CONVITE, useAuth } from '../contexts/AuthContext'
 import { CadastroForm, NovaSenhaForm } from './AcessoForms'
+import { SeletorIdioma } from '../components/SeletorIdioma'
+import { t } from '../i18n'
 
 /* ─── Paletas ────────────────────────────────────────── */
 const DARK = {
@@ -129,7 +131,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
 
   // Título próprio da tela de acesso
   useEffect(() => {
-    document.title = 'Entrar | Axos Relatórios'
+    document.title = `${t('Entrar', 'Sign in', 'Ingresar')} | Axos Relatórios`
     return () => { document.title = 'Axos Relatórios' }
   }, [])
 
@@ -138,12 +140,12 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
     setLocalError(null)
 
     if (!email.trim() || !password) {
-      setLocalError('Por favor, informe seu e-mail e senha.')
+      setLocalError(t('Por favor, informe seu e-mail e senha.', 'Please enter your email and password.', 'Por favor, ingrese su correo y contraseña.'))
       return
     }
 
     if (password.length < 8) {
-      setLocalError('A senha deve ter no mínimo 8 caracteres.')
+      setLocalError(t('A senha deve ter no mínimo 8 caracteres.', 'The password must have at least 8 characters.', 'La contraseña debe tener al menos 8 caracteres.'))
       return
     }
 
@@ -160,7 +162,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
     setLocalError(null)
 
     if (!email.trim()) {
-      setLocalError('Informe o seu e-mail para receber o link de recuperação.')
+      setLocalError(t('Informe o seu e-mail para receber o link de recuperação.', 'Enter your email to receive the recovery link.', 'Ingrese su correo para recibir el enlace de recuperación.'))
       return
     }
 
@@ -219,7 +221,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
     if (!erroLinkRecuperacao) return
     cancelarRecuperacao()
     setIsResetMode(true)
-    setLocalError('O link de recuperação expirou ou já foi usado. Peça um novo link.')
+    setLocalError(t('O link de recuperação expirou ou já foi usado. Peça um novo link.', 'The recovery link has expired or was already used. Request a new link.', 'El enlace de recuperación venció o ya fue usado. Solicite un nuevo enlace.'))
     // Só ao abrir a tela
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -252,17 +254,15 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
           padding: '24px 16px',
         }}
       >
-        {/* Alternador de Tema */}
+        {/* Idioma e tema */}
+        <div style={{ position: 'fixed', top: '16px', right: '16px', zIndex: 100, display: 'flex', gap: '8px' }}>
+        <SeletorIdioma corTexto={C.textSec} corBorda={C.border} corAtivo={C.cyan} fundo={C.formBg} />
         <button
           type="button"
-          aria-label="Alternar tema"
+          aria-label={t('Alternar tema', 'Toggle theme', 'Cambiar tema')}
           onClick={toggleTheme}
           className="login-toggle-btn"
           style={{
-            position: 'fixed',
-            top: '16px',
-            right: '16px',
-            zIndex: 100,
             width: '44px',
             height: '44px',
             borderRadius: '8px',
@@ -277,6 +277,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
         >
           {theme === 'dark' ? <Sun size={20} color="#E6E8EA" /> : <Moon size={20} color="#5A646B" />}
         </button>
+        </div>
 
         {/* Container 1140px Unificado */}
         <div
@@ -330,7 +331,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
             }}>
               <img
                 src="/logo-axos.png"
-                alt="Axos Relatórios – Tecnologia em Inspeção"
+                alt={t('Axos Relatórios – Tecnologia em Inspeção', 'Axos Relatórios – Inspection Technology', 'Axos Relatórios – Tecnología en Inspección')}
                 style={{
                   width: '100%',
                   maxWidth: '300px',
@@ -370,15 +371,15 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                 margin: '0 0 20px 0',
                 letterSpacing: '-0.01em',
               }}>
-                Laudo rápido.<br />
-                Registro organizado.
+                {t('Laudo rápido.', 'Fast reports.', 'Informe rápido.')}<br />
+                {t('Registro organizado.', 'Organized records.', 'Registro organizado.')}
               </h2>
 
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {[
-                  '16 métodos de END em um só sistema',
-                  'Funciona sem internet no campo',
-                  'Laudo em PDF com dados técnicos e fotos',
+                  t('16 métodos de END em um só sistema', '16 non-destructive testing methods in one system', '16 métodos de END en un solo sistema'),
+                  t('Funciona sem internet no campo', 'Works without internet in the field', 'Funciona sin internet en campo'),
+                  t('Laudo em PDF com dados técnicos e fotos', 'PDF report with technical data and photos', 'Informe en PDF con datos técnicos y fotos'),
                 ].map((item) => (
                   <li key={item} style={{
                     display: 'flex',
@@ -443,7 +444,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                   marginBottom: '12px',
                   fontFamily: "'IBM Plex Sans', sans-serif",
                 }}>
-                  Portal de Acesso
+                  {t('Portal de Acesso', 'Access Portal', 'Portal de Acceso')}
                 </div>
 
                 <h1 style={{
@@ -454,7 +455,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                   letterSpacing: '-0.02em',
                   margin: '0 0 6px 0',
                 }}>
-                  {novaSenha ? (primeiroAcesso ? 'Primeiro acesso' : 'Criar nova senha') : isCadastro ? 'Criar conta' : isResetMode ? 'Redefinir senha' : 'Entrar na plataforma'}
+                  {novaSenha ? (primeiroAcesso ? t('Primeiro acesso', 'First access', 'Primer acceso') : t('Criar nova senha', 'Create new password', 'Crear nueva contraseña')) : isCadastro ? t('Criar conta', 'Create account', 'Crear cuenta') : isResetMode ? t('Redefinir senha', 'Reset password', 'Restablecer contraseña') : t('Entrar na plataforma', 'Sign in to the platform', 'Ingresar a la plataforma')}
                 </h1>
                 <p style={{
                   fontSize: '14px',
@@ -463,12 +464,12 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                   fontFamily: "'IBM Plex Sans', sans-serif",
                 }}>
                   {novaSenha
-                    ? (primeiroAcesso ? 'Crie a senha da sua conta. Nas próximas vezes, entre com este e-mail e esta senha.' : 'Escolha a nova senha da sua conta.')
+                    ? (primeiroAcesso ? t('Crie a senha da sua conta. Nas próximas vezes, entre com este e-mail e esta senha.', 'Create your account password. Next time, sign in with this email and password.', 'Cree la contraseña de su cuenta. Las próximas veces, ingrese con este correo y esta contraseña.') : t('Escolha a nova senha da sua conta.', 'Choose the new password for your account.', 'Elija la nueva contraseña de su cuenta.'))
                     : isCadastro
-                    ? 'Você foi convidado para a equipe de uma empresa. Crie seu acesso ou volte para entrar.'
+                    ? t('Você foi convidado para a equipe de uma empresa. Crie seu acesso ou volte para entrar.', 'You were invited to a company team. Create your access or go back to sign in.', 'Fue invitado al equipo de una empresa. Cree su acceso o vuelva para ingresar.')
                     : isResetMode
-                    ? 'Informe seu e-mail para receber o link de recuperação.'
-                    : 'Use o e-mail e a senha da sua conta.'}
+                    ? t('Informe seu e-mail para receber o link de recuperação.', 'Enter your email to receive the recovery link.', 'Ingrese su correo para recibir el enlace de recuperación.')
+                    : t('Use o e-mail e a senha da sua conta.', 'Use your account email and password.', 'Use el correo y la contraseña de su cuenta.')}
                 </p>
 
                 {/* Banner de Erro */}
@@ -498,7 +499,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                     fontSize: '13px', marginBottom: '20px', lineHeight: 1.4,
                   }}>
                     <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
-                    <div>Enviamos um link de confirmação para <strong>{cadastroEnviado}</strong>. Abra o e-mail, confirme e entre com a sua senha.</div>
+                    <div>{t('Enviamos um link de confirmação para', 'We sent a confirmation link to', 'Enviamos un enlace de confirmación a')} <strong>{cadastroEnviado}</strong>. {t('Abra o e-mail, confirme e entre com a sua senha.', 'Open the email, confirm and sign in with your password.', 'Abra el correo, confirme e ingrese con su contraseña.')}</div>
                   </div>
                 )}
 
@@ -519,7 +520,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                   }}>
                     <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
                     <div>
-                      Link de recuperação enviado para <strong>{email}</strong>. Verifique sua caixa de entrada e pasta de spam.
+                      {t('Link de recuperação enviado para', 'Recovery link sent to', 'Enlace de recuperación enviado a')} <strong>{email}</strong>. {t('Verifique sua caixa de entrada e pasta de spam.', 'Check your inbox and spam folder.', 'Revise su bandeja de entrada y la carpeta de spam.')}
                     </div>
                   </div>
                 )}
@@ -539,7 +540,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                   <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
                     {/* E-mail */}
                     <div>
-                      <label htmlFor="login-email" style={labelStyle}>E-mail</label>
+                      <label htmlFor="login-email" style={labelStyle}>{t('E-mail', 'Email', 'Correo')}</label>
                       <input
                         id="login-email"
                         type="email"
@@ -549,7 +550,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                         onBlur={()  => setFocusedField(null)}
                         required
                         autoComplete="email"
-                        placeholder="seu@email.com"
+                        placeholder={t('seu@email.com', 'you@email.com', 'su@correo.com')}
                         style={fieldStyle('email')}
                       />
                     </div>
@@ -557,7 +558,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                     {/* Senha (com 8 dígitos e link Esqueci minha senha) */}
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                        <label htmlFor="login-senha" style={{ ...labelStyle, marginBottom: 0 }}>Senha</label>
+                        <label htmlFor="login-senha" style={{ ...labelStyle, marginBottom: 0 }}>{t('Senha', 'Password', 'Contraseña')}</label>
                         <button
                           type="button"
                           onClick={() => {
@@ -577,7 +578,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                             fontFamily: "'IBM Plex Sans', sans-serif",
                           }}
                         >
-                          Esqueci minha senha
+                          {t('Esqueci minha senha', 'Forgot my password', 'Olvidé mi contraseña')}
                         </button>
                       </div>
                       <div style={{ position: 'relative' }}>
@@ -591,12 +592,12 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                           required
                           minLength={8}
                           autoComplete="current-password"
-                          placeholder="Sua senha"
+                          placeholder={t('Sua senha', 'Your password', 'Su contraseña')}
                           style={{ ...fieldStyle('senha'), paddingRight: '48px' }}
                         />
                         <button
                           type="button"
-                          aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                          aria-label={showPassword ? t('Ocultar senha', 'Hide password', 'Ocultar contraseña') : t('Mostrar senha', 'Show password', 'Mostrar contraseña')}
                           onClick={() => setShowPassword(!showPassword)}
                           style={{
                             position: 'absolute', right: '12px', top: '50%',
@@ -633,7 +634,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                         marginTop: '4px',
                       }}
                     >
-                      {isLoading ? 'Autenticando...' : 'Entrar'}
+                      {isLoading ? t('Autenticando...', 'Signing in...', 'Ingresando...') : t('Entrar', 'Sign in', 'Ingresar')}
                     </button>
                   </form>
 
@@ -649,7 +650,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                           padding: 0, minHeight: '24px', fontFamily: "'IBM Plex Sans', sans-serif",
                         }}
                       >
-                        Criar conta
+                        {t('Criar conta', 'Create account', 'Crear cuenta')}
                       </button>
                     ) : (
                       // Sem convite, a conta nasce na contratação (30 dias grátis com cartão, pela Stripe)
@@ -661,7 +662,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                           fontFamily: "'IBM Plex Sans', sans-serif",
                         }}
                       >
-                        Não tem conta? Ver planos
+                        {t('Não tem conta? Ver planos', 'No account? See plans', '¿No tiene cuenta? Ver planes')}
                       </a>
                     )}
                   </div>
@@ -670,7 +671,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                   /* Formulário de Recuperação de Senha */
                   <form onSubmit={handleResetSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
                     <div>
-                      <label htmlFor="reset-email" style={labelStyle}>E-mail cadastrado</label>
+                      <label htmlFor="reset-email" style={labelStyle}>{t('E-mail cadastrado', 'Registered email', 'Correo registrado')}</label>
                       <input
                         id="reset-email"
                         type="email"
@@ -679,7 +680,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                         onFocus={() => setFocusedField('reset-email')}
                         onBlur={()  => setFocusedField(null)}
                         required
-                        placeholder="voce@empresa.com.br"
+                        placeholder={t('voce@empresa.com.br', 'you@company.com', 'usted@empresa.com')}
                         style={fieldStyle('reset-email')}
                       />
                     </div>
@@ -701,7 +702,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                         opacity: resetLoading ? 0.75 : 1,
                       }}
                     >
-                      {resetLoading ? 'Enviando...' : 'Enviar link de recuperação'}
+                      {resetLoading ? t('Enviando...', 'Sending...', 'Enviando...') : t('Enviar link de recuperação', 'Send recovery link', 'Enviar enlace de recuperación')}
                     </button>
 
                     <button
@@ -724,7 +725,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                         padding: '6px',
                       }}
                     >
-                      <ArrowLeft size={16} /> Voltar para o login
+                      <ArrowLeft size={16} /> {t('Voltar para o login', 'Back to sign in', 'Volver al inicio de sesión')}
                     </button>
                   </form>
                 )}
@@ -740,7 +741,7 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                     marginBottom: '16px',
                   }}>
                     <span style={{ fontSize: '13px', color: C.textSec }}>
-                      Suporte: suporte@axosrelatorios.com
+                      {t('Suporte: suporte@axosrelatorios.com', 'Support: suporte@axosrelatorios.com', 'Soporte: suporte@axosrelatorios.com')}
                     </span>
                   </div>
                 )}
@@ -759,12 +760,12 @@ export const LoginPage: React.FC<{ aoEntrar: () => void }> = ({ aoEntrar }) => {
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                   </svg>
-                  Conexão segura SSL/TLS.
+                  {t('Conexão segura SSL/TLS.', 'Secure SSL/TLS connection.', 'Conexión segura SSL/TLS.')}
                 </div>
                 <div style={{ textAlign: 'center', fontSize: '13px', color: C.textSec, marginTop: '8px' }}>
-                  <a href="/termos-de-uso.html" style={{ display: 'inline-block', padding: '4px 0', color: C.cyan }}>Termos de Uso</a>
+                  <a href="/termos-de-uso.html" style={{ display: 'inline-block', padding: '4px 0', color: C.cyan }}>{t('Termos de Uso', 'Terms of Use', 'Términos de Uso')}</a>
                   {' · '}
-                  <a href="/politica-de-privacidade.html" style={{ display: 'inline-block', padding: '4px 0', color: C.cyan }}>Política de Privacidade</a>
+                  <a href="/politica-de-privacidade.html" style={{ display: 'inline-block', padding: '4px 0', color: C.cyan }}>{t('Política de Privacidade', 'Privacy Policy', 'Política de Privacidad')}</a>
                 </div>
               </div>
             </div>

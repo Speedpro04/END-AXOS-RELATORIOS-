@@ -5,6 +5,7 @@ import { useObra } from '../contexts/ObraContext'
 import type { Site } from '../types/os'
 import { db } from '../services/dbDexie'
 import { enqueueSync } from '../services/sync'
+import { LOCALE, t } from '../i18n'
 
 const FONT = 'Arial, Helvetica, sans-serif'
 
@@ -86,7 +87,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 24px', color: 'var(--text-muted)', fontFamily: FONT }}>
           <div style={{ width: '32px', height: '32px', border: '3px solid rgba(47, 184, 214, 0.2)', borderTopColor: '#2FB8D6', borderRadius: '50%', animation: 'spin 0.8s linear infinite', marginBottom: '12px' }} />
           <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-          <span style={{ fontSize: '14px' }}>Carregando obras...</span>
+          <span style={{ fontSize: '14px' }}>{t('Carregando obras...', 'Loading projects...', 'Cargando obras...')}</span>
         </div>
       </div>
     )
@@ -98,7 +99,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
     <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '32px 32px', minHeight: 'calc(100vh - 200px)', background: 'var(--bg-base)', color: 'var(--text-primary)', fontFamily: FONT }}>
       {/* ── Cabeçalho padrão do app (mesmas medidas do Painel Operacional) ── */}
       <h1 style={{ fontSize: '29px', fontWeight: 600, margin: '0 0 32px', color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-        Obras
+        {t('Obras', 'Projects', 'Obras')}
       </h1>
       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '24px' }}>
         <button
@@ -114,10 +115,10 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
             fontSize: '14px', fontWeight: 500, cursor: 'pointer',
           }}
         >
-          <FileText size={16} strokeWidth={1.75} /> Laudo sem obra
+          <FileText size={16} strokeWidth={1.75} /> {t('Laudo sem obra', 'Report without project', 'Informe sin obra')}
         </button>
         <h2 style={{ fontSize: '24px', fontWeight: 600, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-          Obras e Escopo
+          {t('Obras e Escopo', 'Projects and Scope', 'Obras y Alcance')}
         </h2>
       </div>
 
@@ -142,7 +143,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
                 background: 'var(--card-met-azul, #2FB8D6)', color: '#06222B', fontSize: '13px', fontWeight: 600, cursor: 'pointer',
               }}
             >
-              Abrir painel da obra
+              {t('Abrir painel da obra', 'Open project panel', 'Abrir panel de la obra')}
             </button>
             <button
               type="button"
@@ -152,7 +153,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
                 background: 'transparent', color: 'var(--text-muted)', fontSize: '13px', fontWeight: 500, cursor: 'pointer',
               }}
             >
-              Trocar obra
+              {t('Trocar obra', 'Change project', 'Cambiar obra')}
             </button>
           </div>
         </div>
@@ -165,7 +166,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
             <Search size={16} strokeWidth={1.75} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} aria-hidden='true' />
             <input
               type="text"
-              placeholder="Buscar por nome, contratante, local ou OS..."
+              placeholder={t('Buscar por nome, contratante, local ou OS...', 'Search by name, client, location or work order...', 'Buscar por nombre, contratante, ubicación u OS...')}
               value={termoBusca}
               onChange={(e) => setTermoBusca(e.target.value)}
               className="w-full px-3.5 py-2 text-[14px] transition-all"
@@ -181,7 +182,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
               onChange={(e) => setFiltroContratante(e.target.value || null)}
               style={{ padding: '8px 12px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-surface-alt)', color: 'var(--text-primary)', fontSize: '13px', fontFamily: FONT }}
             >
-              <option value="">Todos os contratantes</option>
+              <option value="">{t('Todos os contratantes', 'All clients', 'Todos los contratantes')}</option>
               {clientes.map((c) => (
                 <option key={c.id} value={c.id}>{c.legal_name}</option>
               ))}
@@ -191,10 +192,10 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
               onChange={(e) => setFiltroSituacao(e.target.value || null)}
               style={{ padding: '8px 12px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-surface-alt)', color: 'var(--text-primary)', fontSize: '13px', fontFamily: FONT }}
             >
-              <option value="">Todos os status</option>
-              <option value="active">Ativa</option>
-              <option value="finalizing">Em finalização</option>
-              <option value="concluded">Concluída</option>
+              <option value="">{t('Todos os status', 'All statuses', 'Todos los estados')}</option>
+              <option value="active">{t('Ativa', 'Active', 'Activa')}</option>
+              <option value="finalizing">{t('Em finalização', 'Closing', 'En cierre')}</option>
+              <option value="concluded">{t('Concluída', 'Completed', 'Concluida')}</option>
             </select>
           </div>
         </div>
@@ -212,7 +213,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
             fontSize: '14px', fontWeight: 600, cursor: 'pointer',
           }}
         >
-          <Plus size={16} strokeWidth={1.75} /> Nova Obra
+          <Plus size={16} strokeWidth={1.75} /> {t('Nova Obra', 'New Project', 'Nueva Obra')}
         </button>
       </div>
 
@@ -220,20 +221,20 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
       <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '5px' }}>
         {obrasVisiveis.length === 0 ? (
           <div style={{ padding: '32px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            <p style={{ fontSize: '14px', fontWeight: 500 }}>Nenhuma obra cadastrada.</p>
-            <p style={{ fontSize: '12.5px', marginTop: '4px' }}>Clique em "Nova Obra" para adicionar.</p>
+            <p style={{ fontSize: '14px', fontWeight: 500 }}>{t('Nenhuma obra cadastrada.', 'No projects registered.', 'Ninguna obra registrada.')}</p>
+            <p style={{ fontSize: '12.5px', marginTop: '4px' }}>{t('Clique em "Nova Obra" para adicionar.', 'Click "New Project" to add one.', 'Haga clic en "Nueva Obra" para agregar.')}</p>
           </div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'var(--bg-surface-alt)', borderBottom: '1px solid var(--border)' }}>
-                <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Nome da Obra</th>
-                <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Contratante</th>
-                <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Local</th>
-                <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Status</th>
-                <th style={{ textAlign: 'right', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Laudos</th>
-                <th style={{ textAlign: 'right', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Última atividade</th>
-                <th style={{ textAlign: 'right', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Ações</th>
+                <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Nome da Obra', 'Project Name', 'Nombre de la Obra')}</th>
+                <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Contratante', 'Client', 'Contratante')}</th>
+                <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Local', 'Location', 'Ubicación')}</th>
+                <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Status', 'Status', 'Estado')}</th>
+                <th style={{ textAlign: 'right', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Laudos', 'Reports', 'Informes')}</th>
+                <th style={{ textAlign: 'right', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Última atividade', 'Last activity', 'Última actividad')}</th>
+                <th style={{ textAlign: 'right', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Ações', 'Actions', 'Acciones')}</th>
               </tr>
             </thead>
             <tbody>
@@ -254,11 +255,11 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
                         color: obra.situation !== 'active' ? '#991b1b' : obra.finalization_requested_at ? '#92400e' : '#166534',
                       }}
                     >
-                      {obra.situation !== 'active' ? 'Concluída' : obra.finalization_requested_at ? 'Aguardando confirmação' : 'Ativa'}
+                      {obra.situation !== 'active' ? t('Concluída', 'Completed', 'Concluida') : obra.finalization_requested_at ? t('Aguardando confirmação', 'Awaiting confirmation', 'Esperando confirmación') : t('Ativa', 'Active', 'Activa')}
                     </span>
                   </td>
                   <td style={{ padding: '10px 16px', fontSize: '13px', color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{'—'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: '13px', color: 'var(--text-muted)' }}>{obra.updated_at ? new Date(obra.updated_at).toLocaleDateString('pt-BR') : '—'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: '13px', color: 'var(--text-muted)' }}>{obra.updated_at ? new Date(obra.updated_at).toLocaleDateString(LOCALE) : '—'}</td>
                   <td style={{ padding: '10px 16px', textAlign: 'right' }}>
                     <button
                       type="button"
@@ -273,7 +274,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
                         fontSize: '12px', fontWeight: 500, cursor: 'pointer',
                       }}
                     >
-                      Abrir painel
+                      {t('Abrir painel', 'Open panel', 'Abrir panel')}
                     </button>
                   </td>
                 </tr>

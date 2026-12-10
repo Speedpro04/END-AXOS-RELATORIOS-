@@ -35,6 +35,7 @@
  */
 import { supabase } from '../lib/supabase';
 import { db, type AnexoRecord as RegistroAnexo } from './dbDexie';
+import { t } from '../i18n'
 // ────────────────────────────────────────────────────
 // Tipos
 // ────────────────────────────────────────────────────
@@ -326,9 +327,9 @@ async function baixarDoServidor(id: string): Promise<RegistroAnexo> {
   if (error || !linha) throw new Error(`Anexo não encontrado: ${id}`);
 
   const { data: blob, error: erroArquivo } = await supabase.storage.from(BUCKET).download(linha.storage_path);
-  if (erroArquivo || !blob) throw new Error(`Não foi possível baixar o anexo: ${id}`);
+  if (erroArquivo || !blob) throw new Error(t(`Não foi possível baixar o anexo: ${id}`, `Could not download the attachment: ${id}`, `No fue posible descargar el adjunto: ${id}`));
   if ((await calcularSha256(await blob.arrayBuffer())) !== linha.sha256) {
-    throw new Error(`O arquivo do anexo não confere com o registro: ${id}`);
+    throw new Error(t(`O arquivo do anexo não confere com o registro: ${id}`, `The attachment file does not match the record: ${id}`, `El archivo del adjunto no coincide con el registro: ${id}`));
   }
 
   const registro: RegistroAnexo = {
@@ -363,7 +364,7 @@ export async function removerAnexo(id: string, laudoId?: string): Promise<void> 
     throw new Error(`Anexo não encontrado: ${id}`);
   }
   if (!laudoEhRascunho(laudo)) {
-    throw new Error(`Não é possível remover anexo: o laudo "${laudo}" não está em rascunho.`);
+    throw new Error(t(`Não é possível remover anexo: o laudo "${laudo}" não está em rascunho.`, `Cannot remove the attachment: report "${laudo}" is not a draft.`, `No es posible quitar el adjunto: el informe "${laudo}" no está en borrador.`));
   }
   await db.transaction('rw', db.anexos, db.fotosFila, async () => {
     const naFila = await db.fotosFila.get(id);

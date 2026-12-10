@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 interface SearchFieldProps {
   value: string
   onChange: (value: string) => void
@@ -34,8 +35,8 @@ export const SearchField: React.FC<SearchFieldProps> = ({
       <input
         id='catalogo-busca'
         type='text'
-        aria-label='Buscar por método, sigla ou norma'
-        placeholder='Buscar por método, sigla ou norma'
+        aria-label={t(t('Buscar por método, sigla ou norma', 'Search by method, acronym or standard', 'Buscar por método, sigla o norma'), 'Search by method, acronym or standard', 'Buscar por método, sigla o norma')}
+        placeholder={t(t('Buscar por método, sigla ou norma', 'Search by method, acronym or standard', 'Buscar por método, sigla o norma'), 'Search by method, acronym or standard', 'Buscar por método, sigla o norma')}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -129,7 +130,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({
           overflow: 'hidden',
         }}
       >
-        {resultCount === 0 ? 'Nenhum resultado encontrado' : `${resultCount} resultado(s) encontrado(s)`}
+        {resultCount === 0 ? t('Nenhum resultado encontrado', 'No results found', 'Ningún resultado encontrado') : `${resultCount} resultado(s) encontrado(s)`}
       </span>
     </div>
   )

@@ -1,18 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Eraser, Grid3x3, Trash2, Undo2, X } from 'lucide-react'
+import { t } from '../../i18n'
 
 // Tela cheia para desenhar croqui e esboço com o dedo, caneta ou mouse.
 // Ao salvar, o desenho vira uma imagem PNG e entra no bloco de imagens do laudo.
 
 const CORES = [
-  { nome: 'Preto', valor: '#111111' },
-  { nome: 'Vermelho', valor: '#D32F2F' },
-  { nome: 'Azul', valor: '#1565C0' },
+  { nome: t('Preto', 'Black', 'Negro'), valor: '#111111' },
+  { nome: t('Vermelho', 'Red', 'Rojo'), valor: '#D32F2F' },
+  { nome: t('Azul', 'Blue', 'Azul'), valor: '#1565C0' },
 ]
 const ESPESSURAS = [
-  { nome: 'Fina', valor: 0.003 },
-  { nome: 'Grossa', valor: 0.008 },
+  { nome: t('Fina', 'Thin', 'Fina'), valor: 0.003 },
+  { nome: t('Grossa', 'Thick', 'Gruesa'), valor: 0.008 },
 ]
 // Lado maior da imagem salva (mesmo limite das fotos)
 const LADO_SALVO = 1600
@@ -145,7 +146,7 @@ export const DesenhoCroqui: React.FC<{
   useEffect(() => { compor() }, [compor])
 
   const fechar = useCallback(() => {
-    if (tracosRef.current.length && !window.confirm('Descartar este desenho?')) return
+    if (tracosRef.current.length && !window.confirm(t('Descartar este desenho?', 'Discard this drawing?', '¿Descartar este dibujo?'))) return
     aoFechar()
   }, [aoFechar])
 
@@ -203,7 +204,7 @@ export const DesenhoCroqui: React.FC<{
   }
 
   const limpar = () => {
-    if (!tracos.length || !window.confirm('Apagar todo o desenho?')) return
+    if (!tracos.length || !window.confirm(t('Apagar todo o desenho?', 'Erase the whole drawing?', '¿Borrar todo el dibujo?'))) return
     setTracos([])
     redesenhar([])
   }
@@ -217,7 +218,7 @@ export const DesenhoCroqui: React.FC<{
     setSalvando(true)
     saida.toBlob((blob) => {
       setSalvando(false)
-      if (!blob) { window.alert('Não foi possível salvar o desenho. Tente de novo.'); return }
+      if (!blob) { window.alert(t('Não foi possível salvar o desenho. Tente de novo.', 'Could not save the drawing. Please try again.', 'No fue posible guardar el dibujo. Intente de nuevo.')); return }
       const data = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')
       aoSalvar(new File([blob], `croqui-${data}.png`, { type: 'image/png' }))
     }, 'image/png')
@@ -226,8 +227,8 @@ export const DesenhoCroqui: React.FC<{
   const botao = (ativo: boolean) => `lf-botao dc-ferramenta${ativo ? ' dc-ativa' : ''}`
 
   return createPortal(
-    <div className="dc-fundo" role="dialog" aria-modal="true" aria-label="Desenhar croqui">
-      <div className="dc-barra" role="toolbar" aria-label="Ferramentas de desenho">
+    <div className="dc-fundo" role="dialog" aria-modal="true" aria-label={t('Desenhar croqui', 'Draw sketch', 'Dibujar croquis')}>
+      <div className="dc-barra" role="toolbar" aria-label={t('Ferramentas de desenho', 'Drawing tools', 'Herramientas de dibujo')}>
         <div className="dc-grupo">
           {CORES.map((c) => (
             <button
@@ -241,7 +242,7 @@ export const DesenhoCroqui: React.FC<{
             </button>
           ))}
           <button type="button" className={botao(borracha)} aria-pressed={borracha} onClick={() => setBorracha(true)}>
-            <Eraser size={16} strokeWidth={1.75} /> Borracha
+            <Eraser size={16} strokeWidth={1.75} /> {t('Borracha', 'Eraser', 'Borrador')}
           </button>
         </div>
         <div className="dc-grupo">
@@ -251,15 +252,15 @@ export const DesenhoCroqui: React.FC<{
             </button>
           ))}
           <button type="button" className={botao(quadriculado)} aria-pressed={quadriculado} onClick={() => setQuadriculado((q) => !q)}>
-            <Grid3x3 size={16} strokeWidth={1.75} /> Quadriculado
+            <Grid3x3 size={16} strokeWidth={1.75} /> {t('Quadriculado', 'Grid', 'Cuadriculado')}
           </button>
         </div>
         <div className="dc-grupo">
           <button type="button" className="lf-botao dc-ferramenta" onClick={desfazer} disabled={!tracos.length}>
-            <Undo2 size={16} strokeWidth={1.75} /> Desfazer
+            <Undo2 size={16} strokeWidth={1.75} /> {t('Desfazer', 'Undo', 'Deshacer')}
           </button>
           <button type="button" className="lf-botao dc-ferramenta" onClick={limpar} disabled={!tracos.length}>
-            <Trash2 size={16} strokeWidth={1.75} /> Limpar
+            <Trash2 size={16} strokeWidth={1.75} /> {t('Limpar', 'Clear', 'Limpiar')}
           </button>
         </div>
       </div>
@@ -268,7 +269,7 @@ export const DesenhoCroqui: React.FC<{
         <canvas
           ref={tela}
           className="dc-tela"
-          aria-label="Área de desenho do croqui"
+          aria-label={t('Área de desenho do croqui', 'Sketch drawing area', 'Área de dibujo del croquis')}
           onPointerDown={iniciar}
           onPointerMove={mover}
           onPointerUp={terminar}
@@ -278,10 +279,10 @@ export const DesenhoCroqui: React.FC<{
 
       <div className="dc-rodape">
         <button type="button" className="lf-botao" onClick={fechar}>
-          <X size={16} strokeWidth={1.75} /> Cancelar
+          <X size={16} strokeWidth={1.75} /> {t('Cancelar', 'Cancel', 'Cancelar')}
         </button>
         <button type="button" className="lf-botao lf-botao-primario" onClick={salvar} disabled={!tracos.length || salvando}>
-          <Check size={16} strokeWidth={2} /> {salvando ? 'Salvando...' : 'Salvar croqui'}
+          <Check size={16} strokeWidth={2} /> {salvando ? t('Salvando...', 'Saving...', 'Guardando...') : t('Salvar croqui', 'Save sketch', 'Guardar croquis')}
         </button>
       </div>
     </div>,

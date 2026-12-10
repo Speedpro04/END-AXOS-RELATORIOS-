@@ -9,6 +9,7 @@ import {
   type MethodCatalogItem,
 } from '../data/methodsCatalog'
 import { EmptyState, MethodButton, SearchField } from '../components/catalog'
+import { LOCALE, t } from '../i18n'
 interface HubPageProps {
   reports: InspectionReport[]
   onSelectModel: (modelKey: string) => void
@@ -64,7 +65,7 @@ export const HubPage: React.FC<HubPageProps> = ({
   const isSearchActive = normalizedQuery.length > 0
 
   const byName = (a: MethodCatalogItem, b: MethodCatalogItem) =>
-    a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
+    a.name.localeCompare(b.name, LOCALE, { sensitivity: 'base' })
 
   const visibleMethods = useMemo<MethodCatalogItem[]>(() => {
     const base = isSearchActive ? searchResults : METHODS_CATALOG
@@ -86,7 +87,7 @@ export const HubPage: React.FC<HubPageProps> = ({
     return (
       <section
         role='region'
-        aria-label='Erro'
+        aria-label={t('Erro', 'Error', 'Error')}
         style={{
           display: 'flex',
           flexDirection: 'column',
@@ -98,7 +99,7 @@ export const HubPage: React.FC<HubPageProps> = ({
         }}
       >
         <p style={{ fontSize: '16px', color: 'var(--text)', margin: 0 }}>
-          Não foi possível carregar o catálogo de métodos.
+          {t('Não foi possível carregar o catálogo de métodos.', 'Could not load the method catalog.', 'No fue posible cargar el catálogo de métodos.')}
         </p>
         <button
           type='button'
@@ -118,7 +119,7 @@ export const HubPage: React.FC<HubPageProps> = ({
             cursor: 'pointer',
           }}
         >
-          Tentar novamente
+          {t('Tentar novamente', 'Try again', 'Intentar de nuevo')}
         </button>
       </section>
     )
@@ -143,7 +144,7 @@ export const HubPage: React.FC<HubPageProps> = ({
         margin: '0',
         letterSpacing: '-0.01em',
       }}>
-        Painel Operacional
+        {t('Painel Operacional', 'Operations Panel', 'Panel Operativo')}
       </h1>
 
       {/* ── SEÇÃO 1: Catálogo de Modelos ── */}
@@ -160,7 +161,7 @@ export const HubPage: React.FC<HubPageProps> = ({
               cursor: 'pointer',
             }}
           >
-            <ArrowLeft size={16} strokeWidth={1.75} /> Voltar às Obras
+            <ArrowLeft size={16} strokeWidth={1.75} /> {t('Voltar às Obras', 'Back to Projects', 'Volver a las Obras')}
           </button>
           <h2 style={{
             fontSize: '24px',
@@ -169,7 +170,7 @@ export const HubPage: React.FC<HubPageProps> = ({
             margin: '0 0 8px',
             letterSpacing: '-0.01em',
           }}>
-            Catálogo de modelos
+            {t('Catálogo de modelos', 'Template catalog', 'Catálogo de modelos')}
           </h2>
         </div>
         <p style={{
@@ -177,7 +178,7 @@ export const HubPage: React.FC<HubPageProps> = ({
           color: 'var(--text-muted)',
           margin: '0 0 24px',
         }}>
-          Escolha o método de END para iniciar um novo laudo.
+          {t('Escolha o método de END para iniciar um novo laudo.', 'Choose the testing method to start a new report.', 'Elija el método de END para iniciar un nuevo informe.')}
         </p>
 
         <SearchField
@@ -199,7 +200,7 @@ export const HubPage: React.FC<HubPageProps> = ({
             margin: '0 0 16px',
           }}
         >
-          {isSearchActive && searchResults.length > 0 ? `${searchResults.length === 1 ? '1' : searchResults.length} resultado(s)` : totalCount === 1 ? '1 método disponível' : `${totalCount} métodos disponíveis`}
+          {isSearchActive && searchResults.length > 0 ? t(`${searchResults.length} resultado(s)`, `${searchResults.length} result(s)`, `${searchResults.length} resultado(s)`) : totalCount === 1 ? t('1 método disponível', '1 method available', '1 método disponible') : t(`${totalCount} métodos disponíveis`, `${totalCount} methods available`, `${totalCount} métodos disponibles`)}
         </p>
 
         {isSearchActive && searchResults.length === 0 ? (
@@ -216,7 +217,7 @@ export const HubPage: React.FC<HubPageProps> = ({
                 letterSpacing: '-0.01em',
                 textTransform: 'uppercase',
               }}>
-                Convencional
+                {t('Convencional', 'Conventional', 'Convencional')}
               </h3>
               <div
                 className="catalogo-grid"
@@ -245,7 +246,7 @@ export const HubPage: React.FC<HubPageProps> = ({
                 letterSpacing: '-0.01em',
                 textTransform: 'uppercase',
               }}>
-                Avançado e especial
+                {t('Avançado e especial', 'Advanced and special', 'Avanzado y especial')}
               </h3>
               <div
                 className="catalogo-grid"
@@ -283,7 +284,7 @@ export const HubPage: React.FC<HubPageProps> = ({
             margin: 0,
             letterSpacing: '-0.01em',
           }}>
-            Consolidação operacional da unidade
+            {t('Consolidação operacional da unidade', 'Unit operations summary', 'Consolidación operativa de la unidad')}
           </h3>
         </div>
         <DashboardMetrics reports={reports} />
@@ -305,7 +306,7 @@ export const HubPage: React.FC<HubPageProps> = ({
             margin: 0,
             letterSpacing: '-0.01em',
           }}>
-            Histórico e registro central de laudos
+            {t('Histórico e registro central de laudos', 'Report history and central record', 'Historial y registro central de informes')}
           </h3>
         </div>
         <InspectionTable

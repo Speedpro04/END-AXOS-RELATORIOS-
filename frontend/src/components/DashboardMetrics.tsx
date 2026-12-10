@@ -1,6 +1,7 @@
 import React from 'react'
 import { Files, Clock, ClipboardCheck, CheckCircle2, AlertTriangle } from 'lucide-react'
 import type { InspectionReport } from '../types/inspection'
+import { t } from '../i18n'
 
 interface DashboardMetricsProps {
   reports: InspectionReport[]
@@ -16,41 +17,41 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({ reports }) =
   const cards = [
     {
       code: '01',
-      label: 'Total de laudos',
+      label: t('Total de laudos', 'Total reports', 'Total de informes'),
       value: total,
-      sub: 'Base consolidada',
+      sub: t('Base consolidada', 'Consolidated base', 'Base consolidada'),
       icon: Files,
       barWidth: total > 0 ? '100%' : '0%',
     },
     {
       code: '02',
-      label: 'Em coleta / campo',
+      label: t('Em coleta / campo', 'In the field', 'En campo'),
       value: rascunhos,
-      sub: 'Rascunhos pendentes',
+      sub: t('Rascunhos pendentes', 'Pending drafts', 'Borradores pendientes'),
       icon: Clock,
       barWidth: total > 0 ? `${(rascunhos / total) * 100}%` : '0%',
     },
     {
       code: '03',
-      label: 'Em revisão técnica',
+      label: t('Em revisão técnica', 'Under technical review', 'En revisión técnica'),
       value: enviados,
-      sub: 'Avaliação Eng. PH',
+      sub: t('Avaliação Eng. PH', 'Responsible engineer review', 'Evaluación del ingeniero responsable'),
       icon: ClipboardCheck,
       barWidth: total > 0 ? `${(enviados / total) * 100}%` : '0%',
     },
     {
       code: '04',
-      label: 'Conformes / aprovados',
+      label: t('Conformes / aprovados', 'Compliant / approved', 'Conformes / aprobados'),
       value: aprovados,
-      sub: 'Critério atendido',
+      sub: t('Critério atendido', 'Criterion met', 'Criterio cumplido'),
       icon: CheckCircle2,
       barWidth: total > 0 ? `${(aprovados / total) * 100}%` : '0%',
     },
     {
       code: '05',
-      label: 'Não-conformes',
+      label: t('Não-conformes', 'Non-compliant', 'No conformes'),
       value: reprovados,
-      sub: 'Reparo / Reinspeção',
+      sub: t('Reparo / Reinspeção', 'Repair / Reinspection', 'Reparación / Reinspección'),
       icon: AlertTriangle,
       barWidth: total > 0 ? `${(reprovados / total) * 100}%` : '0%',
     },

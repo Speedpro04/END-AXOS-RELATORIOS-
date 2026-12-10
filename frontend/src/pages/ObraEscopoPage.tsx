@@ -4,6 +4,7 @@ import type { ObraEscopoLinha, ObraEscopoRevisao, ObraEscopoUnidade } from '../t
 import { useAuth } from '../contexts/AuthContext'
 import { useObra } from '../contexts/ObraContext'
 import { enqueueSync } from '../services/sync'
+import { LOCALE, t } from '../i18n'
 
 const FONT = 'Arial, Helvetica, sans-serif'
 
@@ -26,13 +27,13 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
   const [editReferencia, setEditReferencia] = useState('')
 
   const unidades: { valor: ObraEscopoUnidade; label: string }[] = [
-    { valor: 'junta', label: 'Junta' },
-    { valor: 'ponto_medicao', label: 'Ponto de medição' },
-    { valor: 'peca', label: 'Peça' },
-    { valor: 'metro_linear', label: 'Metro linear' },
+    { valor: 'junta', label: t('Junta', 'Joint', 'Junta') },
+    { valor: 'ponto_medicao', label: t('Ponto de medição', 'Measurement point', 'Punto de medición') },
+    { valor: 'peca', label: t('Peça', 'Part', 'Pieza') },
+    { valor: 'metro_linear', label: t('Metro linear', 'Linear meter', 'Metro lineal') },
     { valor: 'm2', label: 'm²' },
-    { valor: 'filme', label: 'Filme' },
-    { valor: 'equipamento', label: 'Equipamento' },
+    { valor: 'filme', label: t('Filme', 'Film', 'Película') },
+    { valor: 'equipamento', label: t('Equipamento', 'Equipment', 'Equipo') },
   ]
 
   const carregar = async () => {
@@ -137,7 +138,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
   }
 
   const handleExcluirLinha = async (id: string) => {
-    if (!confirm('Excluir esta linha de escopo?')) return
+    if (!confirm(t('Excluir esta linha de escopo?', 'Delete this scope line?', '¿Eliminar esta línea de alcance?'))) return
     setSalvando(true)
     try {
       const { db } = await import('../services/dbDexie')
@@ -156,7 +157,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 24px', color: 'var(--text-muted)', fontFamily: 'Arial, sans-serif' }}>
           <div style={{ width: '32px', height: '32px', border: '3px solid rgba(47, 184, 214, 0.2)', borderTopColor: '#2FB8D6', borderRadius: '50%', animation: 'spin 0.8s linear infinite', marginBottom: '12px' }} />
           <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-          <span style={{ fontSize: '14px' }}>Carregando escopo da obra...</span>
+          <span style={{ fontSize: '14px' }}>{t('Carregando escopo da obra...', 'Loading project scope...', 'Cargando alcance de la obra...')}</span>
         </div>
       </div>
     )
@@ -166,8 +167,8 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
     return (
       <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 32px', minHeight: 'calc(100vh - 200px)', background: 'var(--bg-base)', color: 'var(--text-primary)', fontFamily: FONT }}>
         <div style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-          <h2 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '8px' }}>Selecione uma obra</h2>
-          <p style={{ fontSize: '14px' }}>Selecione uma obra na listagem de Obras para visualizar o catálogo.</p>
+          <h2 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '8px' }}>{t('Selecione uma obra', 'Select a project', 'Seleccione una obra')}</h2>
+          <p style={{ fontSize: '14px' }}>{t('Selecione uma obra na listagem de Obras para visualizar o catálogo.', 'Select a project from the Projects list to see the catalog.', 'Seleccione una obra de la lista de Obras para ver el catálogo.')}</p>
           <button
             type="button"
             onClick={onBack}
@@ -176,7 +177,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
               background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '14px', fontWeight: 500, cursor: 'pointer',
             }}
           >
-            Voltar às Obras
+            {t('Voltar às Obras', 'Back to Projects', 'Volver a las Obras')}
           </button>
         </div>
       </div>
@@ -196,7 +197,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
             fontSize: '14px', fontWeight: 500, cursor: 'pointer',
           }}
         >
-          <ArrowLeft size={16} strokeWidth={1.75} /> Voltar às Obras
+          <ArrowLeft size={16} strokeWidth={1.75} /> {t('Voltar às Obras', 'Back to Projects', 'Volver a las Obras')}
         </button>
         <h1 style={{ fontSize: '22px', fontWeight: 600, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
           Escopo da Obra: {obraAtual.name}
@@ -206,7 +207,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
       <section style={{ marginBottom: '32px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0 }}>
-            Linhas de Escopo
+            {t('Linhas de Escopo', 'Scope Lines', 'Líneas de Alcance')}
           </h2>
           <button
             type="button"
@@ -218,25 +219,25 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
               fontSize: '14px', fontWeight: 500, cursor: 'pointer',
             }}
           >
-            <Plus size={16} strokeWidth={1.75} /> Nova linha
+            <Plus size={16} strokeWidth={1.75} /> {t('Nova linha', 'New line', 'Nueva línea')}
           </button>
         </div>
 
         <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '5px', overflow: 'hidden' }}>
           {linhas.length === 0 ? (
             <div style={{ padding: '32px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              <p style={{ fontSize: '14px', fontWeight: 500 }}>Nenhuma linha de escopo cadastrada.</p>
-              <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginTop: '4px' }}>Clique em "Nova linha" para adicionar.</p>
+              <p style={{ fontSize: '14px', fontWeight: 500 }}>{t('Nenhuma linha de escopo cadastrada.', 'No scope lines registered.', 'Ninguna línea de alcance registrada.')}</p>
+              <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginTop: '4px' }}>{t('Clique em "Nova linha" para adicionar.', 'Click "New line" to add one.', 'Haga clic en "Nueva línea" para agregar.')}</p>
             </div>
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: 'var(--bg-surface-alt)', borderBottom: '1px solid var(--border)' }}>
-                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Método</th>
-                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Unidade</th>
-                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Qtde Prevista</th>
-                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Referência / TAG</th>
-                  <th style={{ textAlign: 'right', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Ações</th>
+                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Método', 'Method', 'Método')}</th>
+                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Unidade', 'Unit', 'Unidad')}</th>
+                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Qtde Prevista', 'Planned Qty', 'Cant. Prevista')}</th>
+                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Referência / TAG', 'Reference / Tag', 'Referencia / TAG')}</th>
+                  <th style={{ textAlign: 'right', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Ações', 'Actions', 'Acciones')}</th>
                 </tr>
               </thead>
               <tbody style={{ borderColor: 'var(--border)' }}>
@@ -278,7 +279,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
                               type="text"
                               value={editReferencia || l.referencia_tag || ''}
                               onChange={(e) => setEditReferencia(e.target.value)}
-                              placeholder="TAG / área"
+                              placeholder={t('TAG / área', 'Tag / area', 'TAG / área')}
                               style={{ width: '100%', padding: '6px 8px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px' }}
                             />
                           </td>
@@ -296,7 +297,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
                                 opacity: salvando ? 0.7 : 1,
                               }}
                             >
-                              {salvando ? 'Salvando…' : 'Salvar'}
+                              {salvando ? t('Salvando…', 'Saving…', 'Guardando…') : t('Salvar', 'Save', 'Guardar')}
                             </button>
                             <button
                               type="button"
@@ -307,7 +308,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
                                 fontSize: '12px', fontWeight: 500, cursor: 'pointer',
                               }}
                             >
-                              Cancelar
+                              {t('Cancelar', 'Cancel', 'Cancelar')}
                             </button>
                           </td>
                         </>
@@ -333,7 +334,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
                                 fontSize: '12px', fontWeight: 500, cursor: 'pointer',
                               }}
                             >
-                              Editar
+                              {t('Editar', 'Edit', 'Editar')}
                             </button>
                             <button
                               type="button"
@@ -345,7 +346,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
                               }}
                             >
                               <Trash2 size={14} strokeWidth={1.75} style={{ marginRight: '4px' }} aria-hidden='true' />
-                              Excluir
+                              {t('Excluir', 'Delete', 'Eliminar')}
                             </button>
                           </td>
                         </>
@@ -360,21 +361,21 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
 
         {!linhaEditando && (
           <div style={{ marginTop: '16px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border)', borderRadius: '5px', padding: '16px' }}>
-            <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 12px' }}>Nova linha de escopo</h3>
+            <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 12px' }}>{t('Nova linha de escopo', 'New scope line', 'Nueva línea de alcance')}</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Método</label>
+                <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Método', 'Method', 'Método')}</label>
                 <select
                   value={editMethod}
                   onChange={(e) => setEditMethod(e.target.value)}
                   style={{ width: '100%', padding: '8px 10px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px' }}
                 >
-                  <option value="">Selecione</option>
+                  <option value="">{t('Selecione', 'Select', 'Seleccione')}</option>
                   {metodosEnd.map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Unidade</label>
+                <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Unidade', 'Unit', 'Unidad')}</label>
                 <select
                   value={editUnidade}
                   onChange={(e) => setEditUnidade(e.target.value as ObraEscopoUnidade)}
@@ -384,7 +385,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
                 </select>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Qtde Prevista</label>
+                <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Qtde Prevista', 'Planned Qty', 'Cant. Prevista')}</label>
                 <input
                   type="number"
                   step="any"
@@ -395,12 +396,12 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
                 />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Referência / TAG</label>
+                <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Referência / TAG', 'Reference / Tag', 'Referencia / TAG')}</label>
                 <input
                   type="text"
                   value={editReferencia}
                   onChange={(e) => setEditReferencia(e.target.value)}
-                  placeholder="TAG ou área"
+                  placeholder={t('TAG ou área', 'Tag or area', 'TAG o área')}
                   style={{ width: '100%', padding: '8px 10px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px' }}
                 />
               </div>
@@ -417,7 +418,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
                     cursor: salvando || !editMethod || !editUnidade || !editQtdPrevista ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  {salvando ? 'Salvando…' : 'Adicionar linha'}
+                  {salvando ? t('Salvando…', 'Saving…', 'Guardando…') : t('Adicionar linha', 'Add line', 'Agregar línea')}
                 </button>
               </div>
             </div>
@@ -428,23 +429,23 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
       <section>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0 }}>
-            Histórico de Aditivos / Supressões
+            {t('Histórico de Aditivos / Supressões', 'Change Order History (Additions / Reductions)', 'Historial de Adendas / Supresiones')}
           </h2>
         </div>
         <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '5px', overflow: 'hidden' }}>
           {revisoes.length === 0 ? (
             <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              <p style={{ fontSize: '14px', fontWeight: 500 }}>Nenhum aditivo ou supressão registrado.</p>
+              <p style={{ fontSize: '14px', fontWeight: 500 }}>{t('Nenhum aditivo ou supressão registrado.', 'No additions or reductions recorded.', 'Ninguna adenda o supresión registrada.')}</p>
             </div>
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: 'var(--bg-surface-alt)', borderBottom: '1px solid var(--border)' }}>
-                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Data</th>
-                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Qtde Anterior</th>
-                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Qtde Nova</th>
-                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Motivo</th>
-                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Por</th>
+                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Data', 'Date', 'Fecha')}</th>
+                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Qtde Anterior', 'Previous Qty', 'Cant. Anterior')}</th>
+                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Qtde Nova', 'New Qty', 'Cant. Nueva')}</th>
+                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Motivo', 'Reason', 'Motivo')}</th>
+                  <th style={{ textAlign: 'left', padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('Por', 'By', 'Por')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -452,7 +453,7 @@ export const ObraEscopoPage: React.FC<ObraEscopoPageProps> = ({ onBack }) => {
                   const linha = linhas.find((l) => l.id === r.linha_id)
                   return (
                     <tr key={r.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                      <td style={{ padding: '10px 16px', fontSize: '13px', color: 'var(--text-primary)' }}>{new Date(r.created_at).toLocaleDateString('pt-BR')}</td>
+                      <td style={{ padding: '10px 16px', fontSize: '13px', color: 'var(--text-primary)' }}>{new Date(r.created_at).toLocaleDateString(LOCALE)}</td>
                       <td style={{ padding: '10px 16px', fontSize: '13px', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{r.quantidade_anterior !== undefined ? r.quantidade_anterior : '—'}</td>
                       <td style={{ padding: '10px 16px', fontSize: '13px', color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{r.quantidade_nova}</td>
                       <td style={{ padding: '10px 16px', fontSize: '13px', color: 'var(--text-secondary)' }}>{r.motivo}</td>

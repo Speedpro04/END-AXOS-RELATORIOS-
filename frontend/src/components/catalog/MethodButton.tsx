@@ -1,4 +1,5 @@
 import { type MethodCatalogItem } from '../../data/methodsCatalog'
+import { termo } from '../../termos'
 
 function normalize(text: string): string {
   return text
@@ -99,7 +100,7 @@ export const MethodButton: React.FC<MethodButtonProps> = ({
           whiteSpace: 'nowrap',
         }}
       >
-        {item.code}
+        {item.code === 'LT_VACUO' ? termo('LT Vácuo') : item.code}
       </span>
     </a>
   )

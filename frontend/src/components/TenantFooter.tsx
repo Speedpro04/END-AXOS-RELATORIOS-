@@ -1,4 +1,5 @@
 import React from 'react'
+import { t } from '../i18n'
 
 export const TenantFooter: React.FC = () => {
   return (
@@ -36,16 +37,16 @@ export const TenantFooter: React.FC = () => {
               background: '#10b981',
             }} />
             <span style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif", fontSize: '14px', color: 'var(--text-muted)' }}>
-              <span>Plataforma de Integridade Estrutural & END</span>
+              <span>{t('Plataforma de Integridade Estrutural & END', 'Structural Integrity & Non-Destructive Testing Platform', 'Plataforma de Integridad Estructural y END')}</span>
             </span>
           </div>
         </div>
 
         {/* Status técnico */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontFamily: "'DM Mono', monospace", fontSize: '14px', color: 'var(--text-muted)' }}>
-          <span>FUNCIONA SEM INTERNET</span>
+          <span>{t('FUNCIONA SEM INTERNET', 'WORKS OFFLINE', 'FUNCIONA SIN INTERNET')}</span>
           <span style={{ color: 'var(--border-strong)' }}>•</span>
-          <span>SELO DE INTEGRIDADE SHA-256</span>
+          <span>{t('SELO DE INTEGRIDADE SHA-256', 'SHA-256 INTEGRITY SEAL', 'SELLO DE INTEGRIDAD SHA-256')}</span>
           <span style={{ color: 'var(--border-strong)' }}>•</span>
           <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>v2.4</span>
         </div>

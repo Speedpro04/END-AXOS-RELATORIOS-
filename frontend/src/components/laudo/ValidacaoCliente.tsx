@@ -3,6 +3,7 @@ import { BadgeCheck, FileText } from 'lucide-react'
 import { Campo, Secao } from './CamposLaudo'
 import { ACEITA_ARQUIVO, abrirArquivo } from '../../services/cadastrosTecnicos'
 import { registrarValidacao, validacoesDoLaudo, type Resposta, type ValidacaoCliente as Validacao } from '../../services/acervo'
+import { t } from '../../i18n'
 
 // Validação do laudo pelo engenheiro responsável do cliente (PLH), registrada pela
 // empresa de END com a evidência que o cliente mandou. Registro que não se altera.
@@ -40,16 +41,16 @@ export const ValidacaoCliente: React.FC<{ laudoId: string; tenantId: string | un
   if (lista === null || (lista.length === 0 && !podeRegistrar)) return null
 
   return (
-    <Secao titulo="Validação do cliente" descricao="Registro de que o engenheiro responsável do cliente (PLH) conferiu este laudo, com a evidência que ele mandou. O registro não pode ser alterado.">
-      {lista.length === 0 && <p className="lf-descricao">Nenhuma validação registrada.</p>}
+    <Secao titulo={t('Validação do cliente', 'Client validation', 'Validación del cliente')} descricao={t('Registro de que o engenheiro responsável do cliente (PLH) conferiu este laudo, com a evidência que ele mandou. O registro não pode ser alterado.', 'Record that the client’s responsible engineer checked this report, with the evidence they sent. The record cannot be changed.', 'Registro de que el ingeniero responsable del cliente revisó este informe, con la evidencia que envió. El registro no puede modificarse.')}>
+      {lista.length === 0 && <p className="lf-descricao">{t('Nenhuma validação registrada.', 'No validations recorded.', 'Ninguna validación registrada.')}</p>}
       {lista.length > 0 && (
         <ul className="lf-historico">
           {lista.map((v) => (
             <li key={v.id}>
               <p>
                 <BadgeCheck size={14} strokeWidth={1.75} aria-hidden="true" /> <strong>{v.plh_name}</strong> validou em {data(v.validated_on)}.{' '}
-                <button type="button" className="lf-botao" onClick={() => void abrirArquivo(v.evidence_path).catch(() => setResposta({ ok: false, mensagem: 'Não foi possível abrir a evidência agora.' }))}>
-                  <FileText size={14} strokeWidth={1.75} /> Ver evidência
+                <button type="button" className="lf-botao" onClick={() => void abrirArquivo(v.evidence_path).catch(() => setResposta({ ok: false, mensagem: t('Não foi possível abrir a evidência agora.', 'Could not open the evidence now.', 'No fue posible abrir la evidencia ahora.') }))}>
+                  <FileText size={14} strokeWidth={1.75} /> {t('Ver evidência', 'View evidence', 'Ver evidencia')}
                 </button>
               </p>
             </li>
@@ -59,25 +60,25 @@ export const ValidacaoCliente: React.FC<{ laudoId: string; tenantId: string | un
       {podeRegistrar && !aberto && (
         <div className="lf-linha-botoes">
           <button type="button" className="lf-botao" onClick={() => { setAberto(true); setResposta(null) }}>
-            <BadgeCheck size={16} strokeWidth={1.75} /> Registrar validação do cliente
+            <BadgeCheck size={16} strokeWidth={1.75} /> {t('Registrar validação do cliente', 'Record client validation', 'Registrar validación del cliente')}
           </button>
         </div>
       )}
       {podeRegistrar && aberto && (
         <div className="lf-coluna">
-          <Campo rotulo="Nome do engenheiro do cliente (PLH)" valor={nome} aoMudar={setNome} obrigatorio />
-          <Campo rotulo="Data da validação" valor={quando} aoMudar={setQuando} tipo="date" obrigatorio />
+          <Campo rotulo={t('Nome do engenheiro do cliente (PLH)', 'Client engineer name', 'Nombre del ingeniero del cliente')} valor={nome} aoMudar={setNome} obrigatorio />
+          <Campo rotulo={t('Data da validação', 'Validation date', 'Fecha de la validación')} valor={quando} aoMudar={setQuando} tipo="date" obrigatorio />
           <div className="lf-campo">
-            <label htmlFor={idArquivo}>Evidência: e-mail ou documento do cliente, em PDF, JPG ou PNG, até 15 MB (obrigatório)</label>
+            <label htmlFor={idArquivo}>{t('Evidência: e-mail ou documento do cliente, em PDF, JPG ou PNG, até 15 MB (obrigatório)', 'Evidence: client email or document, as PDF, JPG or PNG, up to 15 MB (required)', 'Evidencia: correo o documento del cliente, en PDF, JPG o PNG, hasta 15 MB (obligatorio)')}</label>
             <input id={idArquivo} type="file" accept={ACEITA_ARQUIVO} onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
           </div>
           <div className="lf-linha-botoes">
             <button type="button" className="lf-botao lf-botao-primario" disabled={ocupado} onClick={() => void registrar()}>
-              <BadgeCheck size={16} strokeWidth={1.75} /> {ocupado ? 'Registrando...' : 'Registrar validação'}
+              <BadgeCheck size={16} strokeWidth={1.75} /> {ocupado ? t('Registrando...', 'Recording...', 'Registrando...') : t('Registrar validação', 'Record validation', 'Registrar validación')}
             </button>
-            <button type="button" className="lf-botao" disabled={ocupado} onClick={() => setAberto(false)}>Voltar</button>
+            <button type="button" className="lf-botao" disabled={ocupado} onClick={() => setAberto(false)}>{t('Voltar', 'Back', 'Volver')}</button>
           </div>
-          <p className="lf-descricao">A data da validação fica entre a emissão do laudo e hoje.</p>
+          <p className="lf-descricao">{t('A data da validação fica entre a emissão do laudo e hoje.', 'The validation date must be between the report issue date and today.', 'La fecha de la validación queda entre la emisión del informe y hoy.')}</p>
         </div>
       )}
       {resposta && <p className={resposta.ok ? 'lf-descricao' : 'lf-alerta'} role={resposta.ok ? 'status' : 'alert'}>{resposta.mensagem}</p>}
