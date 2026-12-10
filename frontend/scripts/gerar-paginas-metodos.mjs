@@ -208,7 +208,7 @@ function pagina({ titulo, descricao, canonico, trilha, conteudo, dados }) {
   <meta property="og:title" content="${esc(titulo.replace(/ \| Axos Relatórios$/, ''))}">
   <meta property="og:description" content="${esc(descricao)}">
   <meta property="og:url" content="${canonico}">
-  <meta property="og:image" content="${SITE}/assets/og-laudos-end.png?v=2">
+  <meta property="og:image" content="${SITE}/assets/og-laudos-end.png?v=3">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
