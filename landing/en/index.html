@@ -337,11 +337,17 @@
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--text); }
     .btn-secondary:hover { background: var(--surface-muted); }
+    .btn-contratante { background: var(--surface); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+    .btn-contratante:hover { background: var(--accent-soft); }
+    .site-header .btn-contratante { padding-left: 16px; padding-right: 16px; }
+    .site-nav .so-celular { display: none; }
 
     /* Cabeçalho */
     .site-header { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--border); }
     .site-header .container { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); min-height: 72px; }
     .brand img { width: 168px; }
+    /* No computador: logo com 45 px de altura, largura proporcional, 4 px acima e abaixo, sem ser apertada pelo menu */
+    @media (min-width: 1141px) { .brand { flex-shrink: 0; } .brand img { width: auto; height: 45px; margin: 4px 0; } }
     .header-actions { display: flex; gap: var(--s-3); flex-shrink: 0; }
     .site-nav ul { display: flex; gap: var(--s-4); }
     .site-nav a { color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 500; white-space: nowrap; transition: color 140ms ease-out; }
@@ -517,7 +523,8 @@
       .brand img { width: 136px; }
       .site-header .btn { padding: 0 var(--s-3); font-size: 14px; }
       .site-nav.aberto ul { padding: var(--s-2) var(--s-4); }
-      .header-actions .btn-primary { display: none; }
+      .header-actions .btn-primary, .header-actions .btn-contratante { display: none; }
+      .site-nav .so-celular { display: list-item; }
       .hero { padding-top: var(--s-8); }
       .hero-actions .btn { width: 100%; }
       .cards, .columns-3, .implications, .methods, .precos { grid-template-columns: minmax(0, 1fr); }
@@ -566,6 +573,7 @@
           <li><a href="#medicao-de-obra">Project progress</a></li>
           <li><a href="#valores">Pricing</a></li>
           <li><a href="#perguntas" aria-label="FAQ, frequently asked questions">FAQ</a></li>
+          <li class="so-celular"><a href="/app?entrar=1">Contractor portal</a></li>
         </ul>
       </nav>
       <div class="header-actions">
@@ -578,7 +586,7 @@
           </ul>
         </details>
         <a class="btn btn-secondary" href="/app?entrar=1">Sign in</a>
-        <a class="btn btn-primary" href="mailto:suporte@axosrelatorios.com?subject=Demo%20Axos%20Relat%C3%B3rios">Request a demo</a>
+        <a class="btn btn-contratante" href="/app?entrar=1">Contractor portal</a>
       </div>
     </div>
   </header>
