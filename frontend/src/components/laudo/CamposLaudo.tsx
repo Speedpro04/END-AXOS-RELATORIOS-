@@ -370,7 +370,9 @@ export const BlocoIdentificacao: React.FC<{
   </Secao>
 )
 
-export const BlocoResponsavel: React.FC<{ base: BaseLaudo; aoMudar: (parcial: Partial<BaseLaudo>) => void; exemploSnqc: string; metodo: ENDMethod; cadastros?: CadastrosDoLaudo | null }> = ({ base, aoMudar, exemploSnqc, metodo, cadastros }) => {
+// somenteLeitura: laudo travado (em revisão ou emitido). Os avisos olham os cadastros de quem está
+// na tela, que aí é o revisor e não o inspetor do laudo; o servidor já conferiu tudo no envio.
+export const BlocoResponsavel: React.FC<{ base: BaseLaudo; aoMudar: (parcial: Partial<BaseLaudo>) => void; exemploSnqc: string; metodo: ENDMethod; cadastros?: CadastrosDoLaudo | null; somenteLeitura?: boolean }> = ({ base, aoMudar, exemploSnqc, metodo, cadastros, somenteLeitura }) => {
   const { user } = useAuth()
   const [qualificacoes, setQualificacoes] = useState<Qualificacao[] | null>(null)
 
@@ -382,8 +384,8 @@ export const BlocoResponsavel: React.FC<{ base: BaseLaudo; aoMudar: (parcial: Pa
   }, [user?.id, metodo])
 
   const escolhida = qualificacoes?.find((q) => q.id === base.qualificacaoId)
-  const vencida = escolhida && !qualificacaoValida(escolhida, base.data)
-  const semExame = cadastros && !exameNaData(cadastros.examesDeVista, base.data)
+  const vencida = !somenteLeitura && escolhida && !qualificacaoValida(escolhida, base.data)
+  const semExame = !somenteLeitura && cadastros && !exameNaData(cadastros.examesDeVista, base.data)
 
   return (
     <Secao titulo={t('Responsável técnico', 'Responsible engineer', 'Responsable técnico')}>
@@ -405,7 +407,7 @@ export const BlocoResponsavel: React.FC<{ base: BaseLaudo; aoMudar: (parcial: Pa
           />
         )}
         {vencida && <p className="lf-alerta" role="alert">{t('Este certificado está vencido na data do ensaio. O laudo não poderá ser enviado para revisão com ele.', 'This certificate is expired on the test date. The report cannot be submitted for review with it.', 'Este certificado está vencido en la fecha del ensayo. El informe no podrá enviarse a revisión con él.')}</p>}
-        {qualificacoes && qualificacoes.length === 0 && (
+        {!somenteLeitura && qualificacoes && qualificacoes.length === 0 && (
           <p className="lf-descricao">{t(`Você não tem certificado ISO 9712 de ${termo(METHOD_LABELS[metodo].label)} cadastrado. Peça ao administrador para cadastrar em Equipe; sem ele o laudo não pode ser enviado para revisão.`, `You have no ISO 9712 ${termo(METHOD_LABELS[metodo].label)} certificate registered. Ask the administrator to register it under Team; without it the report cannot be submitted for review.`, `No tiene certificado ISO 9712 de ${termo(METHOD_LABELS[metodo].label)} registrado. Pida al administrador que lo registre en Equipo; sin él el informe no puede enviarse a revisión.`)}</p>
         )}
         <Campo rotulo={t('Certificado ISO 9712', 'ISO 9712 Certificate', 'Certificado ISO 9712')} obrigatorio placeholder={exemploSnqc} valor={base.snqc} aoMudar={(v) => aoMudar({ snqc: v })} />

@@ -77,6 +77,24 @@ def test_html_mostra_procedimento_e_aparelho_do_retrato():
     assert "digitado" not in html
 
 
+def test_html_unidade_fora_das_maiusculas_e_aparelho_sem_repetir():
+    laudo = _laudo(client_snapshot={"instruments": [{"name": "Yoke TESTE", "manufacturer": "Magnaflux", "model": "Y-7"}]})
+    laudo["technical_data"].update(luzUv="1250", aparelhoFabricante="Digitado", aparelhoSerie="SN-DIGITADO")
+    html = montar_html(_contexto(laudo))
+    assert 'Luz UV-A<span class="unidade"> (µW/cm²)</span>' in html
+    # Com aparelho do cadastro, os campos digitados não repetem o aparelho
+    assert "Yoke TESTE Magnaflux Y-7" in html and "SN-DIGITADO" not in html and "Nº de série do aparelho" not in html
+    # Responsáveis e autenticidade ficam juntos: o QR não vai sozinho para outra página
+    assert html.index('<div class="fecho">') < html.index("Responsáveis") < html.index('class="autenticidade"')
+
+
+def test_html_sem_aparelho_do_cadastro_mostra_o_digitado():
+    laudo = _laudo()
+    laudo["technical_data"].update(aparelhoFabricante="Magnaflux", aparelhoModelo="Y-7", aparelhoSerie="SN-1")
+    html = montar_html(_contexto(laudo))
+    assert "Magnaflux Y-7" in html and "SN-1" in html
+
+
 def test_html_protege_texto_digitado():
     laudo = _laudo(equipment_tag="<script>alert(1)</script>")
     html = montar_html(_contexto(laudo))

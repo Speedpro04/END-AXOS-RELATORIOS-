@@ -110,13 +110,25 @@ def _data_hora(iso: str | None) -> str:
     return f"{_data(local.date().isoformat())} {local:%H:%M} ({_t('horário de Brasília')})"
 
 
+# Unidade no fim do rótulo, como "(mm)" ou "(µW/cm²)": fica fora das maiúsculas do rótulo
+_UNIDADE = re.compile(r"^(.*?)(\s*\([^()\s]+\))$")
+
+
+def _rotulo(texto: str) -> str:
+    traduzido = str(_t(texto))
+    m = _UNIDADE.match(traduzido)
+    if not m:
+        return _e(traduzido)
+    return f'{_e(m.group(1))}<span class="unidade">{_e(m.group(2))}</span>'
+
+
 def _grade(pares: list[tuple[str, Any]]) -> str:
     preenchidos = [(r, v) for r, v in pares if v not in (None, "") and str(v).strip()]
     if not preenchidos:
         return ""
     linhas = []
     for i in range(0, len(preenchidos), 3):
-        celulas = [f'<td><span class="rotulo">{_e(_t(r))}</span>{_e(v)}</td>' for r, v in preenchidos[i:i + 3]]
+        celulas = [f'<td><span class="rotulo">{_rotulo(r)}</span>{_e(v)}</td>' for r, v in preenchidos[i:i + 3]]
         celulas += ["<td></td>"] * (3 - len(celulas))
         linhas.append(f"<tr>{''.join(celulas)}</tr>")
     return f'<table class="grade">{"".join(linhas)}</table>'
@@ -266,6 +278,8 @@ h2 { font-size: 11px; margin: 14px 0 4px; padding-bottom: 2px; border-bottom: 1p
 table { width: 100%; border-collapse: collapse; margin-top: 4px; }
 .grade td { width: 33%; border: 1px solid #bbb; padding: 3px 5px; vertical-align: top; }
 .rotulo { display: block; font-size: 7.5px; color: #555; text-transform: uppercase; }
+.rotulo .unidade { text-transform: none; }
+.fecho { page-break-inside: avoid; }
 .lista th, .lista td { border: 1px solid #bbb; padding: 2px 3px; font-size: 7.5px; text-align: left; }
 .lista th { background: #eee; }
 tr, figure, .autenticidade, .responsaveis td { page-break-inside: avoid; }
@@ -340,6 +354,7 @@ def _montar_html(contexto: dict[str, Any]) -> str:
     procedimento = (" rev. ".join(x for x in (proc.get("code"), proc.get("revision")) if x)
                     + (f" ({proc['title']})" if proc.get("title") else "")) if proc else         " rev. ".join(x for x in (t.get("procedimento"), t.get("revisaoProcedimento")) if x)
 
+    instrumentos = cli.get("instruments") or []
     identificacao = f"<h2>{_t('Identificação')}</h2>" + _grade([
         ("Cliente", (cli.get("client") or {}).get("legal_name") or cab.get("client_name") or t.get("cliente")),
         ("Obra", cab.get("site_name") or t.get("obra")), ("Contrato", cab.get("contract_ref")),
@@ -350,11 +365,12 @@ def _montar_html(contexto: dict[str, Any]) -> str:
         ("Procedimento", procedimento),
         ("Norma de referência", laudo.get("normProcedure")), ("Critério de aceitação", laudo.get("acceptanceCriteria")),
         ("Plano de inspeção e teste", t.get("planoInspecao")),
+    ] + ([] if instrumentos else [
+        # Laudo sem aparelho do cadastro: vale o que o inspetor digitou
         ("Aparelho", " ".join(x for x in (t.get("aparelhoFabricante"), t.get("aparelhoModelo")) if x)),
         ("Nº de série do aparelho", t.get("aparelhoSerie")),
-    ])
+    ]))
 
-    instrumentos = cli.get("instruments") or []
     if instrumentos:
         identificacao += f"<h2>{_t('Aparelhos')}</h2>" + _tabela(
             ["Aparelho", "Patrimônio", "Nº de série", "Certificado de calibração", "Calibração válida até"],
@@ -416,7 +432,8 @@ def _montar_html(contexto: dict[str, Any]) -> str:
               .replace("__PAGINA__", _t("Página").replace('"', "")).replace("__DE__", _t("de").replace('"', "")))
     lang = {"pt": "pt-BR", "en": "en", "es": "es"}[_IDIOMA.get()]
     return f"""<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8"><style>{estilo}</style></head><body>
-    {cabecalho}{identificacao}{_corpo_tecnico(t, metodo)}{conclusao}{evidencias}{responsaveis}{rastreabilidade}{autenticidade}
+    {cabecalho}{identificacao}{_corpo_tecnico(t, metodo)}{conclusao}{evidencias}
+    <div class="fecho">{responsaveis}{rastreabilidade}{autenticidade}</div>
     </body></html>"""
 
 

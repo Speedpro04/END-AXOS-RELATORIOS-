@@ -201,7 +201,7 @@ export const LaudoPadraoPage: React.FC<LaudoPadraoProps> = ({ metodo, onBack, on
         </div>
 
         <div className="lf-coluna-secoes">
-          <BlocoResponsavel base={base} aoMudar={mudarBase} metodo={metodo} exemploSnqc={t('Ex: ISO 9712 nº 00000 N2 (SNQC/Abendi)', 'E.g.: ISO 9712 no. 00000 L2 (SNQC/Abendi)', 'Ej.: ISO 9712 n.º 00000 N2 (SNQC/Abendi)')} cadastros={cadastros} />
+          <BlocoResponsavel base={base} aoMudar={mudarBase} metodo={metodo} exemploSnqc={t('Ex: ISO 9712 nº 00000 N2 (SNQC/Abendi)', 'E.g.: ISO 9712 no. 00000 L2 (SNQC/Abendi)', 'Ej.: ISO 9712 n.º 00000 N2 (SNQC/Abendi)')} cadastros={cadastros} somenteLeitura={bloqueado} />
           {siteId && (
             <Secao titulo={t('Medição da obra', 'Project measurement', 'Medición de la obra')}>
               <ObraEscopoVinculo
