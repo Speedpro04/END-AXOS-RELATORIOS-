@@ -2614,3 +2614,73 @@ begin
 
   raise notice '[PASS] TESTE 22: corrente de selos, conferência de integridade e validação do cliente';
 end $$;
+
+-- =====================================================================
+-- TESTE 23: data book da obra (migração 0020)
+-- =====================================================================
+do $$
+declare
+  t_f   uuid := '23232323-2323-2323-2323-232323232323'::uuid;
+  t_x   uuid := '23232323-2323-2323-2323-2323232323ff'::uuid;
+  u_sup uuid := 'd23d23d2-0000-0000-0000-000000000002'::uuid;
+  u_x   uuid := 'd23d23d2-0000-0000-0000-0000000000ff'::uuid;
+  cli   uuid := 'd23d23d2-1111-0000-0000-000000000001'::uuid;
+  obra  uuid := 'd23d23d2-2222-0000-0000-000000000001'::uuid;
+  j_sup text := '{"sub":"d23d23d2-0000-0000-0000-000000000002","role":"authenticated"}';
+  j_x   text := '{"sub":"d23d23d2-0000-0000-0000-0000000000ff","role":"authenticated"}';
+  v_n   int;
+  v_err text;
+begin
+  perform set_config('role', 'none', true);
+  insert into public.tenants (id, legal_name, cnpj, plan) values
+    (t_f, 'Empresa Data Book', '23.232.323/0001-23', 'pro'),
+    (t_x, 'Outra Empresa', '23.232.323/0001-99', 'pro');
+  insert into auth.users (id, email) values (u_sup, 'sup@databook.com'), (u_x, 'x@outra.com');
+  insert into public.profiles (id, tenant_id, role, can_inspect, full_name, active) values
+    (u_sup, t_f, 'supervisor', false, 'Supervisor DB', true),
+    (u_x, t_x, 'admin', false, 'Admin Outra', true);
+  insert into public.clients (id, tenant_id, legal_name) values (cli, t_f, 'Contratante DB');
+  insert into public.sites (id, tenant_id, client_id, name) values (obra, t_f, cli, 'Obra DB');
+
+  -- 23.1 Só a API (chave de serviço) grava; o registro não muda nem é apagado
+  insert into public.site_databooks (tenant_id, site_id, version, concluded_at, language, storage_path, sha256, reports_count, generated_by)
+  values (t_f, obra, 1, now(), 'pt', t_f::text || '/' || obra::text || '/v1.zip', repeat('b', 64), 2, u_sup);
+  begin
+    update public.site_databooks set reports_count = 3 where site_id = obra;
+    raise exception 'FALHA 23.1: data book alterado';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%RECORD_IMMUTABLE%' then raise exception 'Erro inesperado em 23.1a: %', v_err; end if;
+  end;
+  begin
+    delete from public.site_databooks where site_id = obra;
+    raise exception 'FALHA 23.1: data book apagado';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    if v_err not like '%RECORD_IMMUTABLE%' then raise exception 'Erro inesperado em 23.1b: %', v_err; end if;
+  end;
+  begin
+    insert into public.site_databooks (tenant_id, site_id, version, concluded_at, language, storage_path, sha256, reports_count, generated_by)
+    values (t_f, obra, 1, now() + interval '1 day', 'pt', 'x', repeat('c', 64), 0, u_sup);
+    raise exception 'FALHA 23.1: versão repetida';
+  exception when unique_violation then null;
+  end;
+
+  -- 23.2 Usuário da empresa vê; de outra empresa não vê; ninguém grava pelo login
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', j_sup, true);
+  select count(*) into v_n from public.site_databooks where site_id = obra;
+  if v_n <> 1 then raise exception 'FALHA 23.2: supervisor não vê o data book da obra'; end if;
+  begin
+    insert into public.site_databooks (tenant_id, site_id, version, concluded_at, language, storage_path, sha256, reports_count, generated_by)
+    values (t_f, obra, 2, now() + interval '2 day', 'pt', 'x', repeat('d', 64), 0, u_sup);
+    raise exception 'FALHA 23.2: gravação pelo login';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('request.jwt.claims', j_x, true);
+  select count(*) into v_n from public.site_databooks where site_id = obra;
+  if v_n <> 0 then raise exception 'FALHA 23.2: outra empresa vê o data book'; end if;
+  perform set_config('role', 'none', true);
+
+  raise notice '[PASS] TESTE 23: data book da obra';
+end $$;

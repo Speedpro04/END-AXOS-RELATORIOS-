@@ -7,7 +7,9 @@ import {
   confirmarFinalizacao, desfazerPedido, estadoDaFinalizacao, mensagemFinalizacao, pedirFinalizacao, reativarObra,
   type EstadoFinalizacao,
 } from '../../services/finalizacaoObra'
-import { LOCALE, t } from '../../i18n'
+import { gerarDataBookOficial } from '../../services/acervo'
+import { DataBookObra } from './DataBookObra'
+import { IDIOMA, LOCALE, t } from '../../i18n'
 
 // Finalização de Obra em duas etapas (migração 0018): o supervisor ou o
 // administrador pede; o administrador confirma. Só a gestão vê este bloco.
@@ -29,6 +31,7 @@ export const FinalizacaoObra: React.FC<{ siteId: string }> = ({ siteId }) => {
   const [salvando, setSalvando] = useState(false)
   const [motivoPedido, setMotivoPedido] = useState('')
   const [motivoReativar, setMotivoReativar] = useState('')
+  const [atualizarDataBook, setAtualizarDataBook] = useState(0)
 
   const eAdmin = profile?.role === 'admin'
   const nome = (id: string | null | undefined) => (id && estado?.pessoas[id]?.nome) || t('pessoa da equipe', 'team member', 'persona del equipo')
@@ -83,6 +86,7 @@ export const FinalizacaoObra: React.FC<{ siteId: string }> = ({ siteId }) => {
   else if (laudos.length > 0) motivoBloqueio = t('Há laudo em andamento nesta obra (lista acima).', 'There are reports in progress in this project (list above).', 'Hay informes en curso en esta obra (lista arriba).')
 
   return (
+    <>
     <Secao
       titulo={t('Finalização de Obra em duas etapas', 'Two-step Project Closing', 'Cierre de Obra en dos etapas')}
       descricao={t('Para evitar erros, a obra só é concluída em duas etapas, por duas pessoas da gestão: o supervisor ou o administrador pede, e o administrador (dono ou gerente) confirma.', 'To avoid mistakes, a project is completed only in two steps, by two people from management: the supervisor or administrator requests it, and the administrator (owner or manager) confirms.', 'Para evitar errores, la obra solo se concluye en dos etapas, por dos personas de la gestión: el supervisor o el administrador solicita, y el administrador (dueño o gerente) confirma.')}
@@ -154,7 +158,13 @@ export const FinalizacaoObra: React.FC<{ siteId: string }> = ({ siteId }) => {
               </div>
             )}
             <button type="button" className="lf-botao lf-botao-perigo" disabled={salvando || !podeConfirmar}
-              onClick={() => void executar(() => confirmarFinalizacao(siteId), t('Finalização confirmada. A obra está concluída.', 'Closing confirmed. The project is completed.', 'Cierre confirmado. La obra está concluida.'))}>
+              onClick={() => void executar(async () => {
+                await confirmarFinalizacao(siteId)
+                // O data book oficial nasce no encerramento; se falhar, o botão abaixo tenta de novo
+                const db = await gerarDataBookOficial(siteId, IDIOMA)
+                if (!db.ok) setErro(t(`Obra concluída, mas o data book oficial não foi gerado: ${db.mensagem} Use "Gerar data book oficial" abaixo.`, `Project completed, but the official data book was not generated: ${db.mensagem} Use "Generate official data book" below.`, `Obra concluida, pero el data book oficial no se generó: ${db.mensagem} Use "Generar data book oficial" abajo.`))
+                setAtualizarDataBook((n) => n + 1)
+              }, t('Finalização confirmada. A obra está concluída.', 'Closing confirmed. The project is completed.', 'Cierre confirmado. La obra está concluida.'))}>
               {salvando ? t('Salvando...', 'Saving...', 'Guardando...') : t('Confirmar finalização', 'Confirm closing', 'Confirmar cierre')}
             </button>
             {motivoBloqueio && <p className="lf-descricao">{motivoBloqueio}</p>}
@@ -179,5 +189,7 @@ export const FinalizacaoObra: React.FC<{ siteId: string }> = ({ siteId }) => {
         </div>
       )}
     </Secao>
+    <DataBookObra siteId={siteId} concluida={concluida} concludedAt={obra.concluded_at ?? null} atualizar={atualizarDataBook} />
+    </>
   )
 }

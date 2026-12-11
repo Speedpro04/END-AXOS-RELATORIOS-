@@ -34,6 +34,7 @@ from supabase import ClientOptions, create_client
 from app.core.config import settings
 from app.core.redis import get_redis
 from app.core.security import CurrentUserDep
+from app.pdf.databook import ErroDataBook, montar_data_book
 from app.pdf.laudo_pdf import CAMPOS, renderizar_pdf, sha256_hex
 from app.routers.sync import get_user_token
 
@@ -551,3 +552,95 @@ async def conferir(current_user: CurrentUserDep) -> dict[str, Any]:
     _so_admin(current_user)
     await _uma_por_vez(f"conferencia:{current_user.tenant_id}", 120)
     return await run_in_threadpool(conferir_integridade, _supabase_admin(), current_user.tenant_id, current_user.user_id)
+
+
+# ─────────────────────────────────────────────────────────
+# Data book da obra (migração 0020)
+# ─────────────────────────────────────────────────────────
+
+def gerar_data_book_oficial(sb: Any, tenant_id: str, site_id: str, user_id: str, idioma: str) -> dict[str, Any]:
+    """Gera e guarda o data book do encerramento atual da obra. Repetir devolve o já guardado."""
+    obra = (sb.table("sites").select("situation, concluded_at").eq("id", site_id).eq("tenant_id", tenant_id)
+            .execute().data or [None])[0]
+    if not obra:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Obra não encontrada")
+    if obra.get("situation") != "concluded" or not obra.get("concluded_at"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "O data book oficial só é gerado com a obra concluída.")
+    versoes = (sb.table("site_databooks").select("version, concluded_at, sha256, language, reports_count, generated_at")
+               .eq("tenant_id", tenant_id).eq("site_id", site_id).order("version").execute().data or [])
+    concluida = datetime.fromisoformat(str(obra["concluded_at"]).replace("Z", "+00:00"))
+    for v in versoes:
+        if datetime.fromisoformat(str(v["concluded_at"]).replace("Z", "+00:00")) == concluida:
+            return {"status": "ja_existe", **v}
+
+    versao = (versoes[-1]["version"] if versoes else 0) + 1
+    try:
+        db = montar_data_book(sb, tenant_id, site_id, idioma, previa=False,
+                              gerado_por=_nomes(sb, tenant_id, [user_id]).get(user_id, ""), versao=versao)
+    except ErroDataBook as erro:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from erro
+    caminho = f"{tenant_id}/{site_id}/v{versao}.zip"
+    sb.storage.from_("databooks").upload(caminho, db["zip"], {"content-type": "application/zip", "upsert": "false"})
+    linha = {"tenant_id": tenant_id, "site_id": site_id, "version": versao, "concluded_at": obra["concluded_at"],
+             "language": idioma, "storage_path": caminho, "sha256": db["sha256"], "reports_count": db["laudos"],
+             "generated_by": user_id}
+    sb.table("site_databooks").insert(linha).execute()
+    return {"status": "gerado", "version": versao, "sha256": db["sha256"], "reports_count": db["laudos"], "language": idioma}
+
+
+def baixar_data_book(sb: Any, tenant_id: str, site_id: str, versao: int) -> tuple[str, bytes]:
+    reg = (sb.table("site_databooks").select("storage_path, sha256").eq("tenant_id", tenant_id).eq("site_id", site_id)
+           .eq("version", versao).execute().data or [None])[0]
+    if not reg:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Data book não encontrado")
+    arquivo = _baixar(sb, "databooks", reg["storage_path"])
+    if arquivo is None or sha256_hex(arquivo) != reg["sha256"]:
+        raise HTTPException(status.HTTP_409_CONFLICT, "O arquivo do data book não confere com o SHA-256 registrado.")
+    obra = (sb.table("sites").select("name").eq("id", site_id).eq("tenant_id", tenant_id).execute().data or [{}])[0]
+    return f"{_nome_arquivo('data-book-' + str(obra.get('name') or ''))}-v{versao}.zip", arquivo
+
+
+async def _obra_visivel(token: str, tenant_id: str, site_id: str) -> None:
+    visivel = await run_in_threadpool(lambda: _supabase_usuario(token).table("sites").select("id")
+                                      .eq("id", site_id).eq("tenant_id", tenant_id).execute().data)
+    if not visivel:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Obra não encontrada")
+
+
+def _idioma(idioma: str) -> str:
+    return idioma if idioma in ("pt", "en", "es") else "pt"
+
+
+@router.get("/obra/{site_id}/databook/previa", summary="Prévia do data book da obra (não é guardada)")
+async def previa_data_book(site_id: str, current_user: CurrentUserDep, token: Annotated[str, Depends(get_user_token)],
+                           idioma: str = "pt") -> Response:
+    _so_revisor(current_user)
+    await _obra_visivel(token, current_user.tenant_id, site_id)
+    await _uma_por_vez(f"databook:{current_user.tenant_id}:{site_id}", 30)
+    sb = _supabase_admin()
+    try:
+        db = await run_in_threadpool(lambda: montar_data_book(
+            sb, current_user.tenant_id, site_id, _idioma(idioma), previa=True,
+            gerado_por=_nomes(sb, current_user.tenant_id, [current_user.user_id]).get(current_user.user_id, "")))
+    except ErroDataBook as erro:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from erro
+    return _zip(db["nome"], db["zip"])
+
+
+@router.post("/obra/{site_id}/databook", summary="Gera e guarda o data book oficial da obra concluída")
+async def oficial_data_book(site_id: str, current_user: CurrentUserDep, token: Annotated[str, Depends(get_user_token)],
+                            idioma: str = "pt") -> dict[str, Any]:
+    _so_revisor(current_user)
+    await _obra_visivel(token, current_user.tenant_id, site_id)
+    await _uma_por_vez(f"databook-oficial:{current_user.tenant_id}:{site_id}", 30)
+    return await run_in_threadpool(gerar_data_book_oficial, _supabase_admin(), current_user.tenant_id, site_id,
+                                   current_user.user_id, _idioma(idioma))
+
+
+@router.get("/obra/{site_id}/databook/{versao}", summary="Baixa uma versão guardada do data book da obra")
+async def baixar_data_book_rota(site_id: str, versao: int, current_user: CurrentUserDep,
+                                token: Annotated[str, Depends(get_user_token)]) -> Response:
+    _so_revisor(current_user)
+    await _obra_visivel(token, current_user.tenant_id, site_id)
+    nome, conteudo = await run_in_threadpool(baixar_data_book, _supabase_admin(), current_user.tenant_id, site_id, versao)
+    return _zip(nome, conteudo)

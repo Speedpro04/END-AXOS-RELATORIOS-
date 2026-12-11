@@ -125,3 +125,42 @@ export async function registrarValidacao(tenantId: string, reportId: string, nom
     return { ok: false, mensagem: mensagemArquivo(err) ?? t('Não foi possível registrar a validação. Tente de novo.', 'Could not record the validation. Please try again.', 'No fue posible registrar la validación. Intente de nuevo.') }
   }
 }
+
+// Data book da obra (migração 0020): prévia a pedido; o oficial é gerado no encerramento e guardado.
+export interface VersaoDataBook {
+  version: number
+  concluded_at: string
+  language: 'pt' | 'en' | 'es'
+  sha256: string
+  reports_count: number
+  generated_at: string
+}
+
+export const baixarPreviaDataBook = (siteId: string, idioma: string) =>
+  baixarDaApi(`/api/acervo/obra/${siteId}/databook/previa?idioma=${idioma}`, 'data-book-previa.zip')
+export const baixarDataBook = (siteId: string, versao: number) =>
+  baixarDaApi(`/api/acervo/obra/${siteId}/databook/${versao}`, `data-book-v${versao}.zip`)
+
+export async function versoesDataBook(siteId: string): Promise<VersaoDataBook[]> {
+  const { data, error } = await supabase.from('site_databooks')
+    .select('version, concluded_at, language, sha256, reports_count, generated_at')
+    .eq('site_id', siteId).order('version', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as VersaoDataBook[]
+}
+
+/** Gera e guarda o data book oficial da obra concluída (repetir devolve o já guardado). */
+export async function gerarDataBookOficial(siteId: string, idioma: string): Promise<Resposta> {
+  if (!navigator.onLine) return { ok: false, mensagem: t('Sem internet. Conecte e tente de novo.', 'No internet. Connect and try again.', 'Sin internet. Conéctese e intente de nuevo.') }
+  const { data: sessao } = await supabase.auth.getSession()
+  const token = sessao.session?.access_token
+  if (!token) return { ok: false, mensagem: t('Sua sessão expirou. Entre de novo.', 'Your session expired. Sign in again.', 'Su sesión venció. Ingrese de nuevo.') }
+  try {
+    const resposta = await fetch(`${API_BASE_URL}/api/acervo/obra/${siteId}/databook?idioma=${idioma}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
+    const corpo = await resposta.json().catch(() => ({}))
+    if (!resposta.ok) return { ok: false, mensagem: String(corpo.detail ?? t('Não foi possível gerar o data book. Tente de novo.', 'Could not generate the data book. Please try again.', 'No fue posible generar el data book. Intente de nuevo.')) }
+    return { ok: true, mensagem: t(`Data book oficial guardado (versão ${corpo.version}).`, `Official data book stored (version ${corpo.version}).`, `Data book oficial guardado (versión ${corpo.version}).`) }
+  } catch {
+    return { ok: false, mensagem: t('Sem conexão com o servidor. Tente de novo.', 'No connection to the server. Please try again.', 'Sin conexión con el servidor. Intente de nuevo.') }
+  }
+}
