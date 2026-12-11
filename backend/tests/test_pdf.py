@@ -88,6 +88,13 @@ def test_html_unidade_fora_das_maiusculas_e_aparelho_sem_repetir():
     assert html.index('<div class="fecho">') < html.index("Responsáveis") < html.index('class="autenticidade"')
 
 
+def test_html_endereco_de_verificacao_clicavel():
+    ctx = _contexto(_laudo())
+    ctx["verificar_url"] = "https://axosrelatorios.com/verificar/doc-1/0"
+    html = montar_html(ctx)
+    assert '<a href="https://axosrelatorios.com/verificar/doc-1/0">https://axosrelatorios.com/verificar/doc-1/0</a>' in html
+
+
 def test_html_sem_aparelho_do_cadastro_mostra_o_digitado():
     laudo = _laudo()
     laudo["technical_data"].update(aparelhoFabricante="Magnaflux", aparelhoModelo="Y-7", aparelhoSerie="SN-1")

@@ -294,6 +294,7 @@ tr, figure, .autenticidade, .responsaveis td { page-break-inside: avoid; }
 .autenticidade td { padding: 8px; vertical-align: middle; }
 .autenticidade .qr { width: 104px; }
 .autenticidade img { width: 92px; height: 92px; }
+.autenticidade a { color: #0b4f9c; text-decoration: underline; }
 .autenticidade .hash { font-family: "DejaVu Sans Mono", monospace; font-size: 7.5px; word-break: break-all; }
 .nota { font-size: 7.5px; color: #555; }
 """
@@ -418,10 +419,15 @@ def _montar_html(contexto: dict[str, Any]) -> str:
     rastreabilidade = (f"<h2>{_t('Rastreabilidade das evidências')}</h2>" + _tabela(["Figura", "Legenda", "SHA-256 do arquivo original"], rastreio)) if rastreio else ""
 
     qr = f'<img src="{contexto["qr_data_url"]}" alt="">' if contexto.get("qr_data_url") else ""
+    # Endereço clicável: quem tem o PDF no computador abre a verificação ali e confere o próprio arquivo
+    url = str(contexto.get("verificar_url") or "")
+    endereco = f'<a href="{_e(url)}">{_e(url)}</a>' if url.startswith(("https://", "http://")) else _e(url)
+    if qr and url.startswith(("https://", "http://")):
+        qr = f'<a href="{_e(url)}">{qr}</a>'
     autenticidade = f"""
     <table class="autenticidade"><tr><td class="qr">{qr}</td><td>
       <strong>{_e(_t('Autenticidade'))}</strong><br>
-      {_e(_t('Confira este laudo em'))} {_e(contexto.get('verificar_url'))}<br>
+      {_e(_t('Confira este laudo em'))} {endereco}<br>
       {_e(_t('Documento'))} {_e(r.get('document_id'))} · {_e(_t('Revisão'))} {revisao}<br>
       {_e(_t('SHA-256 do conteúdo'))}: <span class="hash">{_e(r.get('data_hash'))}</span><br>
       <span class="nota">{_e(_t(AVISO_AUTENTICIDADE))}</span>
