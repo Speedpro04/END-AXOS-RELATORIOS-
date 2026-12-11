@@ -9,7 +9,7 @@
 - Serve para a inspeção de solda e para os ensaios de inspeções ligadas à NR-13, como vasos de pressão, caldeiras e tubulações.
 - Revisão técnica com o motivo de cada devolução registrado e segregação de funções: nos planos Equipe, quem inspecionou não aprova o próprio laudo.
 - Laudo emitido imutável: correção só por revisão controlada e numerada, com tipo, motivo e campos alterados registrados.
-- PDF oficial com a marca da empresa emissora e QR Code para o cliente conferir se o laudo é autêntico, vigente, substituído ou cancelado. Não é assinatura digital ICP-Brasil.
+- PDF oficial com a marca da empresa emissora e QR Code para o contratante conferir se o laudo é autêntico, vigente, substituído ou cancelado. Não é assinatura digital ICP-Brasil.
 - Certificado ISO 9712 do inspetor, exame de acuidade visual ou calibração do instrumento vencidos na data do ensaio bloqueiam o laudo.
 - Cada laudo registra o instrumento, a calibração e a revisão do procedimento usados; instrumento não confiável abre a análise de impacto dos laudos emitidos.
 - Selo de integridade encadeado por SHA-256 em cada PDF emitido, com conferência diária.
