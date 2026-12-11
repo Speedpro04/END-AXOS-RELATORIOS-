@@ -154,7 +154,7 @@ TEXTOS: dict[str, tuple[str, str]] = {
     "Responsável técnico": ("Responsible engineer", "Responsable técnico"),
     "Legenda": ("Caption", "Leyenda"),
     "SHA-256 do arquivo original": ("SHA-256 of the original file", "SHA-256 del archivo original"),
-    "Confira este laudo em": ("Verify this report at", "Verifique este informe en"),
+    "Confira este laudo e se este arquivo é o original em": ("Verify this report, and whether this file is the original, at", "Verifique este informe y si este archivo es el original en"),
     "Documento": ("Document", "Documento"),
     "SHA-256 do conteúdo": ("Content SHA-256", "SHA-256 del contenido"),
     "Rev.": ("Rev.", "Rev."),

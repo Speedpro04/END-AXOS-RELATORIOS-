@@ -427,7 +427,7 @@ def _montar_html(contexto: dict[str, Any]) -> str:
     autenticidade = f"""
     <table class="autenticidade"><tr><td class="qr">{qr}</td><td>
       <strong>{_e(_t('Autenticidade'))}</strong><br>
-      {_e(_t('Confira este laudo em'))} {endereco}<br>
+      {_e(_t('Confira este laudo e se este arquivo é o original em'))} {endereco}<br>
       {_e(_t('Documento'))} {_e(r.get('document_id'))} · {_e(_t('Revisão'))} {revisao}<br>
       {_e(_t('SHA-256 do conteúdo'))}: <span class="hash">{_e(r.get('data_hash'))}</span><br>
       <span class="nota">{_e(_t(AVISO_AUTENTICIDADE))}</span>

@@ -98,6 +98,7 @@ def test_html_endereco_de_verificacao_clicavel():
 def test_html_identificacao_diz_contratante():
     html = montar_html(_contexto(_laudo()))
     assert ">Contratante<" in html and ">Cliente<" not in html
+    assert "Confira este laudo e se este arquivo é o original em" in html
 
 
 def test_html_sem_aparelho_do_cadastro_mostra_o_digitado():
