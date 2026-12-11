@@ -153,8 +153,8 @@ def test_pacote_do_laudo_traz_toda_a_cadeia(sb):
     nome, conteudo = acervo.montar_pacote_laudo(sb, T, "r1")
     z = _zip(conteudo)
     nomes = z.namelist()
-    assert nome == "pacote-auditoria-END-UT-2026-001.zip"
-    assert z.read("laudo/END-UT-2026-001-rev0.pdf") == PDF0 and z.read("laudo/END-UT-2026-001-rev1.pdf") == PDF1
+    assert nome == "pacote-auditoria-END-UT-2026-001-V-101.zip"
+    assert z.read("laudo/END-UT-2026-001-rev0-V-101.pdf") == PDF0 and z.read("laudo/END-UT-2026-001-rev1-V-101.pdf") == PDF1
     assert z.read("aparelhos/PAT-1-calibracao-CAL-1.pdf") == CAL
     assert z.read("procedimento/PR-UT-rev3.pdf") == PROC
     assert z.read("validacao-cliente/2026-12-06-Eng.-Cliente.pdf") == EVID

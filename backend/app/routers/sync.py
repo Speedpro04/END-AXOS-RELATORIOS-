@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timezone
 from typing import Annotated, Any
 
@@ -1105,7 +1106,7 @@ async def gerar_pdf_laudo(report_id: str, current_user: CurrentUserDep, token: A
 async def baixar_pdf_laudo(report_id: str, current_user: CurrentUserDep, token: Annotated[str, Depends(get_user_token)]) -> Response:
     # O acesso segue as regras do banco: inspetor dono ou revisor da empresa
     visivel = (
-        _supabase_user_client(token).table("reports").select("id, report_number, revision")
+        _supabase_user_client(token).table("reports").select("id, report_number, revision, equipment_tag")
         .eq("id", report_id).eq("tenant_id", current_user.tenant_id).execute()
     )
     if not visivel.data:
@@ -1119,7 +1120,9 @@ async def baixar_pdf_laudo(report_id: str, current_user: CurrentUserDep, token: 
     if sha256_hex(pdf) != registro.data[0]["sha256"]:
         logger.error("PDF do laudo %s não confere com o SHA-256 registrado", report_id)
         raise HTTPException(status_code=409, detail="O arquivo do PDF não confere com o registro. Fale com o suporte.")
-    nome = f"{laudo.get('report_number') or 'laudo'}-rev{laudo.get('revision') or 0}.pdf"
+    # Número, revisão e TAG no nome: na pasta de downloads se acha o laudo pela peça
+    partes = [laudo.get("report_number") or "laudo", f"rev{laudo.get('revision') or 0}", laudo.get("equipment_tag")]
+    nome = "-".join(p for p in (re.sub(r"[^A-Za-z0-9._-]+", "-", str(x or "")).strip("-")[:60] for x in partes) if p) + ".pdf"
     return Response(
         content=pdf,
         media_type="application/pdf",

@@ -287,6 +287,8 @@ def montar_data_book(
         z.writestr(f"{base}.pdf", saida.getvalue())
         for r in emitidos:
             if r["id"] in pdfs:
-                z.writestr(f"laudos/{_nome_arquivo(r.get('report_number'))}-rev{r.get('revision') or 0}.pdf", pdfs[r["id"]]["arquivo"])
+                tag = f"-{_nome_arquivo(r.get('equipment_tag'))}" if r.get("equipment_tag") else ""
+                z.writestr(f"laudos/{_nome_arquivo(r.get('report_number'))}-rev{r.get('revision') or 0}{tag}.pdf",
+                           pdfs[r["id"]]["arquivo"])
     conteudo = pacote.getvalue()
     return {"nome": f"{base}.zip", "zip": conteudo, "sha256": sha256_hex(conteudo), "laudos": len(pdfs)}

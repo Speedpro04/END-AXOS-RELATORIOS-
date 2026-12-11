@@ -275,7 +275,7 @@ async def test_baixar_pdf_oficial(cliente_http):
     assert r.status_code == 200
     assert r.content == b"%PDF-original"
     assert r.headers["content-type"] == "application/pdf"
-    assert 'filename="END-MT-2026-001-rev0.pdf"' in r.headers["content-disposition"]
+    assert 'filename="END-MT-2026-001-rev0-V-2104.pdf"' in r.headers["content-disposition"]
 
 
 @pytest.mark.asyncio

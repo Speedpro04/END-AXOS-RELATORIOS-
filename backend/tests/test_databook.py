@@ -108,9 +108,9 @@ def test_previa_junta_capa_indice_e_laudos_emitidos(sb):
     db = montar_data_book(sb, T, "s-1", "pt", previa=True, gerado_por="Supervisor Um", renderizar=frente)
     z = zipfile.ZipFile(io.BytesIO(db["zip"]))
     nomes = sorted(z.namelist())
-    assert nomes == ["data-book-Plataforma-B52-previa.pdf", "laudos/END-UT-2026-001-rev1.pdf", "laudos/END-UT-2026-002-rev0.pdf"]
+    assert nomes == ["data-book-Plataforma-B52-previa.pdf", "laudos/END-UT-2026-001-rev1-V-1.pdf", "laudos/END-UT-2026-002-rev0-V-2.pdf"]
     # Os originais saem intactos: o SHA-256 confere com o registrado na emissão
-    assert sha(z.read("laudos/END-UT-2026-001-rev1.pdf")) == sha(PDF_A)
+    assert sha(z.read("laudos/END-UT-2026-001-rev1-V-1.pdf")) == sha(PDF_A)
     # PDF único: 2 da frente + 2 do laudo de 01/12 + 3 do de 03/12
     assert len(PdfReader(io.BytesIO(z.read("data-book-Plataforma-B52-previa.pdf"))).pages) == 7
     assert db["laudos"] == 2 and db["sha256"] == sha(db["zip"])

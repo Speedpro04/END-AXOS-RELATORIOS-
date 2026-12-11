@@ -87,6 +87,11 @@ def _nome_arquivo(texto: Any) -> str:
     return limpo[:80] or "arquivo"
 
 
+def _com_tag(base: str, tag: Any) -> str:
+    """Nome de arquivo com a TAG do equipamento no fim: na pasta de downloads se acha o laudo pela peça."""
+    return f"{base}-{_nome_arquivo(tag)}" if tag else base
+
+
 def _extensao(caminho: str) -> str:
     return Path(caminho).suffix.lower() or ".bin"
 
@@ -214,7 +219,7 @@ def montar_pacote_laudo(sb: Any, tenant_id: str, report_id: str) -> tuple[str, b
         linhas_rev = []
         for r in revisoes:
             pdf = pdfs.get(r["id"])
-            arq = guardar("laudo", f"{_nome_arquivo(numero)}-rev{r['revision']}.pdf",
+            arq = guardar("laudo", _com_tag(f"{_nome_arquivo(numero)}-rev{r['revision']}", r.get("equipment_tag")) + ".pdf",
                           _baixar(sb, "report-pdfs", pdf["storage_path"]) if pdf else None)
             if pdf and arq and sha256_hex(z.read(arq)) != pdf["sha256"]:
                 arq = None  # arquivo diferente do registrado não entra no pacote
@@ -287,7 +292,7 @@ def montar_pacote_laudo(sb: Any, tenant_id: str, report_id: str) -> tuple[str, b
                                           f"Revisão consultada: {_e(atual.get('revision'))}. Abra os arquivos pelos links abaixo.", corpo))
         z.writestr("dados.json", json.dumps({"revisoes": revisoes, "selos": list(selos.values()), "anexos": anexos,
                                              "validacoes_cliente": validacoes, "trilha": trilha}, ensure_ascii=False, indent=2, default=str))
-    return f"pacote-auditoria-{_nome_arquivo(numero)}.zip", zip_mem.getvalue()
+    return _com_tag(f"pacote-auditoria-{_nome_arquivo(numero)}", atual.get("equipment_tag")) + ".zip", zip_mem.getvalue()
 
 
 # ─────────────────────────────────────────────────────────
