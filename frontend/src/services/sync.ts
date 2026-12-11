@@ -82,6 +82,26 @@ function backoffFor(attempts: number): number {
   return Date.now() + BACKOFF_DELAYS_MS[Math.min(attempts - 1, BACKOFF_DELAYS_MS.length - 1)];
 }
 
+/** Empresa (conta) dona do registro guardado no aparelho; undefined se o registro já não existe. */
+async function contaDoItem(item: OutboxItem): Promise<string | undefined> {
+  switch (item.entity) {
+    case 'client': return (await db.clients.get(item.entityId))?.tenant_id;
+    case 'site': return (await db.sites.get(item.entityId))?.tenant_id;
+    case 'work_order': return (await db.workOrders.get(item.entityId))?.tenant_id;
+    case 'escopo_linha': return (await db.obraEscopoLinhas.get(item.entityId))?.tenant_id;
+    case 'escopo_revisao': return (await db.obraEscopoRevisoes.get(item.entityId))?.tenant_id;
+    case 'report': return (await db.reports.get(item.entityId))?.tenantId;
+  }
+}
+
+/** Envio que o servidor recusou e que espera correção de alguém. */
+export interface EnvioRecusado {
+  entity: OutboxItem['entity'];
+  entityId: string;
+  nome: string;
+  motivo: string;
+}
+
 /** Monta o item do contrato de sincronização a partir do que está no aparelho. */
 async function buildPayload(item: OutboxItem): Promise<Record<string, unknown> | null | undefined> {
   const base = { client_id: item.entityId, client_revision: item.attempts + 1 };
@@ -196,6 +216,8 @@ class SyncManager {
   private syncTimer: number | null = null;
   private syncLock = false;
   private lastReportPullAt: string | null = null;
+  // Empresa da conta que está dentro: a fila só envia e só conta o que é dela
+  private contaAtual: string | null = null;
 
   constructor() {
     this.setupListeners();
@@ -266,7 +288,7 @@ class SyncManager {
     // Sem sessão real do Supabase não há o que enviar; a fila continua guardada no aparelho
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
-    if (!token) return null;
+    if (!token || !this.contaAtual) return null;
 
     this.syncLock = true;
     this.setState({ isSyncing: true, lastError: null });
@@ -307,7 +329,7 @@ class SyncManager {
 
     for (;;) {
       const now = Date.now();
-      const pending = (await db.outbox.toArray())
+      const pending = (await this.filaDaConta())
         .filter((item) => !item.backoffUntil || now >= item.backoffUntil)
         .sort((a, b) => ENTITY_PRIORITY[a.entity] - ENTITY_PRIORITY[b.entity] || a.createdAt.localeCompare(b.createdAt));
       if (pending.length === 0) return total;
@@ -348,7 +370,7 @@ class SyncManager {
         if (result.ok) total.ok += 1;
         else total.error += 1;
       }
-      total.canRetry = (await db.outbox.toArray()).some((item) => item.backoffUntil !== BLOCKED_UNTIL);
+      total.canRetry = (await this.filaDaConta()).some((item) => item.backoffUntil !== BLOCKED_UNTIL);
     }
   }
 
@@ -467,8 +489,42 @@ class SyncManager {
     };
   }
 
+  /**
+   * Itens da fila que são da conta que está dentro. Os de outra conta (outra pessoa ou empresa
+   * que usou este aparelho) ficam guardados, sem subir com a sessão errada. Sem registro
+   * (apagado no aparelho) o item segue: o envio o descarta ou leva a exclusão do laudo.
+   */
+  private async filaDaConta(): Promise<OutboxItem[]> {
+    if (!this.contaAtual) return [];
+    const todos = await db.outbox.toArray();
+    const contas = await Promise.all(todos.map(contaDoItem));
+    // Conta vazia: laudo antigo, de antes de o aparelho guardar a empresa (a lista de laudos o mostra também)
+    return todos.filter((_, i) => !contas[i] || contas[i] === this.contaAtual);
+  }
+
+  /** Chamado ao entrar e ao sair da conta. */
+  definirConta(tenantId: string | null): void {
+    this.contaAtual = tenantId;
+    void this.refreshPendingCount();
+  }
+
+  /** Envios desta conta que o servidor recusou e que só sobem depois de corrigidos. */
+  async enviosRecusados(): Promise<EnvioRecusado[]> {
+    const travados = (await this.filaDaConta()).filter((item) => item.backoffUntil === BLOCKED_UNTIL);
+    return Promise.all(travados.map(async (item) => {
+      let nome = '';
+      if (item.entity === 'client') nome = (await db.clients.get(item.entityId))?.legal_name ?? '';
+      else if (item.entity === 'site') nome = (await db.sites.get(item.entityId))?.name ?? '';
+      else if (item.entity === 'report') {
+        const r = await db.reports.get(item.entityId);
+        nome = r?.reportNumber ?? r?.data.equipmentTag ?? '';
+      }
+      return { entity: item.entity, entityId: item.entityId, nome, motivo: item.lastError ?? '' };
+    }));
+  }
+
   private async contarPendentes(): Promise<number> {
-    return (await db.outbox.count()) + (await contarFotosPendentes());
+    return (await this.filaDaConta()).length + (await contarFotosPendentes());
   }
 
   async refreshPendingCount(): Promise<void> {

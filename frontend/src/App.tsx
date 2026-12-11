@@ -34,6 +34,7 @@ lembrarPlanoDaUrl()
 import { ObraEscopoPage } from './pages/ObraEscopoPage'
 import { ObrasPage } from './pages/ObrasPage'
 import { NovaObraPage } from './pages/NovaObraPage'
+import { EnviosRecusados } from './components/EnviosRecusados'
 import { ObraContextoPage } from './pages/ObraContextoPage'
 import { t } from './i18n'
 
@@ -176,6 +177,8 @@ function AppContent() {
 
   // Sincroniza ao entrar e recarrega a lista quando chegam dados do servidor
   useEffect(() => {
+    // A fila só envia e só conta o que é da empresa de quem está dentro
+    syncManager.definirConta(tenantId || null)
     if (!tenantId) return
     let lastSyncAt = syncManager.getState().lastSyncAt
     const unsubscribe = syncManager.subscribe((state) => {
@@ -195,6 +198,8 @@ function AppContent() {
   // Veio de um card de plano da página inicial: abre direto a contratação
   const [veioDoCard] = useState(() => new URLSearchParams(window.location.search).has('plano'))
   const [currentPage, setCurrentPage] = useState<string>(veioDoCard ? 'CONTRATAR' : 'OBRAS')
+  // Obra aberta para corrigir na tela de cadastro (nula: obra nova)
+  const [obraEditando, setObraEditando] = useState<string | null>(null)
 
   // Botão Entrar da página inicial: mostra o login mesmo com sessão guardada
   const [pedirLogin, setPedirLogin] = useState(() => new URLSearchParams(window.location.search).has('entrar'))
@@ -229,7 +234,7 @@ function AppContent() {
 
   // Navega para a tela Nova Obra quando disparado da tela de Obras
   useEffect(() => {
-    const handlerNovaObra = () => setCurrentPage('OBRA_NOVO')
+    const handlerNovaObra = () => { setObraEditando(null); setCurrentPage('OBRA_NOVO') }
     window.addEventListener('nova-obra', handlerNovaObra as EventListener)
     return () => window.removeEventListener('nova-obra', handlerNovaObra as EventListener)
   }, [])
@@ -558,6 +563,7 @@ function AppContent() {
       )}
 
       <main className="app-main" style={{ flex: 1, maxWidth: '1280px', width: '100%', margin: '0 auto', padding: '28px 32px', position: 'relative', zIndex: 1 }}>
+        {currentPage !== 'CONTRATAR' && <EnviosRecusados onCorrigir={(obraId) => { setObraEditando(obraId); setCurrentPage('OBRA_NOVO') }} />}
         {currentPage === 'EQUIPE' && <EquipePage />}
         {currentPage === 'APARELHOS' && <AparelhosPage />}
         {currentPage === 'PROCEDIMENTOS' && <ProcedimentosPage />}
@@ -595,11 +601,11 @@ function AppContent() {
         )}
 
         {currentPage === 'OBRAS' && (
-          <ObrasPage onLaudoSemObra={() => setCurrentPage('HUB')} onAbrirPainel={() => setCurrentPage('OBRA_CONTEXTO')} />
+          <ObrasPage onLaudoSemObra={() => setCurrentPage('HUB')} onAbrirPainel={() => setCurrentPage('OBRA_CONTEXTO')} onEditar={(id) => { setObraEditando(id); setCurrentPage('OBRA_NOVO') }} />
         )}
 
         {currentPage === 'OBRA_NOVO' && (
-          <NovaObraPage onBack={() => setCurrentPage('OBRAS')} />
+          <NovaObraPage key={obraEditando ?? 'nova'} obraId={obraEditando} onBack={() => setCurrentPage('OBRAS')} />
         )}
 
         {currentPage === 'OBRA_CONTEXTO' && (

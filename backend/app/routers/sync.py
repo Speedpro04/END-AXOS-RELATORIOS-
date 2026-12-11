@@ -330,15 +330,7 @@ async def _process_client(
                 message="Apenas admin/supervisor podem criar contratantes",
             )
 
-    # Verifica idempotência: já existe com client_revision <= atual?
-    existing = sb.table("clients").select("id, updated_at").eq("id", client_id).execute()
-    if existing.data and len(existing.data) > 0:
-        return SyncItemResponse(
-            client_id=client_id, ok=True, server_id=existing.data[0]["id"],
-            server_revision=client_revision,
-        )
-
-    # CNPJ válido quando informado
+    # CNPJ válido quando informado (vale para cadastro e correção)
     cnpj = item.get("cnpj")
     if cnpj and not _valid_cnpj(cnpj):
         return SyncItemResponse(
@@ -346,7 +338,30 @@ async def _process_client(
             message="CNPJ inválido",
         )
 
+    existing = sb.table("clients").select("id").eq("id", client_id).execute()
+
     try:
+        if existing.data and len(existing.data) > 0:
+            # Contratante já existe: grava a correção. O gatilho de auditoria guarda o antes e o depois.
+            # Laudos emitidos não mudam: o cabeçalho deles foi congelado na emissão.
+            res = sb.table("clients").update({
+                "legal_name": item["legal_name"],
+                "cnpj": cnpj,
+                "address": item.get("address"),
+                "contact_name": item.get("contact_name"),
+                "contact_email": item.get("contact_email"),
+                "contact_phone": item.get("contact_phone"),
+            }).eq("id", client_id).execute()
+            if not res.data:
+                return SyncItemResponse(
+                    client_id=client_id, ok=False, error_code="FORBIDDEN",
+                    message="Sem permissão para corrigir este contratante",
+                )
+            return SyncItemResponse(
+                client_id=client_id, ok=True, server_id=client_id,
+                server_revision=client_revision,
+            )
+
         res = sb.table("clients").insert({
             "id": client_id,
             "tenant_id": tenant_id,
@@ -405,13 +420,18 @@ async def _process_site(
         if existing.data and len(existing.data) > 0:
             # Obra já existe: grava a última versão dos dados. Reenvio não muda nada.
             # A situação (ativa, concluída) só muda pela Finalização de Obra em duas etapas.
-            sb.table("sites").update({
+            res = sb.table("sites").update({
                 "name": item["name"],
                 "address": item.get("address"),
                 "city": item.get("city"),
                 "uf": item.get("uf"),
                 "contract_ref": item.get("contract_ref"),
             }).eq("id", client_id).execute()
+            if not res.data:
+                return SyncItemResponse(
+                    client_id=client_id, ok=False, error_code="FORBIDDEN",
+                    message="Sem permissão para corrigir esta obra",
+                )
             return SyncItemResponse(
                 client_id=client_id, ok=True, server_id=client_id,
                 server_revision=client_revision,

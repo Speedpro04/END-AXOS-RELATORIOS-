@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { LOCALE } from '../i18n'
 import { SeletorIdioma } from './SeletorIdioma'
 import { t } from '../i18n'
+import { cnpjValido } from '../utils/cnpj'
 
 interface TenantHeaderProps {
   tenant: TenantProfile
@@ -143,21 +144,6 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
     return `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7, 11)}`
   }
 
-  const validateCnpj = (cnpj: string): boolean => {
-    const digits = cnpj.replace(/\D/g, '')
-    if (digits.length !== 14) return false
-    if (/^(\d)\1{13}$/.test(digits)) return false
-    // Regra da Receita: pesos 5 a 2 e 9 a 2 (1º dígito), 6 a 2 e 9 a 2 (2º dígito)
-    const calc = (numbers: string, pesos: number[]): number => {
-      const sum = pesos.reduce((total, peso, j) => total + parseInt(numbers.charAt(j), 10) * peso, 0)
-      const rest = sum % 11
-      return rest < 2 ? 0 : 11 - rest
-    }
-    const first = calc(digits, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
-    const second = calc(digits, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
-    return parseInt(digits.charAt(12), 10) === first && parseInt(digits.charAt(13), 10) === second
-  }
-
   // Grava no servidor: é daqui que a emissão congela o cabeçalho do laudo (logo, endereço, responsável)
   const gravarNoServidor = async (dados: TenantProfile) => {
     let logoPath = dados.logoUrl ? (dados.logoPath || null) : null
@@ -201,7 +187,7 @@ export const TenantHeader: React.FC<TenantHeaderProps> = ({
     // Validação de CNPJ
     if (formData.cnpj) {
       const digits = formData.cnpj.replace(/\D/g, '')
-      if (digits.length !== 14 || !validateCnpj(digits)) {
+      if (digits.length !== 14 || !cnpjValido(digits)) {
         alert(t('CNPJ inválido.', 'Invalid CNPJ (Brazilian company number).', 'CNPJ no válido (número de empresa brasileño).'))
         return
       }

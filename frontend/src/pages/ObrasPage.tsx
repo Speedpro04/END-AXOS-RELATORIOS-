@@ -12,9 +12,11 @@ const FONT = 'Arial, Helvetica, sans-serif'
 interface ObrasPageProps {
   onLaudoSemObra: () => void
   onAbrirPainel: () => void
+  /** Abre a obra para corrigir (administrador e supervisor) */
+  onEditar: (obraId: string) => void
 }
 
-export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPainel }) => {
+export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPainel, onEditar }) => {
   const { profile } = useAuth()
   const { obraAtual, selecionarObra } = useObra()
   const [obras, setObras] = useState<Site[]>([])
@@ -27,8 +29,10 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
   const carregar = async () => {
     setCarregando(true)
     try {
-      const todas = await db.sites.toArray()
-      const todosClientes = await db.clients.toArray()
+      // Só o que é da empresa de quem está dentro: o aparelho pode guardar dados de outra conta
+      const daConta = (x: { tenant_id: string }) => x.tenant_id === (profile?.tenant_id || '')
+      const todas = (await db.sites.toArray()).filter(daConta)
+      const todosClientes = (await db.clients.toArray()).filter(daConta)
       setClientes(todosClientes)
       setObras(todas)
     } catch (err) {
@@ -218,7 +222,7 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
       </div>
 
       {/* Lista de obras */}
-      <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '5px' }}>
+      <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '5px', overflowX: 'auto' }}>
         {obrasVisiveis.length === 0 ? (
           <div style={{ padding: '32px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
             <p style={{ fontSize: '14px', fontWeight: 500 }}>{t('Nenhuma obra cadastrada.', 'No projects registered.', 'Ninguna obra registrada.')}</p>
@@ -260,7 +264,20 @@ export const ObrasPage: React.FC<ObrasPageProps> = ({ onLaudoSemObra, onAbrirPai
                   </td>
                   <td style={{ padding: '10px 16px', fontSize: '13px', color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{'—'}</td>
                   <td style={{ padding: '10px 16px', fontSize: '13px', color: 'var(--text-muted)' }}>{obra.updated_at ? new Date(obra.updated_at).toLocaleDateString(LOCALE) : '—'}</td>
-                  <td style={{ padding: '10px 16px', textAlign: 'right' }}>
+                  <td style={{ padding: '10px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    {(profile?.role === 'admin' || profile?.role === 'supervisor') && (
+                      <button
+                        type="button"
+                        onClick={() => onEditar(obra.id)}
+                        aria-label={t(`Corrigir ${obra.name}`, `Correct ${obra.name}`, `Corregir ${obra.name}`)}
+                        style={{
+                          padding: '6px 12px', marginRight: '8px', borderRadius: '5px', border: '1px solid var(--border)',
+                          background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px', fontWeight: 500, cursor: 'pointer',
+                        }}
+                      >
+                        {t('Editar', 'Edit', 'Editar')}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {

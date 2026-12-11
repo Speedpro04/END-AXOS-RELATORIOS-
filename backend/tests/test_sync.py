@@ -631,6 +631,35 @@ async def test_site_keeps_contractor_and_ignores_situation(http_client, client, 
 
 
 # ---------------------------------------------------------------------------
+# Contratante: CNPJ errado é recusado; a correção sobe e não duplica
+# ---------------------------------------------------------------------------
+@pytest.mark.asyncio
+async def test_client_cnpj_and_correction(http_client, client, inspector_token):
+    headers = {"Authorization": f"Bearer {inspector_token}"}
+    item = {"client_id": "contratante-9", "client_revision": 1, "legal_name": "Crozariol", "cnpj": "1122233300018"}
+
+    r1 = await http_client.post("/api/sync/reports", headers=headers, json={"items": [item]})
+    assert r1.json()["items"][0]["error_code"] == "VALIDATION_ERROR"
+    assert client["clients"] == []
+
+    r2 = await http_client.post("/api/sync/reports", headers=headers,
+                                json={"items": [{**item, "cnpj": "11.222.333/0001-81"}]})
+    assert r2.json()["items"][0]["ok"] is True
+    assert len(client["clients"]) == 1
+
+    r3 = await http_client.post("/api/sync/reports", headers=headers,
+                                json={"items": [{**item, "legal_name": "Crozariol Oil S/A", "cnpj": "11.222.333/0001-81"}]})
+    assert r3.json()["items"][0]["ok"] is True
+    assert len(client["clients"]) == 1
+    assert client["clients"][0]["legal_name"] == "Crozariol Oil S/A"
+
+    r4 = await http_client.post("/api/sync/reports", headers=headers,
+                                json={"items": [{**item, "cnpj": "11.222.333/0001-00"}]})
+    assert r4.json()["items"][0]["error_code"] == "VALIDATION_ERROR"
+    assert client["clients"][0]["cnpj"] == "11.222.333/0001-81"
+
+
+# ---------------------------------------------------------------------------
 # Laudo: edição sobe, reenvio não duplica, medição de escopo é gravada
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio

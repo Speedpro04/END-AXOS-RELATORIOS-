@@ -1,20 +1,29 @@
 import React, { useEffect, useState } from 'react'
-import { ArrowLeft, Plus, Save, Search } from 'lucide-react'
+import { ArrowLeft, Pencil, Plus, Save, Search } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useObra } from '../contexts/ObraContext'
 import type { Client } from '../types/os'
 import { db } from '../services/dbDexie'
 import { enqueueSync } from '../services/sync'
 import { t } from '../i18n'
+import { cnpjValido } from '../utils/cnpj'
 
 const FONT = 'Arial, Helvetica, sans-serif'
 
 interface NovaObraPageProps {
   onBack: () => void
+  /** Obra a corrigir; sem ela a tela cadastra uma obra nova */
+  obraId?: string | null
 }
 
-export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
+const AVISO_CNPJ = () => t('CNPJ inválido: confira os 14 números.', 'Invalid CNPJ: check the 14 digits.', 'CNPJ inválido: revise los 14 números.')
+
+export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack, obraId = null }) => {
   const { profile } = useAuth()
+  const { obraAtual, selecionarObra } = useObra()
+  const editando = Boolean(obraId)
+  // Corrigindo o contratante já cadastrado (e não criando um novo)
+  const [corrigindoCliente, setCorrigindoCliente] = useState(false)
   const [nome, setNome] = useState('')
   const [endereco, setEndereco] = useState('')
   const [cidade, setCidade] = useState('')
@@ -35,6 +44,20 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
     carregar()
   }, [profile?.tenant_id])
 
+  // Corrigir: a tela abre com os dados da obra como estão no aparelho
+  useEffect(() => {
+    if (!obraId) return
+    db.sites.get(obraId).then((obra) => {
+      if (!obra) return
+      setNome(obra.name)
+      setEndereco(obra.address ?? '')
+      setCidade(obra.city ?? '')
+      setUF(obra.uf ?? '')
+      setContrato(obra.contract_ref ?? '')
+      setClienteId(obra.client_id)
+    })
+  }, [obraId])
+
   const handleSalvar = async () => {
     if (!nome) return
     if (!clienteId) {
@@ -46,9 +69,24 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
       const { db } = await import('../services/dbDexie')
       const agora = new Date().toISOString()
       const tenantId = profile?.tenant_id || ''
-      const obraId = crypto.randomUUID()
+      if (obraId) {
+        await db.sites.update(obraId, {
+          name: nome,
+          address: endereco || null,
+          city: cidade || null,
+          uf: uf || null,
+          contract_ref: contrato || null,
+          updated_at: agora,
+        })
+        await enqueueSync('site', obraId, 'update')
+        const atualizada = await db.sites.get(obraId)
+        if (atualizada && obraAtual?.id === obraId) selecionarObra(atualizada)
+        onBack()
+        return
+      }
+      const novaId = crypto.randomUUID()
       await db.sites.put({
-        id: obraId,
+        id: novaId,
         tenant_id: tenantId,
         client_id: clienteId,
         name: nome,
@@ -63,7 +101,7 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
         created_at: agora,
         updated_at: agora,
       })
-      await enqueueSync('site', obraId)
+      await enqueueSync('site', novaId)
       onBack()
     } catch (err) {
       console.error('[NovaObraPage] Falha ao salvar:', err)
@@ -78,11 +116,26 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
       alert(t('Informe o nome do contratante.', 'Enter the client name.', 'Ingrese el nombre del contratante.'))
       return
     }
+    // O servidor recusa CNPJ errado: a conferência acontece aqui, antes de salvar
+    if (novoClienteCnpj.trim() && !cnpjValido(novoClienteCnpj)) {
+      alert(AVISO_CNPJ())
+      return
+    }
     setCarregando(true)
     try {
       const { db } = await import('../services/dbDexie')
       const agora = new Date().toISOString()
       const tenantId = profile?.tenant_id || ''
+      if (corrigindoCliente && clienteId) {
+        await db.clients.update(clienteId, { legal_name: novoClienteNome, cnpj: novoClienteCnpj.trim() || null, updated_at: agora })
+        setClientes(clientes.map((c) => (c.id === clienteId ? { ...c, legal_name: novoClienteNome, cnpj: novoClienteCnpj.trim() || null } : c)))
+        await enqueueSync('client', clienteId, 'update')
+        setNovoCliente(false)
+        setCorrigindoCliente(false)
+        setNovoClienteNome('')
+        setNovoClienteCnpj('')
+        return
+      }
       const id = crypto.randomUUID()
       await db.clients.put({
         id,
@@ -142,7 +195,7 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
           <ArrowLeft size={16} strokeWidth={1.75} /> {t('Voltar às Obras', 'Back to Projects', 'Volver a las Obras')}
         </button>
         <h1 style={{ fontSize: '22px', fontWeight: 600, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-          {t('Nova Obra', 'New Project', 'Nueva Obra')}
+          {editando ? t('Corrigir Obra', 'Correct Project', 'Corregir Obra') : t('Nova Obra', 'New Project', 'Nueva Obra')}
         </h1>
       </div>
 
@@ -157,6 +210,7 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
             <select
               value={clienteId || ''}
               onChange={(e) => setClienteId(e.target.value || null)}
+              disabled={editando}
               style={{ width: '100%', padding: '10px 12px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-base)', color: 'var(--text-primary)', fontSize: '14px', fontFamily: FONT }}
             >
               <option value="">{t('Selecione um contratante', 'Select a client', 'Seleccione un contratante')}</option>
@@ -164,16 +218,38 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
                 <option key={c.id} value={c.id}>{c.legal_name}</option>
               ))}
             </select>
-            <button
-              type="button"
-              onClick={() => setNovoCliente(true)}
-              style={{
-                marginTop: '8px', padding: '6px 12px', borderRadius: '5px', border: '1px solid var(--border)',
-                background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px', cursor: 'pointer',
-              }}
-            >
-              <Plus size={14} strokeWidth={1.75} /> {t('Criar novo contratante', 'Create new client', 'Crear nuevo contratante')}
-            </button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
+              {!editando && (
+                <button
+                  type="button"
+                  onClick={() => { setCorrigindoCliente(false); setNovoClienteNome(''); setNovoClienteCnpj(''); setNovoCliente(true) }}
+                  style={{
+                    padding: '6px 12px', borderRadius: '5px', border: '1px solid var(--border)',
+                    background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px', cursor: 'pointer',
+                  }}
+                >
+                  <Plus size={14} strokeWidth={1.75} /> {t('Criar novo contratante', 'Create new client', 'Crear nuevo contratante')}
+                </button>
+              )}
+              {clienteId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const c = clientes.find((x) => x.id === clienteId)
+                    setCorrigindoCliente(true)
+                    setNovoClienteNome(c?.legal_name ?? '')
+                    setNovoClienteCnpj(c?.cnpj ?? '')
+                    setNovoCliente(true)
+                  }}
+                  style={{
+                    padding: '6px 12px', borderRadius: '5px', border: '1px solid var(--border)',
+                    background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px', cursor: 'pointer',
+                  }}
+                >
+                  <Pencil size={14} strokeWidth={1.75} /> {t('Corrigir contratante', 'Correct client', 'Corregir contratante')}
+                </button>
+              )}
+            </div>
             {novoCliente && (
               <div style={{ marginTop: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border)', borderRadius: '5px', padding: '12px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -194,12 +270,17 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
                       value={novoClienteCnpj}
                       onChange={(e) => setNovoClienteCnpj(e.target.value)}
                       placeholder="00.000.000/0001-00"
+                      inputMode="numeric"
+                      aria-invalid={Boolean(novoClienteCnpj.trim()) && !cnpjValido(novoClienteCnpj)}
                       style={{ width: '100%', padding: '8px 10px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-base)', color: 'var(--text-primary)', fontSize: '14px', fontFamily: FONT }}
                     />
+                    {novoClienteCnpj.replace(/\D/g, '').length >= 14 && !cnpjValido(novoClienteCnpj) && (
+                      <span role="alert" style={{ fontSize: '12px', color: 'var(--danger)' }}>{AVISO_CNPJ()}</span>
+                    )}
                   </div>
                   <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-                    <button type="button" onClick={handleNovoCliente} disabled={carregando || !novoClienteNome} style={{ padding: '8px 16px', borderRadius: '5px', border: 'none', background: 'var(--card-met-azul, #2FB8D6)', color: '#FFFFFF', fontSize: '13px', fontWeight: 600, cursor: carregando || !novoClienteNome ? 'not-allowed' : 'pointer' }}>{t('Criar Contratante', 'Create Client', 'Crear Contratante')}</button>
-                    <button type="button" onClick={() => setNovoCliente(false)} style={{ padding: '8px 16px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-surface)', color: 'var(--text-muted)', fontSize: '13px', cursor: 'pointer' }}>{t('Cancelar', 'Cancel', 'Cancelar')}</button>
+                    <button type="button" onClick={handleNovoCliente} disabled={carregando || !novoClienteNome} style={{ padding: '8px 16px', borderRadius: '5px', border: 'none', background: 'var(--card-met-azul, #2FB8D6)', color: '#FFFFFF', fontSize: '13px', fontWeight: 600, cursor: carregando || !novoClienteNome ? 'not-allowed' : 'pointer' }}>{corrigindoCliente ? t('Salvar correção', 'Save correction', 'Guardar corrección') : t('Criar Contratante', 'Create Client', 'Crear Contratante')}</button>
+                    <button type="button" onClick={() => { setNovoCliente(false); setCorrigindoCliente(false) }} style={{ padding: '8px 16px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-surface)', color: 'var(--text-muted)', fontSize: '13px', cursor: 'pointer' }}>{t('Cancelar', 'Cancel', 'Cancelar')}</button>
                   </div>
                 </div>
               </div>
@@ -288,7 +369,7 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack }) => {
                 opacity: carregando || !nome || !clienteId ? 0.7 : 1,
               }}
             >
-              {carregando ? t('Criando…', 'Creating…', 'Creando…') : t('Criar Obra', 'Create Project', 'Crear Obra')}
+              {carregando ? t('Salvando…', 'Saving…', 'Guardando…') : editando ? t('Salvar correção', 'Save correction', 'Guardar corrección') : t('Criar Obra', 'Create Project', 'Crear Obra')}
             </button>
           </div>
         </div>
