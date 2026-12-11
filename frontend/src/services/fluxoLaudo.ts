@@ -66,7 +66,7 @@ export interface RevisaoHistorico {
   cancelado_por: string | null
 }
 
-export type Resultado = { ok: true; mensagem?: string; novoId?: string } | { ok: false; mensagem: string }
+export type Resultado = { ok: true; mensagem?: string; novoId?: string; concluido?: boolean } | { ok: false; mensagem: string }
 
 const MENSAGENS: Record<string, string> = {
   REPORT_INCOMPLETE: t('Faltam dados obrigatórios: equipamento, data do ensaio e qualificação do inspetor.', 'Required data missing: equipment, test date and inspector qualification.', 'Faltan datos obligatorios: equipo, fecha del ensayo y calificación del inspector.'),
@@ -248,7 +248,7 @@ export async function baixarPdfOficial(id: string): Promise<Resultado & { semPdf
   link.click()
   link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
-  return { ok: true, mensagem: `PDF oficial baixado: ${nome}.` }
+  return { ok: true, concluido: true, mensagem: `${t('Download concluído', 'Download complete', 'Descarga completada')}: ${nome}` }
 }
 
 /** Gera o PDF oficial de um laudo emitido que ficou sem PDF (revisor). */

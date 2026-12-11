@@ -640,6 +640,8 @@ select.login-field-graphite option {
 .lf-linha { display: flex; flex-direction: column; gap: 16px; padding: 16px; border: 1px solid var(--border); border-radius: 5px; }
 .lf-linha-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .lf-linha-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.lf-concluido { margin: 0; padding: 8px 12px; border: 1px solid var(--ok, #15803d); border-radius: 5px; color: var(--text-primary); font-size: 14px; font-weight: 600; }
+.lf-concluido::before { content: "✓ "; color: var(--ok, #15803d); font-weight: 700; }
 .lf-alerta { margin: 0; padding: 8px 12px; border: 1px solid var(--danger); border-radius: 5px; color: var(--text-primary); font-size: 14px; }
 .lf-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 16px; }
 .lf-fotos:empty { display: none; }

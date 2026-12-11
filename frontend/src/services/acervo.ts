@@ -6,7 +6,7 @@ import { t } from '../i18n'
 // Portaria 62, Fases 3 a 5: pacotes, exportação do acervo, conferência de integridade
 // e validação do cliente (PLH) registrada pela empresa de END.
 
-export type Resposta = { ok: true; mensagem: string } | { ok: false; mensagem: string }
+export type Resposta = { ok: true; mensagem: string; concluido?: boolean } | { ok: false; mensagem: string }
 
 export interface Conferencia {
   id: string
@@ -59,7 +59,7 @@ async function baixarDaApi(caminho: string, nomePadrao: string): Promise<Respost
     link.click()
     link.remove()
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
-    return { ok: true, mensagem: `Arquivo baixado: ${nome}.` }
+    return { ok: true, concluido: true, mensagem: `${t('Download concluído', 'Download complete', 'Descarga completada')}: ${nome}` }
   } catch {
     return { ok: false, mensagem: t('Sem conexão com o servidor. Tente de novo.', 'No connection to the server. Please try again.', 'Sin conexión con el servidor. Intente de nuevo.') }
   }

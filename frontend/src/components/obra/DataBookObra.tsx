@@ -37,7 +37,7 @@ export const DataBookObra: React.FC<{ siteId: string; concluida: boolean; conclu
       titulo={t('Data book da obra', 'Project data book', 'Data book de la obra')}
       descricao={t('Um arquivo ZIP com um PDF único (capa, índice e os laudos emitidos, cada um com seu QR Code e selo) e os PDFs oficiais originais. A prévia sai a qualquer momento e não vale como oficial. O oficial é gerado e guardado quando a obra é concluída.', 'A ZIP file with a single PDF (cover, index and the issued reports, each with its QR Code and seal) and the original official PDFs. The preview can be made at any time and is not official. The official one is generated and stored when the project is completed.', 'Un archivo ZIP con un PDF único (portada, índice y los informes emitidos, cada uno con su código QR y sello) y los PDF oficiales originales. La vista previa sale en cualquier momento y no vale como oficial. El oficial se genera y se guarda cuando la obra se concluye.')}
     >
-      {resposta && <p className={resposta.ok ? 'lf-descricao' : 'lf-alerta'} role={resposta.ok ? 'status' : 'alert'}>{resposta.ok ? <strong>{resposta.mensagem}</strong> : resposta.mensagem}</p>}
+      {resposta && <p className={resposta.ok ? (resposta.concluido ? 'lf-concluido' : 'lf-descricao') : 'lf-alerta'} role={resposta.ok ? 'status' : 'alert'}>{resposta.ok ? <strong>{resposta.mensagem}</strong> : resposta.mensagem}</p>}
 
       <Selecao rotulo={t('Idioma da capa e do índice', 'Language of the cover and index', 'Idioma de la portada y del índice')}
         valor={idioma} aoMudar={setIdioma} opcoes={IDIOMAS.map((i) => ({ valor: i.codigo, rotulo: i.nome }))} />

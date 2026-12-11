@@ -31,6 +31,7 @@ const SITUACAO: Record<ReportStatus, string> = {
 }
 
 const METODOS = Object.keys(METHOD_LABELS) as ENDMethod[]
+const VOLTAR_PARA_LAUDOS = 'axos-voltar-para-laudos'
 
 interface MenuItem {
   id: string
@@ -42,7 +43,12 @@ interface MenuItem {
 export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack, onNovoLaudo, onAbrirLaudo }) => {
   const { profile } = useAuth()
   const { obraAtual, selecionarObra } = useObra()
-  const [painelAtivo, setPainelAtivo] = useState('resumo')
+  // Quem abriu um laudo pela lista volta para a lista, e não para o resumo
+  const [painelAtivo, setPainelAtivo] = useState(() => {
+    const voltar = sessionStorage.getItem(VOLTAR_PARA_LAUDOS)
+    sessionStorage.removeItem(VOLTAR_PARA_LAUDOS)
+    return voltar && voltar === obraAtual?.id ? 'laudos' : 'resumo'
+  })
 
   const [nomeContratante, setNomeContratante] = useState('—')
   useEffect(() => {
@@ -182,7 +188,7 @@ export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack, onNo
                 <button
                   key={laudo.id}
                   type="button"
-                  onClick={() => onAbrirLaudo(laudo)}
+                  onClick={() => { if (obraAtual) sessionStorage.setItem(VOLTAR_PARA_LAUDOS, obraAtual.id); onAbrirLaudo(laudo) }}
                   style={{
                     display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 16px', width: '100%', textAlign: 'left',
                     padding: '14px 20px', border: 'none', borderBottom: '1px solid var(--border)', background: 'transparent',

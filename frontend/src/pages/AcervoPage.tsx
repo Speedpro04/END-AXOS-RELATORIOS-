@@ -35,7 +35,7 @@ export const AcervoPage: React.FC = () => {
   }
 
   const aviso = (onde: string) => resposta?.onde === onde && (
-    <p className={resposta.r.ok ? 'lf-descricao' : 'lf-alerta'} role={resposta.r.ok ? 'status' : 'alert'}>{resposta.r.mensagem}</p>
+    <p className={resposta.r.ok ? (resposta.r.concluido ? 'lf-concluido' : 'lf-descricao') : 'lf-alerta'} role={resposta.r.ok ? 'status' : 'alert'}>{resposta.r.mensagem}</p>
   )
   const ultima = conferencias?.[0]
 

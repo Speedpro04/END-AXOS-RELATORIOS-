@@ -87,6 +87,7 @@ export const FluxoLaudo: React.FC<{ laudoId: string; onBloqueio: (bloqueado: boo
   const [texto, setTexto] = useState('')
   const [tipo, setTipo] = useState<TipoRevisao | ''>('')
   const [ocupado, setOcupado] = useState(false)
+  const [baixando, setBaixando] = useState<'pdf' | 'pacote' | null>(null)
   const [resultado, setResultado] = useState<Resultado | null>(null)
   const [semPdf, setSemPdf] = useState(false)
 
@@ -192,13 +193,13 @@ export const FluxoLaudo: React.FC<{ laudoId: string; onBloqueio: (bloqueado: boo
           </button>
         )}
         {status && COM_PDF.includes(status) && (
-          <button type="button" className="lf-botao lf-botao-primario" disabled={ocupado} onClick={() => void executar(() => baixarPdfOficial(laudoId))}>
-            <Download size={16} strokeWidth={1.75} /> {t('Baixar PDF oficial', 'Download official PDF', 'Descargar PDF oficial')}
+          <button type="button" className="lf-botao lf-botao-primario" disabled={ocupado} onClick={() => { setBaixando('pdf'); void executar(() => baixarPdfOficial(laudoId)).finally(() => setBaixando(null)) }}>
+            <Download size={16} strokeWidth={1.75} /> {baixando === 'pdf' ? t('Baixando...', 'Downloading...', 'Descargando...') : t('Baixar PDF oficial', 'Download official PDF', 'Descargar PDF oficial')}
           </button>
         )}
         {revisor && remota && COM_PDF.includes(remota.status) && (
-          <button type="button" className="lf-botao" disabled={ocupado} onClick={() => void executar(() => baixarPacoteDoLaudo(laudoId))}>
-            <FileArchive size={16} strokeWidth={1.75} /> {ocupado ? t('Montando...', 'Building...', 'Armando...') : t('Pacote de auditoria', 'Audit package', 'Paquete de auditoría')}
+          <button type="button" className="lf-botao" disabled={ocupado} onClick={() => { setBaixando('pacote'); void executar(() => baixarPacoteDoLaudo(laudoId)).finally(() => setBaixando(null)) }}>
+            <FileArchive size={16} strokeWidth={1.75} /> {baixando === 'pacote' ? t('Montando...', 'Building...', 'Armando...') : t('Pacote de auditoria', 'Audit package', 'Paquete de auditoría')}
           </button>
         )}
         {revisor && semPdf && status && COM_PDF.includes(status) && status !== 'cancelled' && (
@@ -272,7 +273,7 @@ export const FluxoLaudo: React.FC<{ laudoId: string; onBloqueio: (bloqueado: boo
         </div>
       )}
 
-      {resultado && <p className={resultado.ok ? 'lf-descricao' : 'lf-alerta'} role={resultado.ok ? 'status' : 'alert'}>{resultado.mensagem}</p>}
+      {resultado && <p className={resultado.ok ? (resultado.concluido ? 'lf-concluido' : 'lf-descricao') : 'lf-alerta'} role={resultado.ok ? 'status' : 'alert'}>{resultado.mensagem}</p>}
     </Secao>
 
     {remota && COM_PDF.includes(remota.status) && (
