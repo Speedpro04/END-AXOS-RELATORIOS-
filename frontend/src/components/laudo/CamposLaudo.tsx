@@ -228,7 +228,7 @@ export const CabecalhoLaudo: React.FC<{ metodo?: ENDMethod; titulo: string; aoVo
   <>
     <div className="lf-topo">
       <button type="button" className="lf-botao" onClick={aoVoltar}>
-        <ArrowLeft size={16} strokeWidth={1.75} /> {metodo ? t('Voltar ao catálogo', 'Back to catalog', 'Volver al catálogo') : t('Voltar', 'Back', 'Volver')}
+        <ArrowLeft size={16} strokeWidth={1.75} /> {t('Voltar', 'Back', 'Volver')}
       </button>
       {metodo && <span className="lf-etiqueta">{METHOD_LABELS[metodo].label}</span>}
     </div>
@@ -347,7 +347,7 @@ export const BlocoIdentificacao: React.FC<{
   <Secao titulo={t('Identificação', 'Identification', 'Identificación')}>
     <div className="lf-grade">
       {metodo && cadastros && <EscolhaProcedimento metodo={metodo} cadastros={cadastros} base={base} aoMudarBase={aoMudarBase} aoMudarIdent={aoMudarIdent} />}
-      <Campo rotulo={t('Cliente', 'Client', 'Cliente')} valor={ident.cliente} aoMudar={(v) => aoMudarIdent({ cliente: v })} />
+      <Campo rotulo={t('Contratante', 'Client', 'Contratante')} valor={ident.cliente} aoMudar={(v) => aoMudarIdent({ cliente: v })} />
       <Campo rotulo={t('Obra ou fabricante', 'Project or manufacturer', 'Obra o fabricante')} valor={ident.obra} aoMudar={(v) => aoMudarIdent({ obra: v })} />
       <Campo rotulo={t('Equipamento ou tubulação', 'Equipment or piping', 'Equipo o tubería')} obrigatorio placeholder={t('Ex: V-2104', 'E.g.: V-2104', 'Ej.: V-2104')} valor={base.equipmentTag} aoMudar={(v) => aoMudarBase({ equipmentTag: v })} />
       <Campo rotulo={t('Item ensaiado', 'Tested item', 'Ítem ensayado')} valor={ident.itemEnsaiado} aoMudar={(v) => aoMudarIdent({ itemEnsaiado: v })} />

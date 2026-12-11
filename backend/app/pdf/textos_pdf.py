@@ -28,7 +28,7 @@ TEXTOS: dict[str, tuple[str, str]] = {
     # Tipos de revisão
     "Erro formal": ("Formal error", "Error formal"),
     "Erro técnico": ("Technical error", "Error técnico"),
-    "Devolvido pelo cliente": ("Returned by the client", "Devuelto por el cliente"),
+    "Devolvido pelo contratante": ("Returned by the client", "Devuelto por el contratante"),
     "Aparelho não confiável": ("Unreliable instrument", "Equipo no confiable"),
     "Substituição total": ("Full replacement", "Sustitución total"),
     # Seções
@@ -47,7 +47,7 @@ TEXTOS: dict[str, tuple[str, str]] = {
     "Rastreabilidade das evidências": ("Evidence traceability", "Trazabilidad de las evidencias"),
     "Autenticidade": ("Authenticity", "Autenticidad"),
     # Identificação
-    "Cliente": ("Client", "Cliente"),
+    "Contratante": ("Client", "Contratante"),
     "Obra": ("Project", "Obra"),
     "Contrato": ("Contract", "Contrato"),
     "Ordem de serviço": ("Work order", "Orden de servicio"),

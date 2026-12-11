@@ -65,7 +65,7 @@ const resultado = (r: string) => (r === 'A' ? tx('Aprovada', 'Accepted', 'Aproba
 
 function identificacao(t: Partial<IdentificacaoEnsaio & AparelhoEnsaio>, esc: Esc): string {
   return grade([
-    [tx('Cliente', 'Client', 'Cliente'), t.cliente],
+    [tx('Contratante', 'Client', 'Contratante'), t.cliente],
     [tx('Obra ou fabricante', 'Project or manufacturer', 'Obra o fabricante'), t.obra],
     [tx('Item ensaiado', 'Tested item', 'Ítem ensayado'), t.itemEnsaiado],
     [tx('Desenho de referência', 'Reference drawing', 'Dibujo de referencia'), t.desenho],

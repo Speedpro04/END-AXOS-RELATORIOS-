@@ -41,7 +41,7 @@ AVISO_AUTENTICIDADE = (
 TIPOS_REVISAO = {
     "erro_formal": "Erro formal",
     "erro_tecnico": "Erro técnico",
-    "devolvido_cliente": "Devolvido pelo cliente",
+    "devolvido_cliente": "Devolvido pelo contratante",
     "aparelho_nao_confiavel": "Aparelho não confiável",
     "substituicao_total": "Substituição total",
 }
@@ -357,7 +357,7 @@ def _montar_html(contexto: dict[str, Any]) -> str:
 
     instrumentos = cli.get("instruments") or []
     identificacao = f"<h2>{_t('Identificação')}</h2>" + _grade([
-        ("Cliente", (cli.get("client") or {}).get("legal_name") or cab.get("client_name") or t.get("cliente")),
+        ("Contratante", (cli.get("client") or {}).get("legal_name") or cab.get("client_name") or t.get("cliente")),
         ("Obra", cab.get("site_name") or t.get("obra")), ("Contrato", cab.get("contract_ref")),
         ("Ordem de serviço", _ordem_de_servico(cab.get("work_order_code"))), ("Equipamento ou tubulação", r.get("equipment_tag")),
         ("Item ensaiado", t.get("itemEnsaiado")), ("Local do ensaio", laudo.get("unitArea") or cab.get("site_address")),

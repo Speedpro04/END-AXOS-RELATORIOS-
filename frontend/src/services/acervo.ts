@@ -105,9 +105,9 @@ export async function validacoesDoLaudo(reportIds: string[]): Promise<ValidacaoC
 }
 
 export async function registrarValidacao(tenantId: string, reportId: string, nome: string, data: string, arquivo: File | null): Promise<Resposta> {
-  if (nome.trim().length < 3) return { ok: false, mensagem: t('Escreva o nome do engenheiro do cliente.', 'Write the client engineer’s name.', 'Escriba el nombre del ingeniero del cliente.') }
+  if (nome.trim().length < 3) return { ok: false, mensagem: t('Escreva o nome do engenheiro do contratante.', 'Write the client engineer’s name.', 'Escriba el nombre del ingeniero del contratante.') }
   if (!data) return { ok: false, mensagem: t('Informe a data da validação.', 'Enter the validation date.', 'Informe la fecha de la validación.') }
-  if (!arquivo) return { ok: false, mensagem: t('Anexe a evidência (o e-mail ou o documento do cliente, em PDF, JPG ou PNG).', 'Attach the evidence (the client’s email or document, as PDF, JPG or PNG).', 'Adjunte la evidencia (el correo o el documento del cliente, en PDF, JPG o PNG).') }
+  if (!arquivo) return { ok: false, mensagem: t('Anexe a evidência (o e-mail ou o documento do contratante, em PDF, JPG ou PNG).', 'Attach the evidence (the client’s email or document, as PDF, JPG or PNG).', 'Adjunte la evidencia (el correo o el documento del contratante, en PDF, JPG o PNG).') }
   if (!navigator.onLine) return { ok: false, mensagem: t('Sem internet. Conecte e tente de novo.', 'No internet. Connect and try again.', 'Sin internet. Conéctese e intente de nuevo.') }
   try {
     const enviado = await enviarArquivo(tenantId, 'validacoes', arquivo)
@@ -116,11 +116,11 @@ export async function registrarValidacao(tenantId: string, reportId: string, nom
       evidence_path: enviado.file_path, evidence_sha256: enviado.file_sha256,
     })
     if (error) throw error
-    return { ok: true, mensagem: t('Validação do cliente registrada.', 'Client validation recorded.', 'Validación del cliente registrada.') }
+    return { ok: true, mensagem: t('Validação do contratante registrada.', 'Client validation recorded.', 'Validación del contratante registrada.') }
   } catch (err) {
     const m = (err as { message?: string })?.message ?? ''
     if (m.includes('CLIENT_VALIDATION_DATE')) return { ok: false, mensagem: t('A data da validação fica entre a emissão do laudo e hoje.', 'The validation date must be between the report issue date and today.', 'La fecha de la validación queda entre la emisión del informe y hoy.') }
-    if (m.includes('CLIENT_VALIDATION_NOT_ISSUED')) return { ok: false, mensagem: t('Só laudo emitido recebe a validação do cliente.', 'Only an issued report can receive client validation.', 'Solo un informe emitido recibe la validación del cliente.') }
+    if (m.includes('CLIENT_VALIDATION_NOT_ISSUED')) return { ok: false, mensagem: t('Só laudo emitido recebe a validação do contratante.', 'Only an issued report can receive client validation.', 'Solo un informe emitido recibe la validación del contratante.') }
     if (m.includes('row-level security')) return { ok: false, mensagem: t('Só o supervisor e o administrador registram a validação.', 'Only the supervisor and administrator record the validation.', 'Solo el supervisor y el administrador registran la validación.') }
     return { ok: false, mensagem: mensagemArquivo(err) ?? t('Não foi possível registrar a validação. Tente de novo.', 'Could not record the validation. Please try again.', 'No fue posible registrar la validación. Intente de nuevo.') }
   }

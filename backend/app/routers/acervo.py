@@ -3,8 +3,8 @@ Pacotes e acervo (Portaria Inmetro 62/2026, Fases 4 e 5).
 
 - Pacote de auditoria de um laudo: toda a cadeia num ZIP com índice (PDFs de todas as revisões,
   fotos, certificado do inspetor, calibração dos aparelhos, procedimento, OS, obra, validação do
-  cliente, selo da corrente e trilha de auditoria).
-- Pacote do fornecedor: inspetores com certificados e aparelhos com calibrações, para o cliente.
+  contratante, selo da corrente e trilha de auditoria).
+- Pacote do fornecedor: inspetores com certificados e aparelhos com calibrações, para o contratante.
 - Exportação do acervo: todos os dados e arquivos da empresa, com um programa que confere a corrente.
 - Conferência de integridade na hora: baixa cada PDF oficial, confere o SHA-256 e grava o resultado.
 
@@ -151,7 +151,7 @@ def _pagina(titulo: str, subtitulo: str, corpo: str) -> str:
     return (f'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>{_e(titulo)}</title>'
             f"<style>{ESTILO}</style></head><body><h1>{_e(titulo)}</h1><p>{subtitulo}</p>{corpo}"
             '<p class="aviso">Gerado pelo Axos Relatórios. O Axos guarda e comprova os registros; quem responde '
-            "tecnicamente pelo laudo é a empresa emissora e o engenheiro responsável do cliente.</p></body></html>")
+            "tecnicamente pelo laudo é a empresa emissora e o engenheiro responsável do contratante.</p></body></html>")
 
 
 def _metodo(laudo: dict[str, Any], templates: dict[str, str]) -> str:
@@ -260,7 +260,7 @@ def montar_pacote_laudo(sb: Any, tenant_id: str, report_id: str) -> tuple[str, b
             dados = _baixar(sb, "documentos-empresa", v["evidence_path"])
             if dados is not None and sha256_hex(dados) != v["evidence_sha256"]:
                 dados = None
-            arq = guardar("validacao-cliente", f"{v['validated_on']}-{_nome_arquivo(v['plh_name'])}{_extensao(v['evidence_path'])}", dados)
+            arq = guardar("validacao-contratante", f"{v['validated_on']}-{_nome_arquivo(v['plh_name'])}{_extensao(v['evidence_path'])}", dados)
             rev = next((r["revision"] for r in revisoes if r["id"] == v["report_id"]), "")
             linhas_val.append([_e(rev), _e(v["plh_name"]), _e(_data(v["validated_on"])),
                                _e(nomes.get(v.get("created_by") or "", "")), _link(arq, "evidência")])
@@ -275,7 +275,7 @@ def montar_pacote_laudo(sb: Any, tenant_id: str, report_id: str) -> tuple[str, b
                 _e(nomes.get(atual.get("inspector_id") or "", "")), _e(cab.get("legal_name") or cab.get("trade_name"))]])
             + "<h2>Revisões, PDFs oficiais e selos da corrente</h2>"
             + _tabela(["Revisão", "Situação", "Emitido em", "Tipo", "Motivo", "Cancelamento", "Arquivo", "Selo"], linhas_rev)
-            + "<h2>Contrato, obra e cliente</h2>" + _tabela(["OS", "Obra", "Contrato", "Cliente", "CNPJ"], [[
+            + "<h2>Contrato, obra e contratante</h2>" + _tabela(["OS", "Obra", "Contrato", "Contratante", "CNPJ"], [[
                 _e(os_.get("code")), _e(obra.get("name")), _e(obra.get("contract_ref")), _e(cliente.get("legal_name")), _e(cliente.get("cnpj"))]])
             + "<h2>Certificado do inspetor usado no ensaio</h2>" + _tabela(["Método", "Nível", "Certificado", "Organismo", "Válido até"], [[
                 _e(cert.get("method")), _e(cert.get("level")), _e(cert.get("cert_number")), _e(cert.get("issuer")), _e(_data(cert.get("valid_until")))]] if cert else [])
@@ -284,7 +284,7 @@ def montar_pacote_laudo(sb: Any, tenant_id: str, report_id: str) -> tuple[str, b
             + "<h2>Procedimento</h2>" + _tabela(["Código", "Título", "Revisão", "Arquivo"], [[
                 _e(proc.get("code")), _e(proc.get("title")), _e(proc.get("revision")), _link(arq_proc, "procedimento")]] if proc else [])
             + "<h2>Fotos e anexos de campo</h2>" + _tabela(["Nº", "Descrição", "Data", "Arquivo"], linhas_anexos)
-            + "<h2>Validação do cliente (engenheiro responsável, PLH)</h2>"
+            + "<h2>Validação do contratante (engenheiro responsável, PLH)</h2>"
             + _tabela(["Revisão", "Engenheiro", "Validado em", "Registrado por", "Evidência"], linhas_val)
             + "<h2>Trilha de auditoria</h2>" + _tabela(["Quando (UTC)", "Quem", "Ação", "Registro"], linhas_trilha)
         )
@@ -418,11 +418,11 @@ Empresa: {empresa}
 Exportado em: {quando} (UTC)
 
 O que tem nesta pasta:
-- dados/: cada tabela da empresa em JSON (laudos, revisões, obras, clientes, equipe, certificados,
-  aparelhos, calibrações, procedimentos, selos, validações do cliente, conferências e trilha de auditoria).
+- dados/: cada tabela da empresa em JSON (laudos, revisões, obras, contratantes, equipe, certificados,
+  aparelhos, calibrações, procedimentos, selos, validações do contratante, conferências e trilha de auditoria).
 - pdfs/: o PDF oficial de cada laudo emitido. O nome do arquivo é o código do laudo (campo id).
 - anexos/: fotos e anexos de campo, separados pelo código do laudo.
-- documentos/: certificados de calibração, procedimentos e evidências de validação do cliente.
+- documentos/: certificados de calibração, procedimentos e evidências de validação do contratante.
 - conferir_corrente.py: programa que confere, sem internet, a corrente de selos e o SHA-256 de cada PDF.
 
 Arquivos que não puderam ser baixados ficam listados em arquivos_ausentes.txt.

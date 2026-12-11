@@ -95,6 +95,11 @@ def test_html_endereco_de_verificacao_clicavel():
     assert '<a href="https://axosrelatorios.com/verificar/doc-1/0">https://axosrelatorios.com/verificar/doc-1/0</a>' in html
 
 
+def test_html_identificacao_diz_contratante():
+    html = montar_html(_contexto(_laudo()))
+    assert ">Contratante<" in html and ">Cliente<" not in html
+
+
 def test_html_sem_aparelho_do_cadastro_mostra_o_digitado():
     laudo = _laudo()
     laudo["technical_data"].update(aparelhoFabricante="Magnaflux", aparelhoModelo="Y-7", aparelhoSerie="SN-1")

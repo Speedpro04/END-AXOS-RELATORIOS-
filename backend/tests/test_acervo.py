@@ -157,7 +157,7 @@ def test_pacote_do_laudo_traz_toda_a_cadeia(sb):
     assert z.read("laudo/END-UT-2026-001-rev0-V-101.pdf") == PDF0 and z.read("laudo/END-UT-2026-001-rev1-V-101.pdf") == PDF1
     assert z.read("aparelhos/PAT-1-calibracao-CAL-1.pdf") == CAL
     assert z.read("procedimento/PR-UT-rev3.pdf") == PROC
-    assert z.read("validacao-cliente/2026-12-06-Eng.-Cliente.pdf") == EVID
+    assert z.read("validacao-contratante/2026-12-06-Eng.-Cliente.pdf") == EVID
     assert "anexos/001-Solda-1.jpg" in nomes
     # foto que não confere com o SHA-256 registrado não entra
     assert not any("Trocada" in n for n in nomes)
