@@ -64,6 +64,14 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack, obraId = nul
       alert(t('Selecione ou crie um contratante válido antes de salvar a obra.', 'Select or create a valid client before saving the project.', 'Seleccione o cree un contratante válido antes de guardar la obra.'))
       return
     }
+    // A correção do contratante aberta na tela vai junto: não se perde se salvarem pela obra
+    if (novoCliente && corrigindoCliente) {
+      if (novoClienteCnpj.trim() && !cnpjValido(novoClienteCnpj)) {
+        alert(AVISO_CNPJ())
+        return
+      }
+      await handleNovoCliente()
+    }
     setCarregando(true)
     try {
       const { db } = await import('../services/dbDexie')
@@ -279,7 +287,7 @@ export const NovaObraPage: React.FC<NovaObraPageProps> = ({ onBack, obraId = nul
                     )}
                   </div>
                   <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-                    <button type="button" onClick={handleNovoCliente} disabled={carregando || !novoClienteNome} style={{ padding: '8px 16px', borderRadius: '5px', border: 'none', background: 'var(--card-met-azul, #2FB8D6)', color: '#FFFFFF', fontSize: '13px', fontWeight: 600, cursor: carregando || !novoClienteNome ? 'not-allowed' : 'pointer' }}>{corrigindoCliente ? t('Salvar correção', 'Save correction', 'Guardar corrección') : t('Criar Contratante', 'Create Client', 'Crear Contratante')}</button>
+                    <button type="button" onClick={handleNovoCliente} disabled={carregando || !novoClienteNome} style={{ padding: '8px 16px', borderRadius: '5px', border: 'none', background: 'var(--card-met-azul, #2FB8D6)', color: '#FFFFFF', fontSize: '13px', fontWeight: 600, cursor: carregando || !novoClienteNome ? 'not-allowed' : 'pointer' }}>{corrigindoCliente ? t('Salvar contratante', 'Save client', 'Guardar contratante') : t('Criar Contratante', 'Create Client', 'Crear Contratante')}</button>
                     <button type="button" onClick={() => { setNovoCliente(false); setCorrigindoCliente(false) }} style={{ padding: '8px 16px', borderRadius: '5px', border: '1px solid var(--border)', background: 'var(--bg-surface)', color: 'var(--text-muted)', fontSize: '13px', cursor: 'pointer' }}>{t('Cancelar', 'Cancel', 'Cancelar')}</button>
                   </div>
                 </div>
