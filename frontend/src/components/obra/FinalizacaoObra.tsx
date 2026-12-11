@@ -18,7 +18,7 @@ const STATUS_LAUDO: Record<string, string> = {
   draft: t('rascunho', 'draft', 'borrador'), submitted: t('em revisão', 'under review', 'en revisión'), returned: t('devolvido ao inspetor', 'returned to the inspector', 'devuelto al inspector'), approved: t('aprovado, aguardando emissão', 'approved, awaiting issue', 'aprobado, esperando emisión'),
 }
 const NOME_EVENTO: Record<string, string> = {
-  pedido: t('Finalização pedida', 'Closing requested', 'Cierre solicitado'), pedido_desfeito: t('Pedido desfeito (obra reativada)', 'Request undone (project reactivated)', 'Solicitud deshecha (obra reactivada)'), confirmada: t('Finalização confirmada', 'Closing confirmed', 'Cierre confirmado'), reativada: t('Obra concluída reativada', 'Completed project reactivated', 'Obra concluida reactivada'),
+  pedido: t('Finalização pedida', 'Closing requested', 'Cierre solicitado'), pedido_desfeito: t('Pedido desfeito', 'Request undone', 'Solicitud deshecha'), confirmada: t('Finalização confirmada', 'Closing confirmed', 'Cierre confirmado'), reativada: t('Obra concluída reativada', 'Completed project reactivated', 'Obra concluida reactivada'),
 }
 const quando = (iso: string) => new Date(iso).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
@@ -94,6 +94,22 @@ export const FinalizacaoObra: React.FC<{ siteId: string }> = ({ siteId }) => {
       {erro && <p className="lf-alerta" role="alert">{erro}</p>}
       {aviso && <p className="lf-descricao" role="status"><strong>{aviso}</strong></p>}
 
+      {/* Como funciona: os 4 passos, com o passo atual em destaque */}
+      <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: '6px' }} aria-label={t('Como funciona', 'How it works', 'Cómo funciona')}>
+        {[
+          { atual: !concluida && !pedida, titulo: t('① Pedir finalização', '① Request closing', '① Solicitar cierre'), texto: t('grava o motivo, e a obra continua aberta.', 'records the reason; the project stays open.', 'registra el motivo, y la obra sigue abierta.') },
+          { atual: false, titulo: t('② Desfazer pedido', '② Undo request', '② Deshacer solicitud'), texto: t('cancela o pedido, e a obra segue ativa.', 'cancels the request; the project stays active.', 'cancela la solicitud, y la obra sigue activa.') },
+          { atual: pedida, titulo: t('③ Confirmar finalização', '③ Confirm closing', '③ Confirmar cierre'), texto: t('conclui a obra e gera o data book oficial.', 'completes the project and generates the official data book.', 'concluye la obra y genera el data book oficial.') },
+          { atual: concluida, titulo: t('④ Reativar obra', '④ Reactivate project', '④ Reactivar obra'), texto: t('reabre uma obra concluída, com motivo.', 'reopens a completed project, with a reason.', 'reabre una obra concluida, con motivo.') },
+        ].map((p) => (
+          <li key={p.titulo} aria-current={p.atual ? 'step' : undefined}
+            style={{ padding: '8px 12px', borderRadius: '5px', fontSize: '14px', border: `1px solid ${p.atual ? 'var(--accent)' : 'var(--border-color, rgba(128,128,128,0.25))'}`, color: p.atual ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+            <strong style={{ color: p.atual ? 'var(--accent)' : undefined }}>{p.titulo}</strong>: {p.texto}
+            {p.atual && <strong style={{ color: 'var(--accent)' }}> {t('(você está aqui)', '(you are here)', '(usted está aquí)')}</strong>}
+          </li>
+        ))}
+      </ol>
+
       {concluida ? (
         <div className="lf-linha">
           <strong>{t('Obra concluída', 'Project completed', 'Obra concluida')}</strong>
@@ -121,15 +137,15 @@ export const FinalizacaoObra: React.FC<{ siteId: string }> = ({ siteId }) => {
                   Pedida por <strong>{nome(obra.finalization_requested_by)}</strong> em {quando(obra.finalization_requested_at!)}.
                   Motivo: {obra.finalization_reason}
                 </p>
-                <p className="lf-descricao">{t('A obra continua ativa e o trabalho segue normal até a confirmação. Se o pedido foi um engano, reative a obra.', 'The project stays active and work continues normally until confirmation. If the request was a mistake, reactivate the project.', 'La obra sigue activa y el trabajo continúa normalmente hasta la confirmación. Si la solicitud fue un error, reactive la obra.')}</p>
+                <p className="lf-descricao">{t('A obra continua ativa e o trabalho segue normal até a confirmação. Se o pedido foi um engano, clique em "Desfazer pedido".', 'The project stays active and work continues normally until confirmation. If the request was a mistake, click "Undo request".', 'La obra sigue activa y el trabajo continúa normalmente hasta la confirmación. Si la solicitud fue un error, haga clic en "Deshacer solicitud".')}</p>
                 <button type="button" className="lf-botao" disabled={salvando}
                   onClick={() => void executar(() => desfazerPedido(siteId), t('Pedido desfeito. A obra segue ativa, como antes.', 'Request undone. The project stays active, as before.', 'Solicitud deshecha. La obra sigue activa, como antes.'))}>
-                  {salvando ? t('Salvando...', 'Saving...', 'Guardando...') : t('Reativar obra', 'Reactivate project', 'Reactivar obra')}
+                  {salvando ? t('Salvando...', 'Saving...', 'Guardando...') : t('Desfazer pedido', 'Undo request', 'Deshacer solicitud')}
                 </button>
               </>
             ) : (
               <>
-                <p className="lf-descricao">{t('A obra continua ativa depois do pedido. Até a confirmação, dá para desfazer com "Reativar obra".', 'The project stays active after the request. Until confirmation, you can undo it with "Reactivate project".', 'La obra sigue activa después de la solicitud. Hasta la confirmación, se puede deshacer con "Reactivar obra".')}</p>
+                <p className="lf-descricao">{t('A obra continua ativa depois do pedido. Até a confirmação, dá para desfazer com "Desfazer pedido".', 'The project stays active after the request. Until confirmation, you can undo it with "Undo request".', 'La obra sigue activa después de la solicitud. Hasta la confirmación, se puede deshacer con "Deshacer solicitud".')}</p>
                 <AreaTexto rotulo={t('Motivo (obrigatório)', 'Reason (required)', 'Motivo (obligatorio)')} linhas={2} valor={motivoPedido} aoMudar={setMotivoPedido}
                   placeholder={t('Ex: escopo todo executado e laudos emitidos', 'E.g.: whole scope performed and reports issued', 'Ej.: todo el alcance ejecutado e informes emitidos')} />
                 <button type="button" className="lf-botao lf-botao-primario" disabled={salvando || motivoPedido.trim().length < 10}
