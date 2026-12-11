@@ -192,7 +192,10 @@ export const ObraContextoPage: React.FC<ObraContextoPageProps> = ({ onBack, onNo
                   <strong style={{ minWidth: '48px' }}>{METHOD_LABELS[laudo.method]?.label ?? laudo.method}</strong>
                   <span style={{ flex: '1 1 180px', minWidth: 0 }}>{laudo.equipmentTag || t('Sem TAG', 'No tag', 'Sin TAG')}</span>
                   <span style={{ color: 'var(--text-muted)' }}>{laudo.date ? laudo.date.split('-').reverse().join('/') : ''}</span>
-                  <span style={{ color: 'var(--text-muted)', minWidth: '90px' }}>{SITUACAO[laudo.status] ?? laudo.status}</span>
+                  {/* Emitido em azul e negrito: é a situação final, a que se procura na lista */}
+                  <span style={laudo.status === 'issued'
+                    ? { color: 'var(--accent)', fontWeight: 700, minWidth: '90px' }
+                    : { color: 'var(--text-muted)', minWidth: '90px' }}>{SITUACAO[laudo.status] ?? laudo.status}</span>
                 </button>
               ))}
             </div>
